@@ -8,6 +8,8 @@ from importlib import resources
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
+from app.approval.auth import seed_logins
+from app.config import get_settings
 from app.db import get_engine, init_db
 from app.models import Lead, Property, StaffAgent
 
@@ -25,6 +27,7 @@ def seed(session: Session) -> dict[str, int]:
         session.add_all(rows)
         session.flush()  # staff must exist before properties reference them
         counts[name] = len(rows)
+    counts["staff_logins"] = seed_logins(session, get_settings().demo_password)
     session.commit()
     return counts
 

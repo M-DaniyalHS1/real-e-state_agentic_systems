@@ -1,4 +1,5 @@
-"""Core entities for week 1: Property, Lead, StaffAgent, Task, AuditEvent.
+"""Core entities: Property, Lead, StaffAgent, Task, AuditEvent (week 1) and
+Approval, ExecutedAction, StaffLogin (approval gate, weeks 3-4).
 
 "StaffAgent" is a human property agent at the agency, to keep it apart from
 the AI sub-agents in app/agents.
@@ -6,7 +7,7 @@ the AI sub-agents in app/agents.
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import JSON, BigInteger, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, BigInteger, Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -71,8 +72,12 @@ class Task(Base):
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
     type: Mapped[str] = mapped_column(String(32))
     payload: Mapped[dict[str, Any]] = mapped_column(JSON)
-    status: Mapped[str] = mapped_column(String(16), default="received")  # received | running | completed | failed
+    # received | running | awaiting_approval | completed | failed
+    status: Mapped[str] = mapped_column(String(20), default="received")
     agent: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # True unless the task came from inside the agency (staff or scheduler).
+    # Untrusted runs face stricter approval rules.
+    untrusted: Mapped[bool] = mapped_column(Boolean, default=True)
     result: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
@@ -96,3 +101,62 @@ class AuditEvent(Base):
     payload: Mapped[dict[str, Any]] = mapped_column(JSON)
     prev_hash: Mapped[str] = mapped_column(String(64))
     hash: Mapped[str] = mapped_column(String(64), unique=True)
+
+
+class Approval(Base):
+    """One proposed action that a human must decide on.
+
+    The action is stored with `action_hash`, an HMAC over its canonical form
+    (type, agent, task, params). The decision is bound to that hash, usable
+    once (status approved -> consumed) and expires.
+    """
+
+    __tablename__ = "approvals"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    task_id: Mapped[str] = mapped_column(ForeignKey("tasks.id"), index=True)
+    agent: Mapped[str] = mapped_column(String(64))
+    action_type: Mapped[str] = mapped_column(String(64))
+    params: Mapped[dict[str, Any]] = mapped_column(JSON)
+    untrusted: Mapped[bool] = mapped_column(Boolean)
+    action_hash: Mapped[str] = mapped_column(String(64))
+    rule: Mapped[str] = mapped_column(String(64))  # the rule that held it
+    reason: Mapped[str] = mapped_column(Text)
+    required_roles: Mapped[list[str]] = mapped_column(JSON)
+    # pending | approved | rejected | expired | consumed
+    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)  # decide before this
+    decided_by: Mapped[str | None] = mapped_column(ForeignKey("staff_agents.id"), nullable=True)
+    decided_role: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    decision_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    use_by: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # set on approval
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class ExecutedAction(Base):
+    """What the sandbox adapters actually did (messages sent, bookings made...)."""
+
+    __tablename__ = "executed_actions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    task_id: Mapped[str] = mapped_column(ForeignKey("tasks.id"), index=True)
+    # Unique: one approval can only ever produce one executed action.
+    approval_id: Mapped[str | None] = mapped_column(ForeignKey("approvals.id"), nullable=True, unique=True)
+    agent: Mapped[str] = mapped_column(String(64))
+    action_type: Mapped[str] = mapped_column(String(64))
+    adapter: Mapped[str] = mapped_column(String(32))  # messaging, calendar, crm, social, payments, voice
+    params: Mapped[dict[str, Any]] = mapped_column(JSON)
+    action_hash: Mapped[str] = mapped_column(String(64))
+    executed_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class StaffLogin(Base):
+    """Password for the approval queue web page (PBKDF2-SHA256)."""
+
+    __tablename__ = "staff_logins"
+
+    staff_id: Mapped[str] = mapped_column(ForeignKey("staff_agents.id"), primary_key=True)
+    password_hash: Mapped[str] = mapped_column(String(200))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)

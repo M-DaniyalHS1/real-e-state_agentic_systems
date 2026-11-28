@@ -5,7 +5,10 @@
     GET  /leads/{lead_id}      a lead with its score and assignment
     GET  /audit                recent audit events
     GET  /audit/verify         recompute the hash chain
+    /queue, /approvals ...     approval queue page and API (app/api/queue.py)
 """
+import asyncio
+import contextlib
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -14,7 +17,10 @@ from pydantic import BaseModel, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.queue import router as queue_router
+from app.approval.sweeper import run_forever
 from app.audit import AuditLog
+from app.config import get_settings
 from app.db import get_engine, get_session, init_db
 from app.models import AuditEvent, Lead, Task
 from app.orchestrator import Orchestrator
@@ -23,11 +29,19 @@ from app.orchestrator.orchestrator import default_agents
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    init_db(get_engine())
+    engine = get_engine()
+    init_db(engine)
+    settings = get_settings()
+    sweeper = asyncio.create_task(run_forever(engine, settings)) if settings.approval_sweeper_enabled else None
     yield
+    if sweeper is not None:
+        sweeper.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await sweeper
 
 
-app = FastAPI(title="Governed AI Teams", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Governed AI Teams", version="0.2.0", lifespan=lifespan)
+app.include_router(queue_router)
 
 
 class EnquiryIn(BaseModel):
@@ -57,6 +71,7 @@ def health() -> dict[str, str]:
 
 @app.post("/enquiries")
 def submit_enquiry(body: EnquiryIn, session: Session = Depends(get_session)) -> dict[str, Any]:
+    # Public input: always an untrusted run.
     result = Orchestrator(session, default_agents()).handle("new_enquiry", body.model_dump(exclude_none=True))
     return {"task_id": result.task_id, "status": result.status, "agent": result.agent,
             "result": result.result, "error": result.error}
@@ -68,7 +83,7 @@ def get_task(task_id: str, session: Session = Depends(get_session)) -> dict[str,
     if task is None:
         raise HTTPException(404, "task not found")
     return {"id": task.id, "type": task.type, "status": task.status, "agent": task.agent,
-            "result": task.result, "error": task.error,
+            "untrusted": task.untrusted, "result": task.result, "error": task.error,
             "audit": [_event(e) for e in AuditLog(session).events(task_id)]}
 
 

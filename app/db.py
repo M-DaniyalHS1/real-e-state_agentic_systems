@@ -36,10 +36,21 @@ def make_engine(url: str | None = None) -> Engine:
     url = url or get_settings().database_url
     kwargs = {}
     if url.startswith("sqlite"):
-        from sqlalchemy.pool import StaticPool
+        kwargs = {"connect_args": {"check_same_thread": False}}
+        if url in ("sqlite://", "sqlite:///:memory:"):
+            # One shared connection, or each thread would see an empty database.
+            from sqlalchemy.pool import StaticPool
 
-        kwargs = {"connect_args": {"check_same_thread": False}, "poolclass": StaticPool}
+            kwargs["poolclass"] = StaticPool
     return create_engine(url, future=True, **kwargs)
+
+
+# Columns added after week 1. create_all() does not alter existing tables, so
+# a database created in week 1 gets them here. Remove once Alembic arrives.
+UPGRADE_SQL = """
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS untrusted BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE tasks ALTER COLUMN status TYPE VARCHAR(20);
+"""
 
 
 def init_db(engine: Engine) -> None:
@@ -49,6 +60,7 @@ def init_db(engine: Engine) -> None:
     Base.metadata.create_all(engine)
     if engine.dialect.name == "postgresql":
         with engine.begin() as conn:
+            conn.execute(text(UPGRADE_SQL))
             conn.execute(text(AUDIT_APPEND_ONLY_SQL))
 
 
