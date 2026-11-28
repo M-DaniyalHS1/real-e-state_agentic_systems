@@ -1,0 +1,20 @@
+[
+  {
+    "id": "V-0001",
+    "lead_id": "L-0002",
+    "property_id": "P-009",
+    "staff_id": "S-04",
+    "start": "2026-12-01T10:00:00",
+    "end": "2026-12-01T11:00:00",
+    "status": "booked"
+  },
+  {
+    "id": "V-0002",
+    "lead_id": "L-0001",
+    "property_id": "P-003",
+    "staff_id": "S-03",
+    "start": "2026-12-02T07:00:00",
+    "end": "2026-12-02T08:00:00",
+    "status": "booked"
+  }
+]

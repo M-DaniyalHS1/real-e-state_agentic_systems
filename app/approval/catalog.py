@@ -23,8 +23,9 @@ from app.config import Settings
 # The staff roles that exist at the agency.
 ROLES = ("admin", "sales_manager", "property_agent", "accountant")
 
-# Short names for the kinds of value a parameter can hold: text, whole number, or a group of fields.
-STR, INT, DICT = "str", "int", "dict"
+# Short names for the kinds of value a parameter can hold: text, whole
+# number, a group of fields, or a list of texts (e.g. viewing slots).
+STR, INT, DICT, LIST = "str", "int", "dict", "list"
 
 
 @dataclass(frozen=True)
@@ -55,10 +56,27 @@ _SPECS = [
     ActionSpec("book_viewing", frozenset({"appointment"}),
                {"lead_id": STR, "property_id": STR, "staff_id": STR, "start": STR},
                ("property_agent", "sales_manager", "admin"), 120, "calendar", human_approval=True),
+    # Appointment (weeks 7-9): offering times and sending reminders. Both use
+    # fixed message templates (app/tools/calendar.py), never AI text, so the
+    # gate may allow them: slot offers when every slot is inside business
+    # hours (rule 12), reminders always (rule 13). From an untrusted run they
+    # are still held, like everything else (rule 10).
+    ActionSpec("offer_viewing_slots", frozenset({"appointment"}),
+               {"lead_id": STR, "property_id": STR, "channel": STR, "slots": LIST},
+               ("property_agent", "sales_manager", "admin"), 60, "messaging"),
+    ActionSpec("send_viewing_reminder", frozenset({"appointment"}),
+               {"appointment_id": STR, "channel": STR},
+               ("property_agent", "sales_manager", "admin"), 60, "messaging"),
     # Voice: any commitment. A caller is waiting, so the timeout is short.
     ActionSpec("voice_commitment", frozenset({"voice"}),
                {"lead_id": STR, "commitment": STR},
                ("sales_manager", "admin"), 10, "voice"),
+    # Voice (weeks 7-9): handing the caller to a person. This is the safe
+    # direction (a human takes over), so it is allowed even from an
+    # untrusted call (rule 9). The note goes to staff only, never the caller.
+    ActionSpec("voice_handover", frozenset({"voice"}),
+               {"lead_id": STR, "staff_id": STR, "summary": STR},
+               ("property_agent", "sales_manager", "admin"), 10, "voice", human_approval=False),
     # CRM and Follow-up: delete, merge, send. Plain updates are allowed.
     ActionSpec("crm_update", frozenset({"crm_followup"}),
                {"lead_id": STR, "fields": DICT},

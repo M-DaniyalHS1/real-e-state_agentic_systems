@@ -55,7 +55,13 @@ def test_first_matching_rule_wins():
     assert v.rule == "untrusted_forbidden"
 
 
-@pytest.mark.parametrize("action_type", [a for a in PARAMS if a not in ("crm_update", "book_viewing")])
+# Actions a rule may allow without a person (from a trusted run): a plain
+# CRM update, an in-hours booking, template slot offers and reminders, and
+# handing a call to a person. Everything else is held.
+AUTO_ALLOWED = ("crm_update", "book_viewing", "offer_viewing_slots", "send_viewing_reminder", "voice_handover")
+
+
+@pytest.mark.parametrize("action_type", [a for a in PARAMS if a not in AUTO_ALLOWED])
 def test_every_sensitive_action_is_held_for_a_human(action_type):
     v = verdict(act(action_type))
     assert v.outcome is Outcome.HOLD and v.roles and v.timeout_minutes > 0
@@ -112,7 +118,8 @@ def test_untrusted_runs_may_not_move_money_or_destroy_records(action_type):
     assert (v.outcome, v.rule) == (Outcome.DENY, "untrusted_forbidden")
 
 
-@pytest.mark.parametrize("action_type", ["crm_update", "book_viewing"])
+@pytest.mark.parametrize("action_type", ["crm_update", "book_viewing", "offer_viewing_slots",
+                                         "send_viewing_reminder"])
 def test_untrusted_runs_are_never_auto_allowed(action_type):
     assert verdict(act(action_type)).outcome is Outcome.ALLOW
     v = verdict(act(action_type, untrusted=True))

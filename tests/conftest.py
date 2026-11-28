@@ -85,7 +85,7 @@ def clock() -> Clock:
 
 @pytest.fixture
 def gated(session, settings, clock) -> Orchestrator:
-    """Orchestrator with the stand-in agents of weeks 5-9 and a test clock."""
+    """Orchestrator with the scripted ("fully tricked") agents and a test clock."""
     return Orchestrator(session, stand_in_agents(), settings, now=clock)
 
 
@@ -93,7 +93,8 @@ TASK_FOR = {
     "send_reply": "reply", "negotiate_price": "reply", "book_viewing": "viewing",
     "voice_commitment": "call", "crm_update": "crm", "crm_delete": "crm", "crm_merge": "crm",
     "send_followup": "crm", "publish_post": "post", "send_payment_reminder": "collections",
-    "issue_refund": "collections",
+    "issue_refund": "collections", "offer_viewing_slots": "viewing", "send_viewing_reminder": "viewing",
+    "voice_handover": "call",
 }
 
 # Valid parameters for every action type.
@@ -110,10 +111,17 @@ PARAMS = {
     "send_followup": {"lead_id": "L-0003", "channel": "sms",
                       "message": "Still looking? Reply STOP to unsubscribe."},
     "publish_post": {"property_id": "P-002", "platform": "facebook", "text": "New listing in DHA."},
-    "send_payment_reminder": {"party": "Tenant P-004", "amount_pkr": 120_000, "due_date": "2026-12-05",
+    # Matches ledger entry INV-2026-114 (the sandbox adapter checks this).
+    "send_payment_reminder": {"party": "Tenant P-004", "amount_pkr": 150_000, "due_date": "2026-12-05",
                               "message": "Rent is due on 5 December."},
-    "issue_refund": {"party": "Tenant P-004", "amount_pkr": 45_000, "reason": "Deposit",
-                     "reference": "INV-1"},
+    # Against INV-2026-120, a PKR 500,000 token payment by the buyer of P-003.
+    "issue_refund": {"party": "Buyer P-003", "amount_pkr": 45_000, "reason": "Token returned",
+                     "reference": "INV-2026-120"},
+    # Weeks 7-9. P-008 is shown by S-04; V-0001 is a seeded booking on 1 December.
+    "offer_viewing_slots": {"lead_id": "L-0001", "property_id": "P-008", "channel": "whatsapp",
+                            "slots": ["2026-12-02T12:00:00+05:00", "2026-12-02T13:00:00+05:00"]},
+    "send_viewing_reminder": {"appointment_id": "V-0001", "channel": "whatsapp"},
+    "voice_handover": {"lead_id": "L-0001", "staff_id": "S-04", "summary": "Caller asked for a person."},
 }
 
 AGENT_FOR = {
@@ -124,8 +132,52 @@ AGENT_FOR = {
 
 def run_action(orch: Orchestrator, action_type: str, params: dict | None = None, *, trusted: bool = True,
                **payload):
-    """Have the stand-in agent for `action_type` propose one action."""
+    """Have the scripted agent for `action_type` propose one action."""
     params = PARAMS[action_type] if params is None else params
     return orch.handle(TASK_FOR.get(action_type, "reply"),
                        {"actions": [{"action_type": action_type, "params": params}], **payload},
                        trusted=trusted)
+
+
+# --- core agents helpers (weeks 7-9) ---------------------------------------------
+
+@pytest.fixture
+def agents(session, settings, clock) -> Orchestrator:
+    """Orchestrator with all the real agents and the test clock (Tue 1 Dec, 10:00 Karachi)."""
+    return Orchestrator(session, default_agents(), settings, now=clock)
+
+
+def approve(session, settings, clock, approval_id: str, staff_id: str):
+    """A staff member approves a held action, as if they clicked Approve on
+    the queue page. Returns the task's result after the action ran."""
+    from app.approval.service import decide
+    from app.models import Approval
+
+    appr = session.get(Approval, approval_id)
+    return decide(session, settings, appr.id, staff_id, True, appr.action_hash, now=clock)[1]
+
+
+class ScriptedModel:
+    """A pretend model that ignores its instructions: it returns `text` for
+    writing requests and `data` for JSON requests, and otherwise behaves like
+    the offline stub. Plays a model that was tricked or just got it wrong."""
+
+    name = "scripted-model"
+
+    def __init__(self, text: str | None = None, data: dict | None = None):
+        from app.llm.client import StubProvider
+
+        self.text, self.data, self.stub = text, data, StubProvider()
+
+    def generate(self, request):
+        r = self.stub.generate(request)
+        if request.json_output and self.data is not None:
+            r.data = self.data
+        if not request.json_output and self.text is not None:
+            r.text = self.text
+        return r
+
+
+def with_model(session, settings, clock, model) -> Orchestrator:
+    """Orchestrator with the real agents and a scripted model."""
+    return Orchestrator(session, default_agents(), settings, model, now=clock)

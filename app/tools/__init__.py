@@ -8,5 +8,8 @@ imagination. AI models can make up numbers; the database cannot.
 
     listings.py  look up properties: price, size, status, amenities
     staff.py     find which staff member covers an area
+    calendar.py  free viewing slots, upcoming viewings, the fixed viewing messages
+    crm.py       quiet ("stale") leads, duplicates, who may get marketing
+    ledger.py    rent and commission due, what can still be refunded
     actions.py   carry out actions that were allowed or approved
 """

@@ -105,6 +105,34 @@ class Settings(BaseSettings):
     retrieval_top_k: int = 2
 
 
+    # --- Core agents (weeks 7-9) ---------------------------------------------
+    # Appointment: a viewing lasts this long. The agent offers this many free
+    # slots, looking this many days ahead, and never a slot starting sooner
+    # than viewing_min_notice_hours from now. Reminders go out for viewings
+    # starting within reminder_window_hours.
+    viewing_minutes: int = 60
+    viewing_slots_offered: int = 3
+    viewing_search_days: int = 5
+    viewing_min_notice_hours: int = 2
+    reminder_window_hours: int = 24
+
+    # CRM: a lead nobody has contacted for this many days is "stale". One
+    # review drafts at most followup_batch_limit reactivation messages, so a
+    # bug can never spam the whole lead list.
+    stale_after_days: int = 14
+    followup_batch_limit: int = 5
+
+    # Content: the platforms the agency posts on.
+    post_platforms: list[str] = ["facebook", "instagram", "zameen", "olx"]
+
+    # Collections: payment reminders go out for amounts due within this many
+    # days, and for anything already overdue.
+    collections_window_days: int = 7
+
+    # Voice: longest hand-over note the agent may leave for a staff member.
+    handover_summary_max_chars: int = 500
+
+
 @lru_cache  # read the settings once, then reuse the same copy everywhere
 def get_settings() -> Settings:
     """Return the app's settings (built the first time, then remembered)."""

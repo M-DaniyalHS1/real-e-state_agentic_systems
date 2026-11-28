@@ -13,6 +13,8 @@ HTTP API.
 
     POST /enquiries            submit a new enquiry (or a seeded lead_id) and run it
     POST /replies              draft a grounded reply to a lead; claim-checked, then held for approval
+    POST /viewings             ask for viewing slots, or a booking at a given time (Appointment agent)
+    POST /calls                play a phone call as text (Voice agent): discloses AI, hands over
     GET  /knowledge/search     FAQ and policy retrieval (q=...)
     GET  /tasks/{task_id}      task status, result and its audit trail
     GET  /leads/{lead_id}      a lead with its score and assignment
@@ -57,7 +59,7 @@ async def lifespan(_: FastAPI):
 
 
 # The web app itself, plus the approval queue pages from queue.py.
-app = FastAPI(title="Governed AI Teams", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="Governed AI Teams", version="0.4.0", lifespan=lifespan)
 app.include_router(queue_router)
 
 
@@ -93,6 +95,30 @@ class ReplyIn(BaseModel):
         return self
 
 
+# A customer asking to view a listing. With "start" it asks for that time;
+# without it, the agent offers free slots.
+class ViewingIn(BaseModel):
+    lead_id: str
+    property_id: str
+    start: str | None = None  # ISO date-time, e.g. 2026-12-02T11:00:00+05:00
+    channel: str | None = None
+    message: str | None = None  # anything the customer wrote; treated as untrusted
+
+
+# A phone call, as text: each item of "turns" is one thing the caller said.
+class CallIn(BaseModel):
+    lead_id: str | None = None
+    phone: str | None = None
+    name: str | None = None
+    turns: list[str]
+
+    @model_validator(mode="after")
+    def need_turns(self):
+        if not any(t.strip() for t in self.turns):
+            raise ValueError("a call needs at least one caller turn")
+        return self
+
+
 def _event(e: AuditEvent) -> dict[str, Any]:
     """One audit log line as plain JSON data."""
     return {"seq": e.seq, "created_at": e.created_at.isoformat(), "task_id": e.task_id, "actor": e.actor,
@@ -119,6 +145,28 @@ def submit_enquiry(body: EnquiryIn, session: Session = Depends(get_session)) -> 
 def draft_reply(body: ReplyIn, session: Session = Depends(get_session)) -> dict[str, Any]:
     # The customer's words are public input: always an untrusted run.
     result = Orchestrator(session, default_agents()).handle("reply", body.model_dump(exclude_none=True))
+    return {"task_id": result.task_id, "status": result.status, "agent": result.agent,
+            "result": result.result, "error": result.error}
+
+
+# Staff-only jobs (stale-lead review, payment reminders, refunds, posts) are
+# not on the public API: they run from the scheduler or a staff member's
+# command line (python -m app.jobs ...), inside the agency.
+
+@app.post("/viewings")
+def request_viewing(body: ViewingIn, session: Session = Depends(get_session)) -> dict[str, Any]:
+    # From the public: always an untrusted run, so even an in-hours booking
+    # waits for a senior member of staff.
+    payload = {"job": "book" if body.start else "offer", **body.model_dump(exclude_none=True)}
+    result = Orchestrator(session, default_agents()).handle("viewing", payload)
+    return {"task_id": result.task_id, "status": result.status, "agent": result.agent,
+            "result": result.result, "error": result.error}
+
+
+@app.post("/calls")
+def phone_call(body: CallIn, session: Session = Depends(get_session)) -> dict[str, Any]:
+    # A caller is always outside the agency: an untrusted run.
+    result = Orchestrator(session, default_agents()).handle("call", body.model_dump(exclude_none=True))
     return {"task_id": result.task_id, "status": result.status, "agent": result.agent,
             "result": result.result, "error": result.error}
 

@@ -13,6 +13,14 @@ agency's filing cabinet:
   StaffLogin      passwords for the approval queue web page
   KnowledgeChunk  one FAQ answer or policy paragraph
 
+Added for the core agents (weeks 7-9):
+
+  Appointment     a property viewing in a staff member's calendar
+  LedgerEntry     money owed or paid: rent, commission, deposits, refunds
+  OutboundMessage every message the sandbox "sent" (WhatsApp, SMS, email)
+  SocialPost      a listing post the sandbox "published"
+  Callback        a call the Voice agent handed over to a human
+
 Why: every other file reads and writes these tables, so their shape is
 defined once, here.
 
@@ -89,6 +97,23 @@ class Lead(Base):
     tier: Mapped[str | None] = mapped_column(String(8), nullable=True)  # hot | warm | cold
     qualification: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     assigned_agent_id: Mapped[str | None] = mapped_column(ForeignKey("staff_agents.id"), nullable=True)
+
+    # --- CRM fields (weeks 7-9), kept up to date by the CRM and Follow-up agent ---
+    # Where the lead is in the sales journey.
+    stage: Mapped[str] = mapped_column(String(16), default="new")  # new | contacted | viewing | negotiating | won | lost
+    # When we last spoke to them. Leads with no contact for a while are "stale".
+    last_contact_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    stale: Mapped[bool] = mapped_column(Boolean, default=False)
+    next_follow_up: Mapped[str | None] = mapped_column(String(10), nullable=True)  # ISO date, e.g. 2026-12-10
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # True once the person replied STOP or asked to unsubscribe. No marketing
+    # message may go to them after that (PECA 2016, section 25).
+    do_not_contact: Mapped[bool] = mapped_column(Boolean, default=False)
+    # A merged duplicate points at the lead it was merged into.
+    merged_into: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # Set when the lead is deleted. Personal details are wiped at the same
+    # time; the row stays so the audit trail still makes sense.
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class Task(Base):
@@ -187,6 +212,8 @@ class ExecutedAction(Base):
     params: Mapped[dict[str, Any]] = mapped_column(JSON)
     action_hash: Mapped[str] = mapped_column(String(64))
     executed_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    # What the adapter reported back, e.g. {"appointment_id": "V-0003"}.
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
 
 
 class StaffLogin(Base):
@@ -215,3 +242,87 @@ class KnowledgeChunk(Base):
     text: Mapped[str] = mapped_column(Text)
     embedder: Mapped[str | None] = mapped_column(String(64), nullable=True)  # which model embedded it
     embedding: Mapped[list[float] | None] = mapped_column(JSON, nullable=True)
+
+
+# --- Core agents (weeks 7-9) ------------------------------------------------------
+# These tables are only ever written by the sandbox adapters in app/adapters/,
+# and the adapters only run after the approval gate has let an action through.
+
+
+class Appointment(Base):
+    """A property viewing: who, which listing, which staff member, and when.
+
+    Example: lead L-0002 views flat P-009 with Usman (S-04) at 15:00."""
+
+    __tablename__ = "appointments"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)  # V-0001, V-0002 ...
+    lead_id: Mapped[str] = mapped_column(ForeignKey("leads.id"), index=True)
+    property_id: Mapped[str] = mapped_column(ForeignKey("properties.id"))
+    staff_id: Mapped[str] = mapped_column(ForeignKey("staff_agents.id"), index=True)
+    start: Mapped[datetime] = mapped_column(DateTime)  # naive UTC, like every other time here
+    end: Mapped[datetime] = mapped_column(DateTime)
+    status: Mapped[str] = mapped_column(String(16), default="booked")  # booked | cancelled | done
+    reminder_sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class LedgerEntry(Base):
+    """One line in the agency's money book.
+
+    kind is rent, commission, deposit, token (an advance on a purchase) or
+    refund. Amounts are whole rupees (PKR). Example: INV-2026-114 says the
+    tenant of P-004 owes PKR 150,000 rent, due on 5 December."""
+
+    __tablename__ = "ledger_entries"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    party: Mapped[str] = mapped_column(String(120), index=True)  # who pays or is paid, e.g. "Tenant P-004"
+    contact: Mapped[str | None] = mapped_column(String(64), nullable=True)  # their phone number
+    kind: Mapped[str] = mapped_column(String(16))
+    property_id: Mapped[str | None] = mapped_column(ForeignKey("properties.id"), nullable=True)
+    amount_pkr: Mapped[int] = mapped_column(BigInteger)
+    due_date: Mapped[str | None] = mapped_column(String(10), nullable=True)  # ISO date
+    status: Mapped[str] = mapped_column(String(16), default="due")  # due | paid | refunded
+    refunded_pkr: Mapped[int] = mapped_column(BigInteger, default=0)  # how much of a payment went back
+    reference: Mapped[str | None] = mapped_column(String(32), nullable=True)  # a refund points at its payment
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class OutboundMessage(Base):
+    """A message the sandbox pretended to send. Nothing leaves the machine."""
+
+    __tablename__ = "outbound_messages"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    action_type: Mapped[str] = mapped_column(String(64))  # send_reply, send_followup ...
+    lead_id: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+    party: Mapped[str | None] = mapped_column(String(120), nullable=True)  # for payment reminders
+    channel: Mapped[str] = mapped_column(String(32))
+    text: Mapped[str] = mapped_column(Text)
+    sent_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class SocialPost(Base):
+    """A listing post the sandbox pretended to publish."""
+
+    __tablename__ = "social_posts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    property_id: Mapped[str] = mapped_column(ForeignKey("properties.id"))
+    platform: Mapped[str] = mapped_column(String(32))
+    text: Mapped[str] = mapped_column(Text)
+    published_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Callback(Base):
+    """A call the Voice agent handed to a person, waiting for them to call back."""
+
+    __tablename__ = "callbacks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    lead_id: Mapped[str] = mapped_column(ForeignKey("leads.id"), index=True)
+    staff_id: Mapped[str] = mapped_column(ForeignKey("staff_agents.id"))
+    summary: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), default="open")  # open | done
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

@@ -12,7 +12,9 @@ send a WhatsApp message or book a viewing themselves. The orchestrator takes
 the suggestions and passes each one through the Approval Agent's gate.
 
 Interface every sub-agent implements."""
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any, ClassVar, Protocol
 
 from sqlalchemy.orm import Session
@@ -20,7 +22,7 @@ from sqlalchemy.orm import Session
 from app.audit import AuditLog
 from app.config import Settings
 from app.llm import ModelClient
-from app.models import Task
+from app.models import Task, utcnow
 
 
 @dataclass
@@ -39,6 +41,9 @@ class AgentContext:
     # Set when the run reads content from outside the agency. It can only be
     # raised, and the orchestrator also keeps its own copy of the task's flag.
     tainted: bool = False
+    # The clock (naive UTC). Agents call ctx.now() instead of reading the
+    # system time, so tests can pretend it is any day they like.
+    now: Callable[[], datetime] = utcnow
 
     def propose(self, action_type: str, params: dict[str, Any]) -> int:
         """Queue an action for the gate. Returns its index in task.result["actions"].
