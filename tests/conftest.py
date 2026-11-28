@@ -1,3 +1,9 @@
+"""Shared test setup (pytest "fixtures").
+
+Every test gets a fresh, throwaway copy of the pretend agency in an
+in-memory SQLite database, so tests never touch real data and never
+affect each other. Run all tests with:  pytest
+"""
 import os
 from datetime import datetime, timedelta
 

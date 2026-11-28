@@ -1,4 +1,17 @@
-"""Text embeddings for FAQ and policy retrieval.
+"""Turning text into numbers so we can find FAQ answers by meaning.
+
+What it does: an "embedding" is a list of numbers that stands for a piece
+of text. Texts about the same thing get similar lists. So "what fee do you
+charge?" and the FAQ entry K-03 "On a sale, the agency commission is 1%..."
+end up close together, even though they use different words ("fee" and
+"commission" are treated as one idea).
+
+How the offline version works, simply: it chops the text into words, drops
+filler words ("the", "please", "assalam"), treats similar words as one idea
+("rent", "kiraya", "lease" all count as renting), and turns all of that into
+a list of 512 numbers. No internet or paid service is needed.
+
+Text embeddings for FAQ and policy retrieval.
 
 The provider is pluggable like the model client. Only the offline
 LocalHashEmbedder exists so far: it is deterministic, needs no API key and
@@ -18,6 +31,7 @@ from typing import Protocol
 
 from app.config import Settings
 
+# Filler words that carry no meaning for search, so they are ignored.
 _STOPWORDS = frozenset("""
 a an the and or but if of to in on at for from by with about as is are was were be been being do does did
 i me my we our you your he she it its they them their this that these those there here what which who whom
@@ -49,10 +63,12 @@ _SYNONYMS = {
     "area": "g_areas", "cover": "g_areas", "city": "g_areas",
 }
 
+# A pattern for one word (letters and digits, hyphens allowed, e.g. "gulshan-e-iqbal").
 _WORD = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
 def _stem(word: str) -> str:
+    """Cut common endings so "viewings", "viewing" and "view" count as one word."""
     for suffix in ("ings", "ing", "ies", "es", "ed", "s"):
         if len(word) > len(suffix) + 2 and word.endswith(suffix):
             if suffix == "ies":
@@ -62,6 +78,7 @@ def _stem(word: str) -> str:
 
 
 def tokens(text: str) -> list[str]:
+    """Split text into the meaningful words, lower-cased and shortened by _stem()."""
     out = []
     for w in _WORD.findall(text.lower().replace("'s", "")):
         if w in _STOPWORDS or w.isdigit():
@@ -71,6 +88,8 @@ def tokens(text: str) -> list[str]:
 
 
 class Embedder(Protocol):
+    """The shape every embedder must have: a name, a size, and embed(text)."""
+
     name: str
     dim: int
 
@@ -78,16 +97,20 @@ class Embedder(Protocol):
 
 
 class LocalHashEmbedder:
+    """The free, offline embedder: same text in, same numbers out, every time."""
+
     def __init__(self, dim: int = 512):
         self.dim = dim
         self.name = f"local-hash-v1-{dim}"
 
     def _bucket(self, feature: str) -> tuple[int, float]:
+        """Pick a fixed position (0..dim-1) and a +1/-1 sign for a word, using a hash."""
         digest = hashlib.blake2b(feature.encode("utf-8"), digest_size=8).digest()
         n = int.from_bytes(digest, "big")
         return n % self.dim, (1.0 if (n >> 63) & 1 else -1.0)
 
     def embed(self, text: str) -> list[float]:
+        """Turn a text into its list of numbers."""
         vec = [0.0] * self.dim
         toks = tokens(text)
         features: list[tuple[str, float]] = []
@@ -100,11 +123,13 @@ class LocalHashEmbedder:
             features.append((f"w:{t}", 1.0 / counts[t] * (1.0 + math.log(counts[t]))))
             if group := _SYNONYMS.get(t) or _SYNONYMS.get(t + "e"):
                 features.append((group, 1.0))
+        # Word pairs too ("security deposit"), at half weight.
         for a, b in zip(toks, toks[1:]):
             features.append((f"b:{a}_{b}", 0.5))
         for feature, weight in features:
             i, sign = self._bucket(feature)
             vec[i] += sign * weight
+        # Scale the list to length 1, so long and short texts can be compared fairly.
         norm = math.sqrt(sum(v * v for v in vec))
         return [v / norm for v in vec] if norm else vec
 
@@ -122,6 +147,7 @@ def concepts(text: str) -> set[str]:
 
 
 def cosine(a: list[float], b: list[float]) -> float:
+    """How alike two lists of numbers are: 1.0 means the same direction, 0 means unrelated."""
     dot = sum(x * y for x, y in zip(a, b))
     na = math.sqrt(sum(x * x for x in a))
     nb = math.sqrt(sum(y * y for y in b))
@@ -129,6 +155,7 @@ def cosine(a: list[float], b: list[float]) -> float:
 
 
 def build_embedder(settings: Settings) -> Embedder:
+    """Pick the embedder named in settings (only "local" exists for now)."""
     if settings.embedding_provider == "local":
         return LocalHashEmbedder(settings.embedding_dim)
     raise ValueError(

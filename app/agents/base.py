@@ -1,4 +1,17 @@
-"""Interface every sub-agent implements."""
+"""What every AI sub-agent looks like, and the toolbox it is given.
+
+What it does: defines two things.
+  * AgentContext: the "toolbox" handed to an agent for one task. It holds
+    the database, the task itself, the audit log, the model client and the
+    settings.
+  * SubAgent: the shape every agent must have: a name, the task types it
+    handles, and a run() method.
+
+The key idea: agents can only *suggest* actions with propose(). They cannot
+send a WhatsApp message or book a viewing themselves. The orchestrator takes
+the suggestions and passes each one through the Approval Agent's gate.
+
+Interface every sub-agent implements."""
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Protocol
 
@@ -12,6 +25,8 @@ from app.models import Task
 
 @dataclass
 class AgentContext:
+    """Everything an agent needs for one task, plus the list of actions it wants done."""
+
     session: Session
     task: Task
     audit: AuditLog
@@ -41,12 +56,16 @@ class AgentContext:
             self.log("orchestrator", "run_tainted", {"source": source})
 
     def log(self, actor: str, event_type: str, payload: dict[str, Any] | None = None) -> None:
+        """Write one line about this task to the audit log."""
         self.audit.append(actor=actor, event_type=event_type, payload=payload, task_id=self.task.id)
 
 
 class SubAgent(Protocol):
+    """The shape every agent follows: a name, the task types it takes, and run()."""
+
     name: ClassVar[str]
     handles: ClassVar[frozenset[str]]  # task types this agent can take
     needs_approval: ClassVar[bool]  # False for read/score-only agents
 
+    # Do the work for one task and return a summary of the result.
     def run(self, ctx: AgentContext) -> dict[str, Any]: ...

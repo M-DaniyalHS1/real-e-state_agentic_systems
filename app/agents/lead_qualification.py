@@ -1,4 +1,21 @@
-"""Lead Qualification agent.
+"""Lead Qualification agent: decides how promising a new enquiry is.
+
+What it does, step by step, for an enquiry such as
+"I want to buy a 3 bed apartment in DHA Phase 6, budget up to 4.5 crore.
+ Cash buyer, ready to buy this week."
+
+  1. Pull out the facts: buy (not rent), apartment, 3 bedrooms,
+     DHA Phase 6, Karachi, budget PKR 45,000,000, high urgency.
+  2. Look up how many available listings match, using the listings tool.
+  3. Give a score out of 100 in three parts: intent (up to 40), budget (up
+     to 30) and area (up to 30). The reasons for every point are kept.
+  4. Label the lead hot, warm or cold, and pick the staff member who
+     covers that area (here S-03, who covers DHA Phase 6).
+
+Why the score is plain code and not AI: the same enquiry always gets the
+same score, and we can explain every point to the agency.
+
+Lead Qualification agent.
 
 Scores a new enquiry on intent, budget and area (0-100), then routes it to
 the staff agent who covers the area. It only writes the lead's own score and
@@ -22,6 +39,8 @@ from app.llm import Tier
 from app.models import Lead, utcnow
 from app.tools import listings, staff
 
+# Instructions for the AI model when it reads an enquiry. (Today the stand-in
+# model ignores these and uses rule_based_extract() below instead.)
 EXTRACTION_SYSTEM = (
     "You extract structured facts from a real estate enquiry in Pakistan. "
     "Return JSON with keys: listing_type (sale|rent|null), property_type "
@@ -31,24 +50,29 @@ EXTRACTION_SYSTEM = (
     "number that is not in the text."
 )
 
+# Money words people use in Pakistan and what they are worth in rupees.
+# 1 crore = 10,000,000 and 1 lakh = 100,000, so "4.5 crore" = PKR 45,000,000.
 _UNITS = {
     "crore": 10_000_000, "cr": 10_000_000, "karor": 10_000_000,
     "lakh": 100_000, "lac": 100_000, "lacs": 100_000, "lakhs": 100_000,
     "million": 1_000_000, "mn": 1_000_000, "m": 1_000_000,
     "thousand": 1_000, "k": 1_000,
 }
+# A pattern that finds money amounts in text, e.g. "PKR 150,000", "4.5 crore", "80 lakh".
 _AMOUNT_RE = re.compile(
     r"(?:(?:pkr|rs\.?)\s*)?(\d+(?:[.,]\d+)*)\s*(crore|karor|cr|lakhs|lakh|lacs|lac|million|mn|thousand|k|m)?\b",
     re.IGNORECASE,
 )
 _CITIES = ["karachi", "lahore", "islamabad", "rawalpindi"]
 
+# Phrases that show how soon the person wants to act.
 _HIGH_URGENCY = ["urgent", "asap", "immediately", "this week", "ready to buy", "cash buyer",
                  "token", "ready to move", "within a week", "today"]
 _MEDIUM_URGENCY = ["this month", "next month", "soon", "within 2 months", "few weeks"]
 _LOW_URGENCY = ["just looking", "browsing", "in future", "next year", "maybe", "no rush", "exploring"]
 
 
+# A pattern for budget ranges such as "5 to 5.5 crore" or "80-90 lakh".
 _RANGE_RE = re.compile(
     r"(\d+(?:\.\d+)?)\s*(?:to|-|and)\s*(\d+(?:\.\d+)?)\s*(crore|karor|cr|lakhs|lakh|lacs|lac|million|mn|k)\b",
     re.IGNORECASE,
@@ -58,6 +82,7 @@ _RANGE_RE = re.compile(
 def _amounts(text: str) -> list[int]:
     """Money amounts with a unit, or bare numbers written in full (>= 10,000).
     In a range such as "5 to 5.5 crore" the unit applies to both ends."""
+    # "5 to 5.5 crore" becomes "5 crore to 5.5 crore", so both numbers get the unit.
     text = _RANGE_RE.sub(r"\1 \3 to \2 \3", text)
     found: list[int] = []
     for m in _AMOUNT_RE.finditer(text):
@@ -75,6 +100,7 @@ def _amounts(text: str) -> list[int]:
             value = float(raw.replace(",", "")) * _UNITS[unit]
         else:
             value = float(raw.replace(",", ""))
+            # A bare small number like "2" or "500" is probably not money.
             if value < 10_000 and not has_currency:
                 continue
         found.append(int(round(value)))
@@ -82,6 +108,7 @@ def _amounts(text: str) -> list[int]:
 
 
 def _first_match(text: str, options: dict[str, list[str]]) -> str | None:
+    """Return the first option whose words appear in the text, e.g. "flat" -> "apartment"."""
     for value, words in options.items():
         if any(re.search(rf"\b{re.escape(w)}\b", text) for w in words):
             return value
@@ -89,6 +116,10 @@ def _first_match(text: str, options: dict[str, list[str]]) -> str | None:
 
 
 def rule_based_extract(message: str, known: list[listings.AreaRef]) -> dict[str, Any]:
+    """Pull the key facts out of an enquiry using keyword rules (the stand-in for the AI).
+
+    "kiraya" (Urdu for rent) counts as rent, "flat" counts as apartment, and so on.
+    """
     text = message.lower()
 
     listing_type = _first_match(text, {
@@ -102,6 +133,7 @@ def rule_based_extract(message: str, known: list[listings.AreaRef]) -> dict[str,
         "house": ["house", "home", "bungalow", "villa", "portion"],
     })
 
+    # With two or more amounts, the smallest is the minimum budget and the largest the maximum.
     amounts = _amounts(message)
     budget_min = min(amounts) if len(amounts) > 1 else None
     budget_max = max(amounts) if amounts else None
@@ -121,7 +153,7 @@ def rule_based_extract(message: str, known: list[listings.AreaRef]) -> dict[str,
     if m := re.search(r"(\d+(?:\.\d+)?)\s*marla", text):
         size_marla = float(m.group(1))
     elif m := re.search(r"(\d+(?:\.\d+)?)\s*kanal", text):
-        size_marla = float(m.group(1)) * 20
+        size_marla = float(m.group(1)) * 20  # 1 kanal = 20 marla
 
     urgency = None
     if any(w in text for w in _HIGH_URGENCY):
@@ -145,7 +177,11 @@ def rule_based_extract(message: str, known: list[listings.AreaRef]) -> dict[str,
 
 
 def score_lead(fields: dict[str, Any], *, has_contact: bool, inventory: dict[str, int]) -> dict[str, Any]:
-    """Deterministic 0-100 score in three parts. Returns the parts and reasons."""
+    """Deterministic 0-100 score in three parts. Returns the parts and reasons.
+
+    Example: a cash buyer for DHA Phase 6 with a phone number and a budget
+    that fits some listings there gets high marks in all three parts.
+    """
     reasons: list[str] = []
 
     # Intent, up to 40.
@@ -195,14 +231,18 @@ def score_lead(fields: dict[str, Any], *, has_contact: bool, inventory: dict[str
 
 
 class LeadQualificationAgent:
+    """Scores a new enquiry, labels it hot / warm / cold, and assigns a staff member."""
+
     name: ClassVar[str] = "lead_qualification"
     handles: ClassVar[frozenset[str]] = frozenset({"new_enquiry"})
     needs_approval: ClassVar[bool] = False
 
     def run(self, ctx: AgentContext) -> dict[str, Any]:
+        """Qualify one lead: extract facts, count matching listings, score, label and route it."""
         lead = self._load_or_create_lead(ctx)
         known = listings.known_areas(ctx.session)
 
+        # Step 1: ask the small model to pull out the facts from the message.
         response = ctx.model.complete(
             tier=Tier.SMALL,
             task_id=ctx.task.id,
@@ -221,6 +261,7 @@ class LeadQualificationAgent:
             fields["listing_type_inferred"] = True
         ctx.log(self.name, "fields_extracted", {"lead_id": lead.id, "fields": fields})
 
+        # Step 2: count matching listings in the area, and within budget in the area and city.
         filters = {"listing_type": fields["listing_type"], "property_type": fields["property_type"]}
         budget = fields["budget_max_pkr"]
         inventory = {
@@ -237,6 +278,7 @@ class LeadQualificationAgent:
         ctx.log(self.name, "tool_call", {"tool": "listings.count_matching", "filters": {
             "area": fields["area"], "city": fields["city"], "max_price": budget, **filters}, "result": inventory})
 
+        # Step 3: score the lead and turn the score into hot / warm / cold.
         score = score_lead(fields, has_contact=bool(lead.phone), inventory=inventory)
         tier = (
             "hot" if score["total"] >= ctx.settings.hot_threshold
@@ -245,6 +287,7 @@ class LeadQualificationAgent:
         )
         ctx.log(self.name, "lead_scored", {"lead_id": lead.id, "score": score, "tier": tier})
 
+        # Step 4: pick who should follow up, and how fast.
         assignee = staff.find_agent_for(ctx.session, area=fields["area"], city=fields["city"])
         next_action = {
             "hot": "Call within 1 hour",
@@ -257,6 +300,7 @@ class LeadQualificationAgent:
             "next_action": next_action,
         })
 
+        # Save the results on the lead itself (this is the agent's only write, so no approval is needed).
         lead.status = "qualified"
         lead.score = score["total"]
         lead.tier = tier
@@ -278,6 +322,7 @@ class LeadQualificationAgent:
 
     @staticmethod
     def _load_or_create_lead(ctx: AgentContext) -> Lead:
+        """Find the lead named in the task, or create a new one from the message in it."""
         payload = ctx.task.payload
         if lead_id := payload.get("lead_id"):
             lead = ctx.session.get(Lead, lead_id)
@@ -308,10 +353,12 @@ class LeadQualificationAgent:
             data = {}
         areas = {a.area.lower(): a for a in known}
 
+        # Keep a text value only if it is one of the allowed words.
         def pick(key: str, allowed: set[str]) -> str | None:
             v = data.get(key)
             return v if isinstance(v, str) and v in allowed else None
 
+        # Keep a number only if it is a real positive number.
         def as_int(key: str) -> int | None:
             v = data.get(key)
             return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 else None

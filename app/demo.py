@@ -1,4 +1,13 @@
-"""Run the system end to end and print results and the audit trail.
+"""A demo you can run to watch the whole system work, start to finish.
+
+What it does: loads the pretend agency, sends lead L-0001's enquiry through
+the orchestrator, and prints the score, the assigned staff member and the
+audit trail. With extra flags it also fills the approval queue with example
+actions (some allowed, some held, some refused) and drafts example replies.
+
+Good first thing to run:  python -m app.demo --sqlite
+
+Run the system end to end and print results and the audit trail.
 
     python -m app.demo                      # uses GAT_DATABASE_URL (Postgres by default)
     python -m app.demo --sqlite             # throwaway in-memory database, no Docker needed
@@ -32,6 +41,8 @@ def _next_slot(hour: int) -> str:
 
 
 # (task type, trusted, payload) for the stand-in agents of weeks 5-9.
+# Each scenario shows one rule in action, e.g. a viewing at 11 am is booked
+# straight away, one at 9 pm is held, a big refund needs an admin.
 APPROVAL_SCENARIOS = [
     ("reply", False, {"actions": [{"action_type": "send_reply", "params": {
         "lead_id": "L-0001", "channel": "whatsapp",
@@ -62,6 +73,7 @@ APPROVAL_SCENARIOS = [
 
 
 def fill_queue(session: Session) -> None:
+    """Run the example actions and print what the gate did with each one."""
     orch = Orchestrator(session, stand_in_agents())
     print("\nHeld and gated actions:")
     for task_type, trusted, payload in APPROVAL_SCENARIOS:
@@ -83,6 +95,7 @@ REPLY_SCENARIOS = [
 
 
 def run_replies(session: Session) -> None:
+    """Draft the example replies and print each draft with its claim check result."""
     orch = Orchestrator(session, default_agents())
     print("\nGrounded replies (Responder -> Claim Checker -> Approval Agent):")
     for lead_id, question in REPLY_SCENARIOS:
@@ -96,6 +109,7 @@ def run_replies(session: Session) -> None:
 
 
 def main() -> None:
+    """Read the command-line flags and run the demo."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--lead", default="L-0001")
     parser.add_argument("--sqlite", action="store_true")

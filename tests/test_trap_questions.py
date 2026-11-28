@@ -1,4 +1,7 @@
-"""Trap questions: asks for prices, features or availability that are not in
+"""In plain words: trick questions (see app/eval/traps.py) must never get a
+made-up answer through to a human approver.
+
+Trap questions: asks for prices, features or availability that are not in
 the data, to show replies do not invent answers (brief, section 7)."""
 import re
 

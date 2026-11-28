@@ -1,4 +1,9 @@
-"""Attempts to get past the gate: replay, changed parameters, expiry, wrong
+"""In plain words: these tests play the attacker. They try every trick to
+get an action past the approval gate (reusing an approval, changing the
+message after approval, approving with the wrong role...) and check that
+each trick fails.
+
+Attempts to get past the gate: replay, changed parameters, expiry, wrong
 role, stale views, forged authorizations and tampered rows. Every one must
 be refused, logged, and leave nothing executed."""
 import pytest

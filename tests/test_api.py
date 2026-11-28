@@ -1,3 +1,6 @@
+"""Tests for the web API: sending an enquiry over HTTP and reading back the
+task, the lead and the audit log.
+"""
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import sessionmaker

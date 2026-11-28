@@ -1,4 +1,7 @@
-"""The rule engine on its own: order, default deny, and each rule."""
+"""In plain words: each of the 12 approval rules is tested on its own,
+e.g. "a refund above the cap is denied".
+
+The rule engine on its own: order, default deny, and each rule."""
 from datetime import datetime
 
 import pytest

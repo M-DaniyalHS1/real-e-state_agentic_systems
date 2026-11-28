@@ -1,4 +1,7 @@
-"""Run with GAT_TEST_POSTGRES_URL set, e.g. against docker-compose:
+"""Tests that need a real Postgres database (they are skipped otherwise),
+e.g. that the database itself blocks edits to the audit log.
+
+Run with GAT_TEST_POSTGRES_URL set, e.g. against docker-compose:
     GAT_TEST_POSTGRES_URL=postgresql+psycopg://gat:gat@localhost:5432/gat pytest tests/test_postgres.py
 """
 import pytest

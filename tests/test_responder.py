@@ -1,4 +1,7 @@
-"""Responder agent and the claim check between it and the Approval Agent."""
+"""In plain words: the Responder writes replies only from real listing
+facts, and a reply with a wrong fact is blocked before a human sees it.
+
+Responder agent and the claim check between it and the Approval Agent."""
 import pytest
 from conftest import Clock
 from fastapi.testclient import TestClient

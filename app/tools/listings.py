@@ -1,4 +1,12 @@
-"""Sandbox listings tool: read-only queries over the agency's properties."""
+"""Listings tool: look up the agency's properties. It only reads, never changes.
+
+What it does: answers questions like "how many flats for rent in Clifton
+under PKR 150,000?" or "what is the exact price and size of P-004?".
+
+Why: the AI is not trusted to remember prices or sizes. The Responder agent
+writes replies using facts from here, and the Claim Checker compares every
+number in a reply with these same facts before the reply can be sent.
+"""
 from dataclasses import dataclass
 
 from sqlalchemy import func, select
@@ -9,6 +17,8 @@ from app.models import Property, StaffAgent
 
 @dataclass(frozen=True)
 class AreaRef:
+    """An area and the city it is in, e.g. ("DHA Phase 6", "Karachi")."""
+
     area: str
     city: str
 
@@ -21,6 +31,7 @@ def known_areas(session: Session) -> list[AreaRef]:
     for agent in session.execute(select(StaffAgent)).scalars():
         for area in agent.areas or []:
             seen.setdefault(area.lower(), AreaRef(area, agent.city))
+    # Longest names first, so "DHA Phase 6" is matched before plain "DHA".
     return sorted(seen.values(), key=lambda a: (-len(a.area), a.area))
 
 
@@ -33,6 +44,7 @@ def count_matching(
     property_type: str | None = None,
     max_price: int | None = None,
 ) -> int:
+    """How many available listings match the filters (used to score a lead)."""
     stmt = select(func.count()).select_from(Property).where(Property.status == "available")
     if area:
         stmt = stmt.where(func.lower(Property.area) == area.lower())
@@ -57,6 +69,8 @@ def search_properties(
     max_price: int | None = None,
     limit: int = 5,
 ) -> list[Property]:
+    """Available listings matching the filters, most expensive first."""
+    # Each filter is only added if it was given; an empty filter means "any".
     stmt = select(Property).where(Property.status == "available")
     if area:
         stmt = stmt.where(func.lower(Property.area) == area.lower())
@@ -78,6 +92,8 @@ def search_properties(
 
 @dataclass(frozen=True)
 class ListingFacts:
+    """The checked facts about one listing, copied straight from the database."""
+
     property_id: str
     title: str
     listing_type: str  # sale | rent (rent prices are per month)
@@ -93,9 +109,11 @@ class ListingFacts:
 
     @property
     def available(self) -> bool:
+        """True if the listing can still be bought or rented."""
         return self.status == "available"
 
     def as_dict(self) -> dict:
+        """The same facts as a plain dictionary (for the audit log and the API)."""
         return {"property_id": self.property_id, "title": self.title, "listing_type": self.listing_type,
                 "property_type": self.property_type, "city": self.city, "area": self.area,
                 "price_pkr": self.price_pkr, "size_sqft": self.size_sqft, "size_marla": self.size_marla,
@@ -103,11 +121,13 @@ class ListingFacts:
 
 
 def _facts(p: Property) -> ListingFacts:
+    """Copy a database row into a ListingFacts."""
     return ListingFacts(p.id, p.title, p.listing_type, p.property_type, p.city, p.area, int(p.price_pkr),
                         p.size_sqft, p.size_marla, p.bedrooms, p.status, tuple(p.features or ()))
 
 
 def get_listing(session: Session, property_id: str) -> ListingFacts | None:
+    """All facts for one listing ID such as "P-004", or None if there is no such listing."""
     p = session.get(Property, property_id.upper())
     return _facts(p) if p is not None else None
 
@@ -125,11 +145,13 @@ def get_size(session: Session, property_id: str) -> dict | None:
 
 
 def get_availability(session: Session, property_id: str) -> str | None:
+    """The listing's status: "available", "sold", "rented"..."""
     f = get_listing(session, property_id)
     return f.status if f else None
 
 
 def all_listings(session: Session) -> list[ListingFacts]:
+    """Every listing, whatever its status."""
     return [_facts(p) for p in session.execute(select(Property).order_by(Property.id)).scalars()]
 
 
@@ -147,6 +169,7 @@ def find_listings(
     """Available listings matching the filters, closest to the budget first."""
     rows = search_properties(session, area=area, city=city, listing_type=listing_type,
                              property_type=property_type, max_price=max_price, limit=50)
+    # Bedrooms are filtered here rather than in the database query.
     if bedrooms:
         rows = [p for p in rows if p.bedrooms == bedrooms]
     return [_facts(p) for p in rows[:limit]]

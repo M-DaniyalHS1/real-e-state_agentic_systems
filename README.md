@@ -22,6 +22,10 @@ Done so far:
 
 ## Layout
 
+New to the code? Start with [docs/CODE_TOUR.md](docs/CODE_TOUR.md), a beginner-friendly walk
+through one enquiry's path through the files. Every file also opens with a short plain-English
+note on what it does and why.
+
 ```
 app/
   orchestrator/   task loop: take a task, pick a sub-agent, call it, collect the result

@@ -1,3 +1,7 @@
+"""Tests for Lead Qualification: reading budgets like "4.5 crore" or
+"80 lakh" correctly, ignoring phone numbers, and scoring leads hot, warm
+or cold.
+"""
 import pytest
 
 from app.agents.lead_qualification import rule_based_extract, score_lead

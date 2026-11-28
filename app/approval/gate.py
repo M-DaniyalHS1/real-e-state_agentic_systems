@@ -1,4 +1,21 @@
-"""The Approval Agent: applies the rules, binds approvals, logs decisions.
+"""The Approval Agent's gate: the security guard between the AI and the real world.
+
+What it does: every action an agent proposes comes here. The gate runs the
+rules (rules.py). If they say "allow", the action can go ahead. If they say
+"hold", the gate opens an approval request and waits for a human. If they
+say "deny", nothing happens. Every step is written to the audit log.
+
+A held action's life, in plain words, using a WhatsApp reply as the example:
+  1. The Responder drafts a reply. The rules say "hold". request() puts it
+     in the approval queue as "pending", with a deadline.
+  2. A sales manager opens the queue page and clicks Approve (decide()).
+     Now it is "approved", and must be sent within a short time.
+  3. The system sends it. consume() marks the approval "consumed" (used up),
+     so the same approval can never send a second message.
+  4. If nobody decides before the deadline, the approval becomes "expired",
+     which counts as "no".
+
+The Approval Agent: applies the rules, binds approvals, logs decisions.
 
 Lifecycle of a held action:
 
@@ -34,7 +51,7 @@ from app.audit import AuditLog
 from app.config import Settings
 from app.models import Approval, StaffAgent, utcnow
 
-ACTOR = "approval_agent"
+ACTOR = "approval_agent"  # the name this file uses when writing to the audit log
 
 
 class GateRefusal(Exception):
@@ -57,10 +74,13 @@ class Authorization:
 
 
 def stored_action(appr: Approval) -> ProposedAction:
+    """Rebuild the action exactly as it was saved with the approval."""
     return ProposedAction(appr.action_type, appr.agent, appr.task_id, dict(appr.params), appr.untrusted)
 
 
 class ApprovalGate:
+    """Checks actions against the rules, and manages approvals: create, decide, use, expire."""
+
     def __init__(self, session: Session, audit: AuditLog, settings: Settings,
                  now: Callable[[], datetime] = utcnow, engine: RuleEngine | None = None):
         self.session = session
@@ -70,11 +90,13 @@ class ApprovalGate:
         self.engine = engine or RuleEngine(settings)
 
     def hash(self, action: ProposedAction) -> str:
+        """The action's fingerprint (see actions.py)."""
         return action_hash(action, self.settings.secret_key)
 
     # --- evaluation ------------------------------------------------------------
 
     def evaluate(self, action: ProposedAction) -> Verdict:
+        """Run the rules on an action and log the answer (allow, hold or deny)."""
         verdict = self.engine.evaluate(action, self.now())
         self.audit.append(ACTOR, "gate_evaluated", {
             "action_type": action.action_type, "agent": action.agent, "untrusted": action.untrusted,
@@ -84,6 +106,7 @@ class ApprovalGate:
         return verdict
 
     def allow(self, action: ProposedAction, verdict: Verdict) -> Authorization:
+        """Give a permission slip for an action the rules allowed outright."""
         if verdict.outcome is not Outcome.ALLOW:
             raise GateRefusal("not_allowed", f"verdict was {verdict.outcome.value}")
         return Authorization(self.hash(action), verdict.rule)
@@ -112,7 +135,9 @@ class ApprovalGate:
 
     def decide(self, approval_id: str, staff_id: str, approve: bool, shown_hash: str,
                note: str | None = None) -> Approval:
+        """Record a staff member's Approve or Reject, after checking they are allowed to decide."""
         appr = self.session.get(Approval, approval_id)
+        # Each check below refuses the decision for one reason, and logs it.
         if appr is None:
             raise self._refuse(None, "decision", "not_found", f"no approval {approval_id}")
         staff = self.session.get(StaffAgent, staff_id)
@@ -127,6 +152,8 @@ class ApprovalGate:
         if staff.role not in appr.required_roles:
             raise self._refuse(appr, "decision", "wrong_role",
                                f"role {staff.role} may not decide; needs one of {appr.required_roles}", staff_id)
+        # The page sends back the fingerprint it displayed. If it differs, the
+        # manager was looking at an old or different version of the action.
         if not hmac.compare_digest(str(shown_hash), appr.action_hash):
             raise self._refuse(appr, "decision", "stale_view",
                                "the action shown is not the action held", staff_id)
@@ -136,7 +163,10 @@ class ApprovalGate:
         values = {"status": "approved" if approve else "rejected", "decided_by": staff.id,
                   "decided_role": staff.role, "decided_at": now, "decision_note": note}
         if approve:
+            # Once approved, the action must be carried out soon (15 minutes by default).
             values["use_by"] = now + timedelta(minutes=self.settings.approval_use_window_minutes)
+        # Change the status only if it is still "pending" right now. If two
+        # managers click at the same moment, only one of them wins.
         result = self.session.execute(
             update(Approval)
             .where(Approval.id == appr.id, Approval.status == "pending", Approval.expires_at > now)
@@ -171,11 +201,13 @@ class ApprovalGate:
             raise self._refuse(appr, "use", "already_used", "approval was already used")
         if appr.status != "approved":
             raise self._refuse(appr, "use", "not_approved", f"approval is {appr.status}")
+        # The action about to run must be exactly the one the human approved.
         if not hmac.compare_digest(self.hash(action), appr.action_hash):
             raise self._refuse(appr, "use", "action_mismatch", "action differs from the one approved")
         if not hmac.compare_digest(self.hash(stored_action(appr)), appr.action_hash):
             raise self._refuse(appr, "use", "tampered", "stored action does not match its hash")
 
+        # "approved" -> "consumed" in one step, so the approval can be used only once.
         result = self.session.execute(
             update(Approval)
             .where(Approval.id == appr.id, Approval.status == "approved", Approval.use_by > now)
@@ -210,6 +242,7 @@ class ApprovalGate:
         return expired
 
     def _expire(self, appr: Approval, why: str) -> bool:
+        """Mark one approval as expired (meaning "no"). Returns False if its status changed meanwhile."""
         prev = appr.status
         result = self.session.execute(
             update(Approval).where(Approval.id == appr.id, Approval.status == prev)
@@ -224,6 +257,7 @@ class ApprovalGate:
 
     def _refuse(self, appr: Approval | None, stage: str, code: str, reason: str,
                 staff_id: str | None = None) -> GateRefusal:
+        """Log a refused decision or use, and build the error to raise."""
         self.audit.append(ACTOR, f"approval_{stage}_refused", {
             "approval_id": appr.id if appr else None, "code": code, "reason": reason, "by": staff_id,
         }, appr.task_id if appr else None)

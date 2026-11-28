@@ -1,4 +1,11 @@
-"""Entry points that combine the gate with the orchestrator: a human
+"""What happens after a human decides, or after an approval runs out of time.
+
+What it does: the gate records the decision; then this file tells the
+orchestrator to pick the paused task back up. If the manager approved the
+reply, it gets sent. If they rejected it, or nobody answered in time, the
+task is closed without sending.
+
+Entry points that combine the gate with the orchestrator: a human
 decision, and the timeout sweep. Both resume the held task afterwards."""
 from collections.abc import Callable
 from datetime import datetime
@@ -11,6 +18,7 @@ from app.models import Approval, utcnow
 
 
 def _orchestrator(session: Session, settings: Settings, now: Callable[[], datetime]):
+    """Make an orchestrator that can resume held tasks (it needs no sub-agents for that)."""
     from app.orchestrator import Orchestrator  # late import: orchestrator imports the gate
 
     return Orchestrator(session, [], settings, now=now)
