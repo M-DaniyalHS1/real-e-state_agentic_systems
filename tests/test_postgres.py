@@ -99,3 +99,42 @@ def test_week1_database_is_upgraded(pg_engine, settings):
     with Session(pg_engine) as s:
         r = Orchestrator(s, default_agents(), settings).handle("new_enquiry", {"lead_id": "L-0003"})
         assert r.status == "completed"
+
+
+# --- pgvector retrieval (weeks 5-6) --------------------------------------------------
+
+def test_pgvector_matches_python_retrieval(pg_engine, settings):
+    """Same embeddings, same nearest chunks, whether Postgres or Python ranks them."""
+    from app.db import has_pgvector
+    from app.models import KnowledgeChunk
+    from app.retrieval import KnowledgeBase, build_embedder
+    from app.retrieval.embeddings import cosine
+
+    with Session(pg_engine) as s:
+        if not has_pgvector(s):
+            pytest.skip("pgvector extension is not installed on this server")
+        kb = KnowledgeBase(s, build_embedder(settings))
+        assert kb.backend == "pgvector"
+        filled = s.execute(text("SELECT count(*) FROM knowledge_chunks WHERE embedding_vec IS NOT NULL")).scalar()
+        assert filled == s.query(KnowledgeChunk).count() > 0
+        chunks = s.query(KnowledgeChunk).all()
+        for q in ["Are you open on Sunday?", "Can I pay in cash?", "How much commission on a sale?",
+                  "Are pets allowed?", "Does it have a swimming pool?"]:
+            db_hits = kb.search(q, k=3, min_score=settings.retrieval_min_score)
+            qv = kb.embedder.embed(q)
+            py = sorted(chunks, key=lambda c: (-cosine(qv, c.embedding), c.id))[:3]
+            expected = [c.id for c in py if cosine(qv, c.embedding) >= settings.retrieval_min_score]
+            assert [h.id for h in db_hits] == [i for i in expected if i in {h.id for h in db_hits}]
+            if db_hits:
+                assert db_hits[0].id == expected[0]
+                assert abs(db_hits[0].score - cosine(qv, py[0].embedding)) < 1e-4
+
+
+def test_grounded_reply_on_postgres(pg_engine, settings):
+    with Session(pg_engine) as s:
+        r = Orchestrator(s, default_agents(), settings).handle(
+            "reply", {"lead_id": "L-0001", "message": "Is P-008 available, and can I pay in cash?"})
+        assert r.status == "awaiting_approval"
+        assert r.actions[0]["claim_check"]["passed"] is True
+        assert "K-07" in r.result["sources"]["knowledge"]
+        assert AuditLog(s).verify().ok

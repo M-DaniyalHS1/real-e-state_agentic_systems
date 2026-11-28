@@ -32,7 +32,7 @@ from app.approval.gate import GateRefusal
 from app.approval.service import decide
 from app.config import Settings, get_settings
 from app.db import get_session
-from app.models import Approval, StaffAgent, StaffLogin, utcnow
+from app.models import Approval, StaffAgent, StaffLogin, Task, utcnow
 
 router = APIRouter()
 COOKIE = "gat_session"
@@ -223,8 +223,21 @@ def logout():
     return resp
 
 
-def _card(a: Approval, csrf: str) -> str:
+def claim_check_for(session: Session, a: Approval) -> Any:
+    """The Claim Checker's result for this held action, from its task."""
+    task = session.get(Task, a.task_id)
+    for entry in ((task.result or {}).get("actions", []) if task else []):
+        if entry.get("approval_id") == a.id:
+            return entry.get("claim_check")
+    return None
+
+
+def _card(a: Approval, csrf: str, claim: Any = None) -> str:
     badges = f'<span class="tag">{_e(a.agent)}</span><span class="tag">rule: {_e(a.rule)}</span>'
+    if isinstance(claim, dict) and claim.get("passed"):
+        badges += f'<span class="tag">claim check: {_e(claim.get("checked", 0))} fact(s) match the data</span>'
+    elif claim == "skipped":
+        badges += '<span class="tag warn">claim check off: facts not verified</span>'
     if a.untrusted:
         badges += '<span class="tag warn">read untrusted content</span>'
     return f"""<div class="card"><div><strong>{_e(a.action_type)}</strong>
@@ -249,7 +262,7 @@ def queue_page(request: Request, msg: str | None = None, err: str | None = None,
         return RedirectResponse("/queue/login", status_code=303)
     csrf = auth.csrf_token(token, settings)
     pending = queue_for(session, staff.role)
-    cards = "".join(_card(a, csrf) for a in pending) or '<p class="meta">Nothing is waiting for your role.</p>'
+    cards = "".join(_card(a, csrf, claim_check_for(session, a)) for a in pending) or '<p class="meta">Nothing is waiting for your role.</p>'
     rows = "".join(
         f"<tr><td>{_e(a.id)}</td><td>{_e(a.action_type)}</td><td>{_e(a.status)}</td>"
         f"<td>{_e(a.decided_by or '')}</td><td>{_e(a.created_at.strftime('%Y-%m-%d %H:%M'))}</td></tr>"

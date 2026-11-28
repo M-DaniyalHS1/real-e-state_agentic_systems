@@ -50,7 +50,41 @@ def make_engine(url: str | None = None) -> Engine:
 UPGRADE_SQL = """
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS untrusted BOOLEAN NOT NULL DEFAULT TRUE;
 ALTER TABLE tasks ALTER COLUMN status TYPE VARCHAR(20);
+ALTER TABLE properties ADD COLUMN IF NOT EXISTS features JSON;
 """
+
+
+def pgvector_sql(dim: int) -> str:
+    return f"""
+CREATE EXTENSION IF NOT EXISTS vector;
+ALTER TABLE knowledge_chunks ADD COLUMN IF NOT EXISTS embedding_vec vector({dim});
+CREATE INDEX IF NOT EXISTS knowledge_chunks_embedding_hnsw
+    ON knowledge_chunks USING hnsw (embedding_vec vector_cosine_ops);
+"""
+
+
+def setup_pgvector(engine: Engine, dim: int) -> bool:
+    """Install pgvector and the vector column. Returns False, and leaves the
+    database as it was, when the extension is not available on the server;
+    retrieval then falls back to cosine similarity in Python."""
+    if engine.dialect.name != "postgresql":
+        return False
+    try:
+        with engine.begin() as conn:
+            conn.execute(text(pgvector_sql(dim)))
+    except Exception:  # extension not installed on this server
+        return False
+    return True
+
+
+def has_pgvector(session: Session) -> bool:
+    """True when this database has the vector column ready."""
+    if session.get_bind().dialect.name != "postgresql":
+        return False
+    row = session.execute(text(
+        "SELECT 1 FROM information_schema.columns "
+        "WHERE table_name = 'knowledge_chunks' AND column_name = 'embedding_vec'")).first()
+    return row is not None
 
 
 def init_db(engine: Engine) -> None:
@@ -62,6 +96,7 @@ def init_db(engine: Engine) -> None:
         with engine.begin() as conn:
             conn.execute(text(UPGRADE_SQL))
             conn.execute(text(AUDIT_APPEND_ONLY_SQL))
+        setup_pgvector(engine, get_settings().embedding_dim)
 
 
 _engine: Engine | None = None

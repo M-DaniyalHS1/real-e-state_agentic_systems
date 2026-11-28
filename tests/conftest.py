@@ -92,7 +92,7 @@ TASK_FOR = {
 
 # Valid parameters for every action type.
 PARAMS = {
-    "send_reply": {"lead_id": "L-0001", "channel": "whatsapp", "message": "The flat is available."},
+    "send_reply": {"lead_id": "L-0001", "channel": "whatsapp", "message": "P-008 is available."},
     "negotiate_price": {"lead_id": "L-0001", "property_id": "P-008", "offer_pkr": 14_500_000,
                         "message": "We can offer 1.45 crore."},
     "book_viewing": {"lead_id": "L-0001", "property_id": "P-008", "staff_id": "S-04",

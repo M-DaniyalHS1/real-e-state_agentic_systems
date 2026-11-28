@@ -3,13 +3,19 @@ action it proposes through the Approval Agent, collect the result.
 
 Every step is written to the audit log:
     task_received -> agent_selected -> (agent's own events) -> agent_completed
-        -> for each proposed action: gate_evaluated -> action_executed
+        -> for each proposed action: [claim_check_passed | claim_check_failed -> action_denied]
+                                     gate_evaluated -> action_executed
                                                      | action_denied
                                                      | approval_requested
         -> task_completed, or task_awaiting_approval while any action is held
 or, on failure:
     task_received -> agent_selected -> agent_failed -> task_failed
     task_received -> no_agent_found -> task_failed
+
+Customer-facing messages go through the Claim Checker first (brief, section
+5: sub-agents -> Claim Checker -> Approval Agent). A draft whose prices,
+sizes, availability or amenities do not match the data tools is denied and
+never reaches the gate or a human.
 
 A held task is finished by resume(), which runs after a human decides or the
 sweeper expires the approval. Agents never call the outside world
@@ -28,10 +34,16 @@ from app.approval.actions import ProposedAction
 from app.approval.gate import ApprovalGate, GateRefusal, stored_action
 from app.approval.rules import Outcome
 from app.audit import AuditLog
+from app.claims import ClaimChecker, ClaimReport
 from app.config import Settings, get_settings
 from app.llm import ModelClient, Provider
 from app.models import Approval, Task, utcnow
 from app.tools.actions import SandboxExecutor
+
+
+# Action types whose text is checked, and the parameter that holds the text.
+CLAIM_CHECKED = {"send_reply": "message", "negotiate_price": "message", "send_followup": "message",
+                 "publish_post": "text"}
 
 
 @dataclass
@@ -105,7 +117,7 @@ class Orchestrator:
         task.untrusted = untrusted
         self.audit.append(self.actor, "agent_completed", {"agent": agent.name, "result": result}, task.id)
 
-        actions = [self._gate(ProposedAction(a_type, agent.name, task.id, params, untrusted), i)
+        actions = [self._screen(ProposedAction(a_type, agent.name, task.id, params, untrusted), i)
                    for i, (a_type, params) in enumerate(ctx.proposals)]
         task.result = {**result, "actions": actions} if actions else result
         if any(a["status"] == "pending" for a in actions):
@@ -118,6 +130,46 @@ class Orchestrator:
         self._complete(task)
         self.session.commit()
         return TaskResult(task.id, "completed", agent.name, task.result, None, actions)
+
+    # --- claim check -------------------------------------------------------------
+
+    def check_claims(self, action: ProposedAction) -> ClaimReport | None:
+        """Run the Claim Checker on the action's text. None when the action
+        carries no checked text, or the check is switched off."""
+        field_name = CLAIM_CHECKED.get(action.action_type)
+        params = action.params if isinstance(action.params, dict) else {}
+        text = params.get(field_name) if field_name else None
+        if not isinstance(text, str):
+            return None  # nothing to check; params_exact deals with bad params
+        if not self.settings.claim_check_enabled:
+            self.audit.append("claim_checker", "claim_check_skipped",
+                              {"action_type": action.action_type, "reason": "claim check disabled"}, action.task_id)
+            return None
+        pid = params.get("property_id")
+        offer = params.get("offer_pkr")
+        report = ClaimChecker(self.session).check(
+            text, default_property_id=pid if isinstance(pid, str) else None,
+            allowed_amounts=[offer] if isinstance(offer, int) and not isinstance(offer, bool) else [])
+        self.audit.append("claim_checker", "claim_check_passed" if report.passed else "claim_check_failed", {
+            "action_type": action.action_type, "summary": report.summary(), **report.as_dict()}, action.task_id)
+        return report
+
+    def _screen(self, action: ProposedAction, index: int) -> dict[str, Any]:
+        """Claim Checker, then the Approval Agent. A failed check blocks the
+        action before the gate: no approval is created and nothing runs."""
+        report = self.check_claims(action)
+        if report is not None and not report.passed:
+            self.audit.append(self.actor, "action_denied", {
+                "action_type": action.action_type, "rule": "claim_check", "reason": report.summary()},
+                action.task_id)
+            return {"index": index, "action_type": action.action_type, "status": "denied",
+                    "rule": "claim_check", "reason": report.summary(), "claim_check": report.as_dict()}
+        entry = self._gate(action, index)
+        if report is not None:
+            entry["claim_check"] = {"passed": True, "checked": len(report.claims)}
+        elif action.action_type in CLAIM_CHECKED and not self.settings.claim_check_enabled:
+            entry["claim_check"] = "skipped"
+        return entry
 
     def _gate(self, action: ProposedAction, index: int) -> dict[str, Any]:
         entry: dict[str, Any] = {"index": index, "action_type": action.action_type}
@@ -156,6 +208,20 @@ class Orchestrator:
 
         if appr.status == "approved":
             action = stored_action(appr)
+            # The listing may have changed while the reply waited (sold,
+            # repriced). Check again just before it goes out.
+            report = self.check_claims(action)
+            if report is not None and not report.passed:
+                entry.update(status="denied", rule="claim_check", reason=f"stale facts: {report.summary()}",
+                             claim_check=report.as_dict(), decided_by=appr.decided_by)
+                self.audit.append(self.actor, "action_denied", {
+                    "action_type": appr.action_type, "approval_id": appr.id, "rule": "claim_check",
+                    "reason": report.summary()}, task.id)
+                task.result = {**(task.result or {}), "actions": actions}
+                if not any(a["status"] == "pending" for a in actions):
+                    self._complete(task)
+                self.session.commit()
+                return TaskResult(task.id, task.status, task.agent, task.result, None, actions)
             try:
                 auth = self.gate.consume(appr.id, action)
                 done = self.executor.execute(action, auth)
@@ -187,6 +253,6 @@ class Orchestrator:
 
 
 def default_agents() -> list[SubAgent]:
-    from app.agents import LeadQualificationAgent
+    from app.agents import LeadQualificationAgent, ResponderAgent
 
-    return [LeadQualificationAgent()]
+    return [LeadQualificationAgent(), ResponderAgent()]

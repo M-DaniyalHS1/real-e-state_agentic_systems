@@ -1,6 +1,8 @@
 """HTTP API.
 
     POST /enquiries            submit a new enquiry (or a seeded lead_id) and run it
+    POST /replies              draft a grounded reply to a lead; claim-checked, then held for approval
+    GET  /knowledge/search     FAQ and policy retrieval (q=...)
     GET  /tasks/{task_id}      task status, result and its audit trail
     GET  /leads/{lead_id}      a lead with its score and assignment
     GET  /audit                recent audit events
@@ -25,6 +27,7 @@ from app.db import get_engine, get_session, init_db
 from app.models import AuditEvent, Lead, Task
 from app.orchestrator import Orchestrator
 from app.orchestrator.orchestrator import default_agents
+from app.retrieval import KnowledgeBase, build_embedder
 
 
 @asynccontextmanager
@@ -40,7 +43,7 @@ async def lifespan(_: FastAPI):
             await sweeper
 
 
-app = FastAPI(title="Governed AI Teams", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="Governed AI Teams", version="0.3.0", lifespan=lifespan)
 app.include_router(queue_router)
 
 
@@ -51,6 +54,20 @@ class EnquiryIn(BaseModel):
     email: str | None = None
     channel: str = "web_form"
     message: str | None = None
+
+    @model_validator(mode="after")
+    def need_lead_or_message(self):
+        if not self.lead_id and not (self.message and self.message.strip()):
+            raise ValueError("give either lead_id or message")
+        return self
+
+
+class ReplyIn(BaseModel):
+    lead_id: str | None = None
+    message: str | None = None  # the customer's question; defaults to the lead's enquiry
+    name: str | None = None
+    phone: str | None = None
+    channel: str | None = None
 
     @model_validator(mode="after")
     def need_lead_or_message(self):
@@ -75,6 +92,23 @@ def submit_enquiry(body: EnquiryIn, session: Session = Depends(get_session)) -> 
     result = Orchestrator(session, default_agents()).handle("new_enquiry", body.model_dump(exclude_none=True))
     return {"task_id": result.task_id, "status": result.status, "agent": result.agent,
             "result": result.result, "error": result.error}
+
+
+@app.post("/replies")
+def draft_reply(body: ReplyIn, session: Session = Depends(get_session)) -> dict[str, Any]:
+    # The customer's words are public input: always an untrusted run.
+    result = Orchestrator(session, default_agents()).handle("reply", body.model_dump(exclude_none=True))
+    return {"task_id": result.task_id, "status": result.status, "agent": result.agent,
+            "result": result.result, "error": result.error}
+
+
+@app.get("/knowledge/search")
+def knowledge_search(q: str, k: int = 3, session: Session = Depends(get_session)) -> dict[str, Any]:
+    settings = get_settings()
+    kb = KnowledgeBase(session, build_embedder(settings))
+    hits = kb.search(q, k=min(max(k, 1), 10), min_score=settings.retrieval_min_score)
+    return {"backend": kb.backend, "results": [
+        {"id": h.id, "kind": h.kind, "title": h.title, "text": h.text, "score": round(h.score, 4)} for h in hits]}
 
 
 @app.get("/tasks/{task_id}")
