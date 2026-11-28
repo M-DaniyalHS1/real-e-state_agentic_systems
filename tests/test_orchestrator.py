@@ -53,19 +53,20 @@ def test_agent_exception_is_contained_and_logged(orchestrator, session):
     assert AuditLog(session).verify().ok
 
 
-def test_agent_needing_approval_is_refused_until_gate_exists(session, settings):
+def test_agent_needing_approval_goes_through_the_gate(session, settings):
     class SendsMessages:
         name: ClassVar[str] = "responder"
         handles: ClassVar[frozenset[str]] = frozenset({"reply"})
         needs_approval: ClassVar[bool] = True
 
         def run(self, ctx):
-            raise AssertionError("must not run without the approval gate")
+            ctx.propose("send_reply", {"lead_id": "L-0001", "channel": "sms", "message": "Hi"})
+            return {"drafted": 1}
 
     result = Orchestrator(session, [SendsMessages()], settings).handle("reply", {})
-    assert result.status == "failed"
-    assert "approval" in result.error
-    assert "agent_blocked" in event_types(session, result.task_id)
+    assert result.status == "awaiting_approval"
+    assert result.actions[0]["status"] == "pending"
+    assert "approval_requested" in event_types(session, result.task_id)
 
 
 def test_many_tasks_keep_one_valid_chain(orchestrator, session):
