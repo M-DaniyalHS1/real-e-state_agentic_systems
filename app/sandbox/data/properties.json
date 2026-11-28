@@ -11,6 +11,12 @@
     "bedrooms": 5,
     "price_pkr": 120000000,
     "status": "available",
+    "features": [
+      "corner plot",
+      "servant quarters",
+      "car parking for 3",
+      "solar panels"
+    ],
     "agent_id": "S-03"
   },
   {
@@ -25,6 +31,10 @@
     "bedrooms": 4,
     "price_pkr": 75000000,
     "status": "available",
+    "features": [
+      "car parking for 2",
+      "gas connection"
+    ],
     "agent_id": "S-03"
   },
   {
@@ -39,6 +49,12 @@
     "bedrooms": 3,
     "price_pkr": 42000000,
     "status": "available",
+    "features": [
+      "lift",
+      "standby generator",
+      "covered parking",
+      "24-hour security"
+    ],
     "agent_id": "S-03"
   },
   {
@@ -53,6 +69,11 @@
     "bedrooms": 2,
     "price_pkr": 150000,
     "status": "available",
+    "features": [
+      "lift",
+      "covered parking",
+      "furnished"
+    ],
     "agent_id": "S-03"
   },
   {
@@ -67,6 +88,13 @@
     "bedrooms": 3,
     "price_pkr": 55000000,
     "status": "available",
+    "features": [
+      "sea view",
+      "lift",
+      "swimming pool",
+      "gym",
+      "covered parking"
+    ],
     "agent_id": "S-03"
   },
   {
@@ -81,6 +109,9 @@
     "bedrooms": null,
     "price_pkr": 300000,
     "status": "available",
+    "features": [
+      "main road frontage"
+    ],
     "agent_id": "S-03"
   },
   {
@@ -95,6 +126,10 @@
     "bedrooms": 4,
     "price_pkr": 38000000,
     "status": "available",
+    "features": [
+      "gas connection",
+      "car parking for 1"
+    ],
     "agent_id": "S-04"
   },
   {
@@ -109,6 +144,10 @@
     "bedrooms": 2,
     "price_pkr": 14500000,
     "status": "available",
+    "features": [
+      "lift",
+      "covered parking"
+    ],
     "agent_id": "S-04"
   },
   {
@@ -123,6 +162,9 @@
     "bedrooms": 2,
     "price_pkr": 55000,
     "status": "available",
+    "features": [
+      "covered parking"
+    ],
     "agent_id": "S-04"
   },
   {
@@ -137,6 +179,10 @@
     "bedrooms": 3,
     "price_pkr": 28000000,
     "status": "available",
+    "features": [
+      "gated community",
+      "24-hour security"
+    ],
     "agent_id": "S-04"
   },
   {
@@ -151,6 +197,9 @@
     "bedrooms": null,
     "price_pkr": 9500000,
     "status": "available",
+    "features": [
+      "corner plot"
+    ],
     "agent_id": "S-04"
   },
   {
@@ -165,6 +214,11 @@
     "bedrooms": 5,
     "price_pkr": 95000000,
     "status": "available",
+    "features": [
+      "basement",
+      "servant quarters",
+      "park facing"
+    ],
     "agent_id": "S-06"
   },
   {
@@ -179,6 +233,10 @@
     "bedrooms": 4,
     "price_pkr": 52000000,
     "status": "available",
+    "features": [
+      "car parking for 2",
+      "gas connection"
+    ],
     "agent_id": "S-06"
   },
   {
@@ -193,6 +251,10 @@
     "bedrooms": 3,
     "price_pkr": 120000,
     "status": "available",
+    "features": [
+      "separate entrance",
+      "gas connection"
+    ],
     "agent_id": "S-06"
   },
   {
@@ -207,6 +269,11 @@
     "bedrooms": null,
     "price_pkr": 450000,
     "status": "available",
+    "features": [
+      "lift",
+      "standby generator",
+      "parking for 6"
+    ],
     "agent_id": "S-06"
   },
   {
@@ -221,6 +288,11 @@
     "bedrooms": 3,
     "price_pkr": 33000000,
     "status": "available",
+    "features": [
+      "lift",
+      "gym",
+      "covered parking"
+    ],
     "agent_id": "S-06"
   },
   {
@@ -235,6 +307,9 @@
     "bedrooms": 3,
     "price_pkr": 17500000,
     "status": "available",
+    "features": [
+      "gated community"
+    ],
     "agent_id": "S-06"
   },
   {
@@ -249,6 +324,9 @@
     "bedrooms": null,
     "price_pkr": 11000000,
     "status": "available",
+    "features": [
+      "possession available"
+    ],
     "agent_id": "S-06"
   },
   {
@@ -263,6 +341,9 @@
     "bedrooms": 3,
     "price_pkr": 65000,
     "status": "rented",
+    "features": [
+      "gated community"
+    ],
     "agent_id": "S-06"
   },
   {
@@ -277,6 +358,11 @@
     "bedrooms": 6,
     "price_pkr": 210000000,
     "status": "available",
+    "features": [
+      "basement",
+      "servant quarters",
+      "lawn"
+    ],
     "agent_id": "S-07"
   },
   {
@@ -291,6 +377,10 @@
     "bedrooms": 3,
     "price_pkr": 250000,
     "status": "available",
+    "features": [
+      "separate entrance",
+      "lawn"
+    ],
     "agent_id": "S-07"
   },
   {
@@ -305,6 +395,9 @@
     "bedrooms": 4,
     "price_pkr": 65000000,
     "status": "available",
+    "features": [
+      "car parking for 2"
+    ],
     "agent_id": "S-07"
   },
   {
@@ -319,6 +412,10 @@
     "bedrooms": 2,
     "price_pkr": 18000000,
     "status": "available",
+    "features": [
+      "lift",
+      "covered parking"
+    ],
     "agent_id": "S-07"
   },
   {
@@ -333,6 +430,9 @@
     "bedrooms": 3,
     "price_pkr": 29000000,
     "status": "sold",
+    "features": [
+      "gated community"
+    ],
     "agent_id": "S-07"
   },
   {
@@ -347,6 +447,9 @@
     "bedrooms": null,
     "price_pkr": 8500000,
     "status": "available",
+    "features": [
+      "possession available"
+    ],
     "agent_id": "S-07"
   }
 ]

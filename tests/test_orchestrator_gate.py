@@ -49,9 +49,10 @@ def test_held_action_waits_then_runs_after_approval(gated, session, settings, cl
     assert result.actions[0]["decided_by"] == "S-02"
     row = session.execute(select(ExecutedAction)).scalar_one()
     assert row.approval_id == appr.id and row.adapter == "social"
-    assert types(session, r.task_id)[-6:] == [
-        "approval_requested", "task_awaiting_approval", "approval_decided", "approval_consumed",
-        "action_executed", "task_completed"]
+    # The post is claim-checked when proposed and again just before it runs.
+    assert types(session, r.task_id)[-7:] == [
+        "approval_requested", "task_awaiting_approval", "approval_decided", "claim_check_passed",
+        "approval_consumed", "action_executed", "task_completed"]
     assert AuditLog(session).verify().ok
 
 

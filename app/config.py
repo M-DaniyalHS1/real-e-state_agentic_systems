@@ -59,6 +59,37 @@ class Settings(BaseSettings):
     demo_password: str = "demo1234"
     session_hours: int = 8
 
+    # --- Grounded replies (weeks 5-6) ----------------------------------------
+    # The four evaluation configurations of the brief are combinations of
+    # these flags (see app/eval/configs.py):
+    #   no_rag            rag_enabled=false claim_check_enabled=false model_routing_enabled=false
+    #   rag               rag_enabled=true  claim_check_enabled=false model_routing_enabled=false
+    #   rag_check         rag_enabled=true  claim_check_enabled=true  model_routing_enabled=false
+    #   rag_check_routing rag_enabled=true  claim_check_enabled=true  model_routing_enabled=true
+    # The last one is the default.
+    # RAG: the Responder drafts from listing data tools and the knowledge base.
+    # Off, the model gets only the customer's message.
+    rag_enabled: bool = True
+    # Claim Checker: prices, sizes, availability and amenities in every
+    # outgoing draft are compared by exact match with the data tools before
+    # the draft may reach the approval gate. A failed check blocks the draft.
+    claim_check_enabled: bool = True
+    # Model routing: the small tier classifies the question and drafts
+    # FAQ-only replies; the large tier drafts replies about listings. Off,
+    # every Responder call uses the large tier.
+    model_routing_enabled: bool = True
+
+    # Embeddings for FAQ and policy retrieval. "local" is a deterministic
+    # hashing embedder that needs no API key (tests, CI, offline demos).
+    embedding_provider: str = "local"
+    embedding_dim: int = 512
+    # Knowledge chunks below this cosine similarity are not used. A message
+    # about listings only gets agency knowledge it clearly asks about, so it
+    # has a higher bar.
+    retrieval_min_score: float = 0.25
+    retrieval_min_score_listing: float = 0.45
+    retrieval_top_k: int = 2
+
 
 @lru_cache
 def get_settings() -> Settings:

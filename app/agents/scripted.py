@@ -1,8 +1,8 @@
 """Scripted stand-in agent.
 
-The Responder, Appointment, CRM, Content, Collections and Voice agents come
-in weeks 5-9. Until then this agent plays any of them: it proposes exactly
-the actions listed in the task payload. That makes it the attack harness
+The Appointment, CRM, Content, Collections and Voice agents come in weeks
+7-9; until then this agent plays them (and the Responder, for gate tests):
+it proposes exactly the actions listed in the task payload. That makes it the attack harness
 too: it behaves like a fully manipulated model that proposes whatever it is
 told, and the gate must still hold.
 

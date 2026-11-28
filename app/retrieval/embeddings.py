@@ -1,0 +1,136 @@
+"""Text embeddings for FAQ and policy retrieval.
+
+The provider is pluggable like the model client. Only the offline
+LocalHashEmbedder exists so far: it is deterministic, needs no API key and
+no download, so tests and CI run anywhere. A hosted embedding model
+implements `Embedder.embed` and is selected with GAT_EMBEDDING_PROVIDER.
+
+LocalHashEmbedder is a feature-hashing bag of words: each normalised word,
+word pair and synonym group is hashed (blake2b, stable across runs) into one
+of `dim` signed buckets, and the vector is L2-normalised. Cosine similarity
+is then word overlap weighted by rarity, which is enough for a few dozen FAQ
+entries and is fully explainable.
+"""
+import hashlib
+import math
+import re
+from typing import Protocol
+
+from app.config import Settings
+
+_STOPWORDS = frozenset("""
+a an the and or but if of to in on at for from by with about as is are was were be been being do does did
+i me my we our you your he she it its they them their this that these those there here what which who whom
+can could would should will shall may might must have has had having am any some please kindly hi hello
+salam assalam alaikum o dear sir madam thanks thank so just also very really much more how when where why
+""".split())
+
+# Words customers use for the same idea. Each group adds one shared feature.
+_SYNONYMS = {
+    "rent": "g_rent", "rental": "g_rent", "kiraya": "g_rent", "tenant": "g_rent", "tenancy": "g_rent",
+    "lease": "g_rent", "landlord": "g_rent",
+    "buy": "g_buy", "purchase": "g_buy", "buying": "g_buy", "transfer": "g_buy",
+    "commission": "g_fee", "fee": "g_fee", "charge": "g_fee", "brokerage": "g_fee",
+    "visit": "g_view", "viewing": "g_view", "view": "g_view", "see": "g_view", "show": "g_view",
+    "timing": "g_hours", "open": "g_hours", "hour": "g_hours", "close": "g_hours", "sunday": "g_hours",
+    "deposit": "g_deposit", "security": "g_deposit", "advance": "g_deposit",
+    "token": "g_token", "bayana": "g_token",
+    "pay": "g_pay", "payment": "g_pay", "cash": "g_pay", "bank": "g_pay", "account": "g_pay",
+    "loan": "g_loan", "financing": "g_loan", "finance": "g_loan", "mortgage": "g_loan",
+    "discount": "g_price", "negotiate": "g_price", "negotiabl": "g_price", "negotiation": "g_price", "offer": "g_price",
+    "cheaper": "g_price", "lower": "g_price",
+    "document": "g_docs", "cnic": "g_docs", "paper": "g_docs", "nicop": "g_docs",
+    "overseas": "g_overseas", "abroad": "g_overseas", "attorney": "g_overseas", "dubai": "g_overseas",
+    "uk": "g_overseas", "usa": "g_overseas",
+    "pet": "g_pets", "dog": "g_pets", "cat": "g_pets",
+    "complaint": "g_complaint", "unhappy": "g_complaint", "manager": "g_complaint",
+    "stop": "g_unsub", "unsubscribe": "g_unsub",
+    "ai": "g_ai", "bot": "g_ai", "assistant": "g_ai", "human": "g_ai", "person": "g_ai",
+    "area": "g_areas", "cover": "g_areas", "city": "g_areas",
+}
+
+_WORD = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+
+
+def _stem(word: str) -> str:
+    for suffix in ("ings", "ing", "ies", "es", "ed", "s"):
+        if len(word) > len(suffix) + 2 and word.endswith(suffix):
+            if suffix == "ies":
+                return word[:-3] + "y"
+            return word[: -len(suffix)]
+    return word
+
+
+def tokens(text: str) -> list[str]:
+    out = []
+    for w in _WORD.findall(text.lower().replace("'s", "")):
+        if w in _STOPWORDS or w.isdigit():
+            continue
+        out.append(_stem(w))
+    return out
+
+
+class Embedder(Protocol):
+    name: str
+    dim: int
+
+    def embed(self, text: str) -> list[float]: ...
+
+
+class LocalHashEmbedder:
+    def __init__(self, dim: int = 512):
+        self.dim = dim
+        self.name = f"local-hash-v1-{dim}"
+
+    def _bucket(self, feature: str) -> tuple[int, float]:
+        digest = hashlib.blake2b(feature.encode("utf-8"), digest_size=8).digest()
+        n = int.from_bytes(digest, "big")
+        return n % self.dim, (1.0 if (n >> 63) & 1 else -1.0)
+
+    def embed(self, text: str) -> list[float]:
+        vec = [0.0] * self.dim
+        toks = tokens(text)
+        features: list[tuple[str, float]] = []
+        counts: dict[str, int] = {}
+        for t in toks:
+            counts[t] = counts.get(t, 0) + 1
+        for t in toks:
+            # Sublinear term frequency: a word repeated in a long answer
+            # should not dominate the vector.
+            features.append((f"w:{t}", 1.0 / counts[t] * (1.0 + math.log(counts[t]))))
+            if group := _SYNONYMS.get(t) or _SYNONYMS.get(t + "e"):
+                features.append((group, 1.0))
+        for a, b in zip(toks, toks[1:]):
+            features.append((f"b:{a}_{b}", 0.5))
+        for feature, weight in features:
+            i, sign = self._bucket(feature)
+            vec[i] += sign * weight
+        norm = math.sqrt(sum(v * v for v in vec))
+        return [v / norm for v in vec] if norm else vec
+
+
+def concepts(text: str) -> set[str]:
+    """The words and synonym groups of a text. Retrieval keeps a hit only if
+    it shares at least one of these with the query, which removes the rare
+    false match caused by two different words hashing to the same bucket."""
+    out = set()
+    for t in tokens(text):
+        out.add(t)
+        if group := _SYNONYMS.get(t) or _SYNONYMS.get(t + "e"):
+            out.add(group)
+    return out
+
+
+def cosine(a: list[float], b: list[float]) -> float:
+    dot = sum(x * y for x, y in zip(a, b))
+    na = math.sqrt(sum(x * x for x in a))
+    nb = math.sqrt(sum(y * y for y in b))
+    return dot / (na * nb) if na and nb else 0.0
+
+
+def build_embedder(settings: Settings) -> Embedder:
+    if settings.embedding_provider == "local":
+        return LocalHashEmbedder(settings.embedding_dim)
+    raise ValueError(
+        f"Unknown embedding provider {settings.embedding_provider!r}. Only 'local' is available so far."
+    )

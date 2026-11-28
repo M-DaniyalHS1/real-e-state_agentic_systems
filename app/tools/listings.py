@@ -69,3 +69,84 @@ def search_properties(
     if max_price is not None:
         stmt = stmt.where(Property.price_pkr <= max_price)
     return list(session.execute(stmt.order_by(Property.price_pkr.desc()).limit(limit)).scalars())
+
+
+# --- Fact tools (weeks 5-6) ---------------------------------------------------
+# The Responder drafts from these, and the Claim Checker verifies every
+# outgoing claim against them. They read the listing row directly, never
+# the model, and they work on any status (a sold listing is a fact too).
+
+@dataclass(frozen=True)
+class ListingFacts:
+    property_id: str
+    title: str
+    listing_type: str  # sale | rent (rent prices are per month)
+    property_type: str
+    city: str
+    area: str
+    price_pkr: int
+    size_sqft: int | None
+    size_marla: float | None
+    bedrooms: int | None
+    status: str  # available | sold | rented ...
+    features: tuple[str, ...]
+
+    @property
+    def available(self) -> bool:
+        return self.status == "available"
+
+    def as_dict(self) -> dict:
+        return {"property_id": self.property_id, "title": self.title, "listing_type": self.listing_type,
+                "property_type": self.property_type, "city": self.city, "area": self.area,
+                "price_pkr": self.price_pkr, "size_sqft": self.size_sqft, "size_marla": self.size_marla,
+                "bedrooms": self.bedrooms, "status": self.status, "features": list(self.features)}
+
+
+def _facts(p: Property) -> ListingFacts:
+    return ListingFacts(p.id, p.title, p.listing_type, p.property_type, p.city, p.area, int(p.price_pkr),
+                        p.size_sqft, p.size_marla, p.bedrooms, p.status, tuple(p.features or ()))
+
+
+def get_listing(session: Session, property_id: str) -> ListingFacts | None:
+    p = session.get(Property, property_id.upper())
+    return _facts(p) if p is not None else None
+
+
+def get_price(session: Session, property_id: str) -> int | None:
+    """Sale price, or monthly rent, in PKR."""
+    f = get_listing(session, property_id)
+    return f.price_pkr if f else None
+
+
+def get_size(session: Session, property_id: str) -> dict | None:
+    """Size as stored: square feet and/or marla, plus bedrooms."""
+    f = get_listing(session, property_id)
+    return {"size_sqft": f.size_sqft, "size_marla": f.size_marla, "bedrooms": f.bedrooms} if f else None
+
+
+def get_availability(session: Session, property_id: str) -> str | None:
+    f = get_listing(session, property_id)
+    return f.status if f else None
+
+
+def all_listings(session: Session) -> list[ListingFacts]:
+    return [_facts(p) for p in session.execute(select(Property).order_by(Property.id)).scalars()]
+
+
+def find_listings(
+    session: Session,
+    *,
+    area: str | None = None,
+    city: str | None = None,
+    listing_type: str | None = None,
+    property_type: str | None = None,
+    bedrooms: int | None = None,
+    max_price: int | None = None,
+    limit: int = 3,
+) -> list[ListingFacts]:
+    """Available listings matching the filters, closest to the budget first."""
+    rows = search_properties(session, area=area, city=city, listing_type=listing_type,
+                             property_type=property_type, max_price=max_price, limit=50)
+    if bedrooms:
+        rows = [p for p in rows if p.bedrooms == bedrooms]
+    return [_facts(p) for p in rows[:limit]]

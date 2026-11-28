@@ -1,5 +1,6 @@
-"""Core entities: Property, Lead, StaffAgent, Task, AuditEvent (week 1) and
-Approval, ExecutedAction, StaffLogin (approval gate, weeks 3-4).
+"""Core entities: Property, Lead, StaffAgent, Task, AuditEvent (week 1),
+Approval, ExecutedAction, StaffLogin (approval gate, weeks 3-4) and
+KnowledgeChunk (FAQ and policy retrieval, weeks 5-6).
 
 "StaffAgent" is a human property agent at the agency, to keep it apart from
 the AI sub-agents in app/agents.
@@ -44,6 +45,9 @@ class Property(Base):
     bedrooms: Mapped[int | None] = mapped_column(Integer, nullable=True)
     price_pkr: Mapped[int] = mapped_column(BigInteger)  # sale price, or monthly rent
     status: Mapped[str] = mapped_column(String(16), default="available")
+    # Amenities the listing actually has. The Claim Checker treats any
+    # amenity a reply claims that is not in this list as invented.
+    features: Mapped[list[str] | None] = mapped_column(JSON, nullable=True, default=list)
     agent_id: Mapped[str | None] = mapped_column(ForeignKey("staff_agents.id"), nullable=True)
 
 
@@ -160,3 +164,21 @@ class StaffLogin(Base):
     staff_id: Mapped[str] = mapped_column(ForeignKey("staff_agents.id"), primary_key=True)
     password_hash: Mapped[str] = mapped_column(String(200))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class KnowledgeChunk(Base):
+    """One FAQ answer or policy paragraph of the agency's knowledge base.
+
+    `embedding` is portable JSON so retrieval works on SQLite in tests. On
+    Postgres with pgvector, init_db adds an `embedding_vec vector(N)` column
+    with an HNSW index and retrieval runs in the database instead.
+    """
+
+    __tablename__ = "knowledge_chunks"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(16))  # faq | policy
+    title: Mapped[str] = mapped_column(String(200))
+    text: Mapped[str] = mapped_column(Text)
+    embedder: Mapped[str | None] = mapped_column(String(64), nullable=True)  # which model embedded it
+    embedding: Mapped[list[float] | None] = mapped_column(JSON, nullable=True)

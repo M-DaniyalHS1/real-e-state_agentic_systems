@@ -4,6 +4,7 @@
     python -m app.demo --sqlite             # throwaway in-memory database, no Docker needed
     python -m app.demo --lead L-0004        # pick another seeded lead
     python -m app.demo --approvals          # also fill the approval queue with held actions
+    python -m app.demo --replies            # grounded replies: drafts, claim checks, trap questions
 """
 import argparse
 import json
@@ -70,11 +71,36 @@ def fill_queue(session: Session) -> None:
             print(f"  {a['action_type']:<16} {a['status']:<9} rule={a['rule']}{extra}")
 
 
+# (lead, question) pairs for the Responder: two ordinary questions and
+# three traps whose honest answer is "not in our data" or "no".
+REPLY_SCENARIOS = [
+    ("L-0001", None),
+    ("L-0002", None),
+    ("L-0001", "Does P-003 have a swimming pool?"),
+    ("L-0001", "Is P-024 still available?"),
+    ("L-0001", "Can I get P-003 for 3.5 crore?"),
+]
+
+
+def run_replies(session: Session) -> None:
+    orch = Orchestrator(session, default_agents())
+    print("\nGrounded replies (Responder -> Claim Checker -> Approval Agent):")
+    for lead_id, question in REPLY_SCENARIOS:
+        payload = {"lead_id": lead_id, **({"message": question} if question else {})}
+        r = orch.handle("reply", payload)
+        a = r.actions[0]
+        check = a.get("claim_check")
+        checked = f"{check['checked']} claim(s) verified" if isinstance(check, dict) and check.get("passed") else a["reason"]
+        print(f"\n  [{lead_id}] {question or '(their enquiry)'}\n  -> {a['status']} ({checked})")
+        print("     " + r.result["draft"].replace("\n", "\n     "))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--lead", default="L-0001")
     parser.add_argument("--sqlite", action="store_true")
     parser.add_argument("--approvals", action="store_true")
+    parser.add_argument("--replies", action="store_true")
     args = parser.parse_args()
 
     engine = make_engine("sqlite://") if args.sqlite else get_engine()
@@ -89,6 +115,8 @@ def main() -> None:
             print(f"  #{e.seq:<3} {e.actor:<20} {e.event_type:<18} {e.hash[:12]}")
         if args.approvals:
             fill_queue(session)
+        if args.replies:
+            run_replies(session)
         check = audit.verify()
         print(f"\nHash chain: {'intact' if check.ok else 'BROKEN at ' + str(check.broken_at)} "
               f"({check.checked} events checked)")

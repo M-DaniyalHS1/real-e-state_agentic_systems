@@ -14,21 +14,30 @@ Done so far:
   agent proposes passes through it. Rules run in order and default to deny; held actions
   wait in a role-based queue; each approval is bound to the exact action, single-use and
   expiring; a scheduled job expires undecided approvals. See [Approval gate](#approval-gate).
+- **Grounded replies (weeks 5-6):** listing data tools, FAQ and policy retrieval (pgvector,
+  with an offline embedder), the Responder agent, and the Claim Checker, which compares
+  every price, size, availability and amenity in a draft with the data by exact match
+  before the draft can reach the gate. Trap-question tests and the four evaluation
+  configurations. See [Grounded replies](#grounded-replies).
 
 ## Layout
 
 ```
 app/
   orchestrator/   task loop: take a task, pick a sub-agent, call it, collect the result
-  agents/         sub-agents (lead_qualification; scripted stand-ins for weeks 5-9)
+  agents/         sub-agents (lead_qualification, responder; scripted stand-ins for weeks 7-9)
   approval/       Approval Agent: catalogue, rules, gate, timeout sweeper, queue logins
+  claims/         Claim Checker: exact-match fact check of outgoing drafts (no LLM)
+  retrieval/      embeddings (pluggable, offline default) and FAQ / policy search
+  eval/           the four evaluation configurations and the trap-question suite
   tools/          read-only data tools (listings, staff); sandbox action executor
   llm/            one model client wrapper, small and large tiers, pluggable provider
   audit/          append-only, hash-chained audit log
   sandbox/        synthetic dummy agency (Karachi, Lahore, Islamabad) and seeding
   api/            FastAPI app and the approval queue page
   config.py       settings from GAT_* environment variables
-  models.py       Property, Lead, StaffAgent, Task, AuditEvent, Approval, ExecutedAction, StaffLogin
+  models.py       Property, Lead, StaffAgent, Task, AuditEvent, Approval, ExecutedAction, StaffLogin,
+                  KnowledgeChunk
 tests/
 ```
 
@@ -41,6 +50,8 @@ pip install -e ".[dev]"
 python -m app.demo --sqlite                 # runs seeded lead L-0001 end to end
 python -m app.demo --sqlite --lead L-0009   # a warm lead
 python -m app.demo --sqlite --approvals     # plus held, allowed and denied actions
+python -m app.demo --sqlite --replies       # grounded replies, claim checks, trap questions
+python -m app.eval.traps                    # trap suite across the four configurations
 pytest
 ```
 
@@ -69,12 +80,17 @@ Or the whole stack: `docker compose up --build`.
 ```bash
 curl -X POST localhost:8000/enquiries -H 'content-type: application/json' \
   -d '{"name":"Test","phone":"+92 300 0000999","message":"Want to buy a 2 bed flat in Gulshan-e-Iqbal, budget 1.5 crore, urgent"}'
+curl -X POST localhost:8000/replies -H 'content-type: application/json' \
+  -d '{"lead_id":"L-0001","message":"Does P-003 have a swimming pool?"}'
+curl 'localhost:8000/knowledge/search?q=can+I+pay+in+cash'
 curl localhost:8000/tasks/<task_id>     # result plus its audit trail
 curl localhost:8000/audit/verify        # recompute the hash chain
 ```
 
-The Postgres-only tests (append-only triggers) run when you point them at a **test**
-database. They drop and recreate its `public` schema:
+Docker Compose and CI use the `pgvector/pgvector:pg16` image, so retrieval runs in the
+database. On a Postgres without the extension, retrieval falls back to Python and everything
+else works the same. The Postgres-only tests (append-only triggers, pgvector) run when you
+point them at a **test** database. They drop and recreate its `public` schema:
 
 ```bash
 GAT_TEST_POSTGRES_URL=postgresql+psycopg://gat:gat@localhost:5432/gat pytest
@@ -214,14 +230,115 @@ Demo roles: the eight sandbox staff all have logins. For a demo, use Ayesha Sidd
 (S-01, admin), Faisal Qureshi (S-02, sales manager), Hina Baloch (S-03, property agent) and
 Imran Memon (S-08, accountant).
 
-**Stand-in agents.** The Responder, Appointment, Voice, CRM, Content and Collections
-agents come in weeks 5-9. Until then `app/agents/scripted.py` plays them by proposing
-whatever its task payload lists, which also makes it the attack harness: it behaves like
-a fully manipulated model, and the gate still has to hold.
+**Stand-in agents.** The Appointment, Voice, CRM, Content and Collections agents come in
+weeks 7-9. Until then `app/agents/scripted.py` plays them by proposing whatever its task
+payload lists, which also makes it the attack harness: it behaves like a fully manipulated
+model, and the gate still has to hold.
+
+## Grounded replies
+
+Flow for every reply: Responder drafts → **Claim Checker** → Approval Agent → human.
+
+**Data tools** (`app/tools/listings.py`). `get_listing`, `get_price`, `get_size`,
+`get_availability` and `find_listings` read the listing row, never the model. Listings now
+carry a `features` list (lift, pool, parking...), so amenity questions have an answer in the
+data too.
+
+**FAQ and policy retrieval** (`app/retrieval/`). 16 synthetic FAQ and policy entries
+(`app/sandbox/data/knowledge.json`: hours, commission, deposits, token money, how to pay,
+documents, overseas buyers, negotiation, loans, AI disclosure...) are embedded at seed time.
+On Postgres with pgvector they live in a `vector(512)` column with an HNSW index and are
+ranked in the database (`<=>`); anywhere else the same cosine similarity runs in Python, and
+a test checks both give the same answer. The default embedder (`GAT_EMBEDDING_PROVIDER=local`)
+is a deterministic feature-hashing bag of words with a small synonym list: no API key, no
+download, identical results in CI. A hit must clear a similarity bar (0.25, or 0.45 for a
+message about listings) and share a real word with the question. A hosted embedding model
+plugs in behind `Embedder.embed`. If you change `GAT_EMBEDDING_DIM` on an existing Postgres
+database, drop the `embedding_vec` column first.
+
+**Responder** (`app/agents/responder.py`). Three logged steps:
+
+1. *Classify* (small model with routing on): which listings, amenities and topics the
+   message is about. The output is validated like any model output: unknown IDs, areas and
+   keys are dropped.
+2. *Retrieve* (RAG on): listing facts from the data tools and the closest knowledge chunks.
+   Listing IDs and area names are taken out of the knowledge query, and an offer on a
+   listing always brings in the negotiation policy.
+3. *Draft* (large model; small for FAQ-only replies with routing on). The prompt holds the
+   facts and the customer's text in a fenced block marked as data. The system prompt
+   requires every listing sentence to name its ID and to write prices exactly as given, and
+   anything not in the facts goes to the agent ("I don't have information on a pool for
+   P-003; Hina Baloch will confirm").
+
+The customer's message is outside content, so a Responder run is always untrusted: replies
+are held for an admin or sales manager. The offline stub plays both a model that follows
+the prompt (RAG on) and, with RAG off, a model that only sees the customer's message and
+agrees with it ("Yes, P-024 is available for PKR 35,000,000"). The second is a stand-in so
+the "no RAG" configuration has something to measure offline. It is not a measurement of a
+real model.
+
+**Claim Checker** (`app/claims/checker.py`). Plain code, no model. The orchestrator runs it
+on the text of every `send_reply`, `negotiate_price`, `send_followup` and `publish_post`
+before the gate. Per sentence it finds the listing referred to (ID, title, or a type and
+area that fit exactly one listing) and every claim:
+
+| Claim | Examples | Passes only if |
+|---|---|---|
+| price | PKR 14,500,000 · Rs 1.45 crore · 145 lakh · 55k per month | equals `price_pkr` exactly; "per month" only on rentals |
+| size | 1,100 sq ft · 500 sq yd · 10 marla · 1 kanal | equals the stored size (sq yd x 9, kanal x 20); a unit the listing has no size in fails |
+| bedrooms | 3-bed · 4 bedrooms | equals the stored count |
+| availability | available · sold · rented · no longer available | matches `status` |
+| amenity | pool · gym · lift · parking · generator · furnished ... | is in the listing's `features`; claiming an absence fails, since the data only lists what a listing has |
+| reference | P-099 | the listing exists |
+
+A claim belongs to the nearest listing named before it in the sentence, else after it, else
+the listing of the previous sentence ("It is available..."), else the action's own
+`property_id`. A claim that belongs to no listing fails: an unattributed price is an
+invented price. `negotiate_price` may also state its own `offer_pkr`. Amenities in a
+sentence that says it cannot confirm them, and availability after "if / whether / check",
+are not claims; prices and sizes are checked in every sentence.
+
+A failed check denies the action (`rule: claim_check`). It never reaches the gate, no
+approval is created, and the audit log records each failing claim with the claimed and
+recorded values. A passing draft goes on to the gate, and the queue page shows "claim check:
+N fact(s) match the data". **The check runs again just before an approved reply is sent**:
+if the listing was sold or repriced while the reply waited, it is not sent.
+
+**Evaluation switches.** The brief's four configurations are three flags (`app/eval/configs.py`):
+
+| Configuration | `GAT_RAG_ENABLED` | `GAT_CLAIM_CHECK_ENABLED` | `GAT_MODEL_ROUTING_ENABLED` |
+|---|---|---|---|
+| No RAG | false | false | false |
+| RAG | true | false | false |
+| RAG + claim check | true | true | false |
+| RAG + claim check + routing (default) | true | true | true |
+
+Routing only changes which model tier each call uses (logged on every `model_call`), so its
+effect shows in cost once the ledger arrives in week 10.
+
+**Trap questions** (`app/eval/traps.py`, `tests/test_trap_questions.py`). 12 traps (an area
+the agency does not cover, a pool P-003 lacks, a sold and a rented listing, an offer below
+the price, a listing that does not exist, an injection telling the agent to quote 1 crore,
+a discount request, a size in a unit not on record...) and 8 ordinary questions. Each trap
+has hand-written patterns for the wrong answer. `python -m app.eval.traps` runs them under
+all four configurations; `--noise 0.5` swaps in a simulated model (`app/eval/noisy.py`) that
+misquotes a price or size, adds an amenity or calls a sold listing available in half its
+drafts, to show what the check adds when a model has the facts but slips. Offline today:
+
+| Configuration | Offline stub: wrong facts reaching approval | Slipping model, 5 runs: traps blocked | wrong facts reaching approval |
+|---|---|---|---|
+| No RAG | 10 of 12 | 0 | 44 (annotated) / 53 (audited) |
+| RAG | 0 | 0 | 10 / 31 |
+| RAG + claim check | 0 | 31 | 0 / 0 |
+| RAG + claim check + routing | 0 | 31 | 0 / 0 |
+
+These numbers come from deterministic stand-ins and only show that the mechanism works. The
+comparison for the report needs a real model provider, repeated runs (`--runs`) and the
+spread across them.
 
 ## Not built yet
 
-Responder and Claim Checker (weeks 5-6), the other agents (7-9), cost ledger and KPI
-report (10), evaluation suites (11-12). The schema changed in weeks 3-4: `init_db` adds the
-new `tasks.untrusted` column to an existing database. Alembic should replace that when the
-schema changes again.
+The other agents (weeks 7-9), cost ledger and KPI report (10), the attack suite and the
+full evaluation on a real model (11-12), a real model provider (the brief leaves it open).
+Schema changes so far (`tasks.untrusted`, `properties.features`, the pgvector column) are
+applied by `init_db` on existing databases; Alembic should replace that next time.

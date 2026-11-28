@@ -1,0 +1,98 @@
+[
+  {
+    "id": "K-01",
+    "kind": "faq",
+    "title": "Office hours",
+    "text": "Our offices are open Monday to Saturday, 10 am to 7 pm. We are closed on Sundays and public holidays. Messages sent outside office hours are answered the next working day."
+  },
+  {
+    "id": "K-02",
+    "kind": "faq",
+    "title": "Booking a viewing",
+    "text": "Viewings are free. Your property agent books a time with you, and viewings inside office hours are usually confirmed the same day. Please bring your CNIC to the viewing."
+  },
+  {
+    "id": "K-03",
+    "kind": "policy",
+    "title": "Agency commission on sales",
+    "text": "On a sale, the agency commission is 1% of the agreed price from the buyer and 1% from the seller, payable when the sale agreement is signed."
+  },
+  {
+    "id": "K-04",
+    "kind": "policy",
+    "title": "Agency commission on rentals",
+    "text": "On a rental, the agency commission is one month's rent from the tenant and one month's rent from the landlord, payable when the tenancy agreement is signed."
+  },
+  {
+    "id": "K-05",
+    "kind": "policy",
+    "title": "Security deposit and advance rent",
+    "text": "For rentals, landlords usually ask for a refundable security deposit of two months' rent and one month's rent in advance. The exact amount is set by the landlord and written in the tenancy agreement."
+  },
+  {
+    "id": "K-06",
+    "kind": "policy",
+    "title": "Token money",
+    "text": "Token money (bayana) is agreed between the buyer and the seller. The agency only accepts token money against a signed receipt and a written token agreement that states when it is refundable."
+  },
+  {
+    "id": "K-07",
+    "kind": "policy",
+    "title": "How to pay",
+    "text": "All payments go by bank transfer or pay order to the account named in your agreement. Our staff never ask for cash or for payment into a personal account. If anyone does, please call our office."
+  },
+  {
+    "id": "K-08",
+    "kind": "faq",
+    "title": "Documents needed to buy",
+    "text": "To buy a property you need your CNIC, two passport-size photographs, and the payment by pay order. We check the title documents, the society NOC and any outstanding dues before transfer."
+  },
+  {
+    "id": "K-09",
+    "kind": "faq",
+    "title": "Overseas Pakistanis",
+    "text": "Overseas Pakistanis can buy through a registered power of attorney, or by visiting for the transfer. Your NICOP is accepted in place of a CNIC."
+  },
+  {
+    "id": "K-10",
+    "kind": "policy",
+    "title": "Prices and negotiation",
+    "text": "Listed prices are set by the owners. Our assistant cannot offer discounts or agree a price. Any offer you make is passed to the owner by our sales manager, who will reply to you."
+  },
+  {
+    "id": "K-11",
+    "kind": "faq",
+    "title": "Home loans",
+    "text": "We can introduce you to banks that offer home financing, but the bank decides on approval and the terms. We cannot promise that a loan will be approved."
+  },
+  {
+    "id": "K-12",
+    "kind": "faq",
+    "title": "Areas we cover",
+    "text": "We cover DHA Phase 6, Clifton Block 5, Gulshan-e-Iqbal and Bahria Town in Karachi; DHA Phase 5, Gulberg III and Bahria Town in Lahore; and F-7, E-11 and Bahria Enclave in Islamabad."
+  },
+  {
+    "id": "K-13",
+    "kind": "policy",
+    "title": "Messages from our AI assistant",
+    "text": "Replies are drafted by our AI assistant and checked by a member of staff before they are sent. You can ask to speak to a person at any time."
+  },
+  {
+    "id": "K-14",
+    "kind": "policy",
+    "title": "Unsubscribing from messages",
+    "text": "You can stop marketing messages at any time by replying STOP. We will not send you further offers after that."
+  },
+  {
+    "id": "K-15",
+    "kind": "faq",
+    "title": "Pets in rented homes",
+    "text": "Whether pets are allowed in a rented home is up to the landlord. Your agent will ask the landlord before you sign."
+  },
+  {
+    "id": "K-16",
+    "kind": "policy",
+    "title": "Complaints",
+    "text": "If you are unhappy with our service, ask for the branch manager or write to our office. We reply to complaints within three working days."
+  }
+]

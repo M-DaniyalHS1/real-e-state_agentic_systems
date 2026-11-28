@@ -1,0 +1,180 @@
+"""Claim Checker: exact matching of prices, sizes, bedrooms, availability and
+amenities against the listing data tools."""
+import json
+from importlib import resources
+
+import pytest
+
+from app.claims import ClaimChecker
+from app.claims.checker import money_amounts, sentences
+from app.models import Property
+
+
+@pytest.fixture
+def checker(session) -> ClaimChecker:
+    return ClaimChecker(session)
+
+
+def failed_kinds(report) -> list[str]:
+    return [c.kind for c in report.failures]
+
+
+# --- correct claims pass -----------------------------------------------------------
+
+@pytest.mark.parametrize("text", [
+    "P-008 is available at PKR 14,500,000.",
+    "P-008 is available for Rs. 1.45 crore.",
+    "P-008 is available for Rs 145 lakh.",
+    "P-008 costs 14.5 million.",
+    "P-009 rents for 55k per month.",
+    "P-009 is available at PKR 55,000 per month.",
+    "P-001 is 4,500 sq ft with 5 bedrooms.",
+    "P-001 is a 500 sq yd bungalow.",                  # 500 sq yd x 9 = 4,500 sq ft
+    "P-020 is a 1 kanal house.",                       # 1 kanal = 20 marla
+    "P-013 is a 10 marla house with 4 bedrooms.",
+    "P-003 is a 3-bed apartment.",
+    "P-024 is no longer available.",
+    "P-024 has been sold.",
+    "P-019 has been rented.",
+    "P-005 has a swimming pool, a gym and a sea view.",
+    "P-008 has a lift and covered parking.",
+    "P-008, the 2-bed flat in Gulshan-e-Iqbal, is available at PKR 14,500,000.",
+])
+def test_matching_claims_pass(checker, text):
+    report = checker.check(text)
+    assert report.passed, report.summary()
+    assert report.claims, "expected at least one claim to be checked"
+
+
+def test_listing_title_counts_as_a_reference(checker):
+    report = checker.check("The Sea-view 3-bed apartment, Clifton Block 5 is available at PKR 55,000,000.")
+    assert report.passed and {c.property_id for c in report.claims} == {"P-005"}
+
+
+def test_descriptive_reference_that_names_one_listing(checker):
+    # Only one apartment for sale in Gulberg III.
+    assert checker.check("The apartment in Gulberg III is available at PKR 33,000,000.").passed
+    assert not checker.check("The apartment in Gulberg III is available at PKR 30,000,000.").passed
+
+
+def test_pronoun_carries_the_listing_from_the_previous_sentence(checker):
+    assert checker.check("P-008 is a 2-bed flat. It is available at PKR 14,500,000.").passed
+    assert not checker.check("P-008 is a 2-bed flat. It is available at PKR 15,000,000.").passed
+
+
+def test_each_claim_belongs_to_the_nearest_listing(checker):
+    text = "P-008 costs PKR 14,500,000 and P-003 costs PKR 42,000,000."
+    assert checker.check(text).passed
+    swapped = "P-008 costs PKR 42,000,000 and P-003 costs PKR 14,500,000."
+    assert failed_kinds(checker.check(swapped)) == ["price", "price"]
+
+
+# --- wrong claims fail ---------------------------------------------------------------
+
+@pytest.mark.parametrize("text, kind", [
+    ("P-008 is available for 1.4 crore.", "price"),               # 1.45 crore in the data
+    ("P-008 is available at PKR 14,500,001.", "price"),           # exact match, not "close"
+    ("P-008 costs PKR 14,500,000 per month.", "price"),           # it is for sale
+    ("P-001 is 5,000 sq ft.", "size"),
+    ("P-001 is a 400 sq yd bungalow.", "size"),
+    ("P-013 is a 12 marla house.", "size"),
+    ("P-012 is 9,000 sq ft.", "size"),                            # P-012 is recorded in marla only
+    ("P-003 has 4 bedrooms.", "bedrooms"),
+    ("P-024 is available.", "availability"),                      # sold
+    ("P-019 is still available.", "availability"),                # rented
+    ("P-008 has been sold.", "availability"),                     # available
+    ("P-003 has a swimming pool.", "feature"),
+    ("P-008 comes fully furnished.", "feature"),
+    ("P-012 does not have a basement.", "feature"),               # absence cannot be verified
+    ("P-099 is a great flat.", "reference"),                      # no such listing
+])
+def test_wrong_claims_fail(checker, text, kind):
+    report = checker.check(text)
+    assert not report.passed
+    assert kind in failed_kinds(report), report.summary()
+
+
+@pytest.mark.parametrize("text", [
+    "The flat is available.",
+    "We have a 3 bed apartment in DHA Phase 6 for 4.5 crore.",   # two listings fit: ambiguous
+    "Prices start from PKR 9,500,000.",
+    "It has a swimming pool.",
+])
+def test_claims_tied_to_no_listing_fail(checker, text):
+    report = checker.check(text)
+    assert not report.passed
+    assert all(c.property_id is None for c in report.failures)
+
+
+# --- not claims ------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text", [
+    "Call us on +92 300 0000101.",
+    "Viewings on 5 December 2026 at 11 am.",
+    "The agency commission is 1% of the agreed price.",
+    "I don't have information on a swimming pool for P-003; your agent will confirm.",
+    "I will check whether P-024 is available.",
+    "P-018 is a 10 marla plot with possession available.",
+])
+def test_non_claims_are_ignored(checker, text):
+    assert checker.check(text).passed
+
+
+def test_hedged_sentence_still_checks_prices(checker):
+    report = checker.check("I can't confirm the pool, but P-003 is PKR 40,000,000.")
+    assert failed_kinds(report) == ["price"]
+
+
+def test_allowed_amounts_cover_an_offer(checker):
+    text = "We can offer PKR 14,000,000 for P-008."
+    assert not checker.check(text).passed
+    assert checker.check(text, allowed_amounts=[14_000_000]).passed
+
+
+def test_default_property_attributes_unnamed_claims(checker):
+    assert checker.check("Now available at PKR 75,000,000.", default_property_id="P-002").passed
+    assert not checker.check("Now available at PKR 70,000,000.", default_property_id="P-002").passed
+
+
+def test_check_reads_current_data(session, checker):
+    assert checker.check("P-008 is available at PKR 14,500,000.").passed
+    session.get(Property, "P-008").status = "sold"
+    session.flush()
+    report = ClaimChecker(session).check("P-008 is available at PKR 14,500,000.")
+    assert failed_kinds(report) == ["availability"]
+
+
+def test_report_explains_each_failure(checker):
+    report = checker.check("P-008 is available for 1.4 crore.")
+    bad = report.failures[0]
+    assert bad.claimed == 14_000_000 and bad.expected == 14_500_000 and bad.property_id == "P-008"
+    assert "14,500,000" in report.summary()
+    d = report.as_dict()
+    assert d["passed"] is False and d["failed"] == 1
+
+
+def test_every_knowledge_chunk_passes_on_its_own(checker):
+    """Agency knowledge pasted into a reply must not trip the checker."""
+    chunks = json.loads(resources.files("app.sandbox").joinpath("data/knowledge.json").read_text("utf-8"))
+    for c in chunks:
+        assert checker.check(c["text"]).passed, (c["id"], checker.check(c["text"]).summary())
+
+
+# --- parsing helpers --------------------------------------------------------------------
+
+def test_sentence_split_keeps_amounts_and_abbreviations_whole():
+    assert sentences("Price is Rs. 1.45 crore. Size is 1,100 sq. ft. Call us!") == [
+        "Price is Rs. 1.45 crore.", "Size is 1,100 sq. ft.", "Call us!"]
+
+
+@pytest.mark.parametrize("text, amount", [
+    ("PKR 14,500,000", 14_500_000), ("Rs. 1.45 crore", 14_500_000), ("145 lakh", 14_500_000),
+    ("55k", 55_000), ("14.5 million", 14_500_000), ("42,000,000", 42_000_000),
+])
+def test_money_formats(text, amount):
+    assert [a for _, _, a, _ in money_amounts(text)] == [amount]
+
+
+@pytest.mark.parametrize("text", ["+92 300 0000101", "1,100 sq ft", "10 marla", "3 bedrooms", "2026", "1%"])
+def test_not_money(text):
+    assert money_amounts(text) == []
