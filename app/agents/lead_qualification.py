@@ -1,0 +1,331 @@
+"""Lead Qualification agent.
+
+Scores a new enquiry on intent, budget and area (0-100), then routes it to
+the staff agent who covers the area. It only writes the lead's own score and
+assignment, so it needs no approval (brief, section 4).
+
+Split of work:
+  * the model (SMALL tier) extracts structured fields from free text;
+  * the score is plain code over those fields plus inventory facts from the
+    listings tool, so it is explainable and repeatable.
+In week 1 the extraction runs through the StubProvider, which uses the
+rule-based extractor below. The same extractor is the fallback contract a
+real model's JSON output must match.
+"""
+import re
+from typing import Any, ClassVar
+
+from sqlalchemy import select
+
+from app.agents.base import AgentContext
+from app.llm import Tier
+from app.models import Lead, utcnow
+from app.tools import listings, staff
+
+EXTRACTION_SYSTEM = (
+    "You extract structured facts from a real estate enquiry in Pakistan. "
+    "Return JSON with keys: listing_type (sale|rent|null), property_type "
+    "(house|apartment|plot|commercial|null), budget_min_pkr, budget_max_pkr "
+    "(integers or null), area (one of the known areas or null), city, "
+    "bedrooms, size_marla, urgency (high|medium|low|null). Never guess a "
+    "number that is not in the text."
+)
+
+_UNITS = {
+    "crore": 10_000_000, "cr": 10_000_000, "karor": 10_000_000,
+    "lakh": 100_000, "lac": 100_000, "lacs": 100_000, "lakhs": 100_000,
+    "million": 1_000_000, "mn": 1_000_000, "m": 1_000_000,
+    "thousand": 1_000, "k": 1_000,
+}
+_AMOUNT_RE = re.compile(
+    r"(?:(?:pkr|rs\.?)\s*)?(\d+(?:[.,]\d+)*)\s*(crore|karor|cr|lakhs|lakh|lacs|lac|million|mn|thousand|k|m)?\b",
+    re.IGNORECASE,
+)
+_CITIES = ["karachi", "lahore", "islamabad", "rawalpindi"]
+
+_HIGH_URGENCY = ["urgent", "asap", "immediately", "this week", "ready to buy", "cash buyer",
+                 "token", "ready to move", "within a week", "today"]
+_MEDIUM_URGENCY = ["this month", "next month", "soon", "within 2 months", "few weeks"]
+_LOW_URGENCY = ["just looking", "browsing", "in future", "next year", "maybe", "no rush", "exploring"]
+
+
+_RANGE_RE = re.compile(
+    r"(\d+(?:\.\d+)?)\s*(?:to|-|and)\s*(\d+(?:\.\d+)?)\s*(crore|karor|cr|lakhs|lakh|lacs|lac|million|mn|k)\b",
+    re.IGNORECASE,
+)
+
+
+def _amounts(text: str) -> list[int]:
+    """Money amounts with a unit, or bare numbers written in full (>= 10,000).
+    In a range such as "5 to 5.5 crore" the unit applies to both ends."""
+    text = _RANGE_RE.sub(r"\1 \3 to \2 \3", text)
+    found: list[int] = []
+    for m in _AMOUNT_RE.finditer(text):
+        raw, unit = m.group(1), (m.group(2) or "").lower()
+        # Skip sizes and counts, e.g. "10 marla", "3 bed".
+        tail = text[m.end(): m.end() + 10].lower().lstrip()
+        if tail.startswith(("marla", "kanal", "bed", "sq", "yard", "room", "bath", "floor")):
+            continue
+        has_currency = m.group(0).lower().startswith(("pkr", "rs"))
+        # Skip phone numbers such as "0300 1234567" or "+92 300 ...".
+        before = text[max(0, m.start() - 6): m.start()]
+        if not unit and not has_currency and (raw.startswith("0") or "+" in before or re.search(r"\d\s*$", before)):
+            continue
+        if unit:
+            value = float(raw.replace(",", "")) * _UNITS[unit]
+        else:
+            value = float(raw.replace(",", ""))
+            if value < 10_000 and not has_currency:
+                continue
+        found.append(int(round(value)))
+    return found
+
+
+def _first_match(text: str, options: dict[str, list[str]]) -> str | None:
+    for value, words in options.items():
+        if any(re.search(rf"\b{re.escape(w)}\b", text) for w in words):
+            return value
+    return None
+
+
+def rule_based_extract(message: str, known: list[listings.AreaRef]) -> dict[str, Any]:
+    text = message.lower()
+
+    listing_type = _first_match(text, {
+        "rent": ["rent", "rental", "on rent", "per month", "monthly", "kiraya", "lease"],
+        "sale": ["buy", "purchase", "invest", "investment", "for sale", "own"],
+    })
+    property_type = _first_match(text, {
+        "apartment": ["apartment", "flat", "penthouse"],
+        "plot": ["plot", "file"],
+        "commercial": ["shop", "office", "commercial", "showroom"],
+        "house": ["house", "home", "bungalow", "villa", "portion"],
+    })
+
+    amounts = _amounts(message)
+    budget_min = min(amounts) if len(amounts) > 1 else None
+    budget_max = max(amounts) if amounts else None
+
+    area = city = None
+    for ref in known:  # longest names first, so "DHA Phase 6" beats "DHA"
+        if ref.area.lower() in text:
+            area, city = ref.area, ref.city
+            break
+    if city is None:
+        city = next((c.title() for c in _CITIES if c in text), None)
+
+    bedrooms = None
+    if m := re.search(r"(\d+)\s*(?:-\s*)?(?:bed|beds|bedroom|bedrooms|bhk)\b", text):
+        bedrooms = int(m.group(1))
+    size_marla = None
+    if m := re.search(r"(\d+(?:\.\d+)?)\s*marla", text):
+        size_marla = float(m.group(1))
+    elif m := re.search(r"(\d+(?:\.\d+)?)\s*kanal", text):
+        size_marla = float(m.group(1)) * 20
+
+    urgency = None
+    if any(w in text for w in _HIGH_URGENCY):
+        urgency = "high"
+    elif any(w in text for w in _MEDIUM_URGENCY):
+        urgency = "medium"
+    elif any(w in text for w in _LOW_URGENCY):
+        urgency = "low"
+
+    return {
+        "listing_type": listing_type,
+        "property_type": property_type,
+        "budget_min_pkr": budget_min,
+        "budget_max_pkr": budget_max,
+        "area": area,
+        "city": city,
+        "bedrooms": bedrooms,
+        "size_marla": size_marla,
+        "urgency": urgency,
+    }
+
+
+def score_lead(fields: dict[str, Any], *, has_contact: bool, inventory: dict[str, int]) -> dict[str, Any]:
+    """Deterministic 0-100 score in three parts. Returns the parts and reasons."""
+    reasons: list[str] = []
+
+    # Intent, up to 40.
+    intent = {"high": 25, "medium": 15, "low": 5}.get(fields.get("urgency") or "", 10)
+    reasons.append(f"urgency={fields.get('urgency') or 'unstated'} (+{intent})")
+    if fields.get("listing_type") and not fields.get("listing_type_inferred"):
+        intent += 5
+        reasons.append(f"wants to {('buy' if fields['listing_type'] == 'sale' else 'rent')} (+5)")
+    if fields.get("property_type"):
+        intent += 5
+        reasons.append(f"property type {fields['property_type']} (+5)")
+    if has_contact:
+        intent += 5
+        reasons.append("reachable by phone (+5)")
+
+    # Budget, up to 30.
+    budget = 0
+    if fields.get("budget_max_pkr"):
+        budget += 15
+        reasons.append(f"budget stated, up to PKR {fields['budget_max_pkr']:,} (+15)")
+        if inventory["in_area_within_budget"] > 0:
+            budget += 15
+            reasons.append(f"{inventory['in_area_within_budget']} listing(s) fit the budget in the area (+15)")
+        elif inventory["in_city_within_budget"] > 0:
+            budget += 8
+            reasons.append(f"{inventory['in_city_within_budget']} listing(s) fit the budget in the city (+8)")
+        else:
+            reasons.append("no available listing fits the budget (+0)")
+    else:
+        reasons.append("no budget stated (+0)")
+
+    # Area, up to 30.
+    area = 0
+    if fields.get("area"):
+        area += 20
+        reasons.append(f"area {fields['area']} is one we cover (+20)")
+        if inventory["in_area"] > 0:
+            area += 10
+            reasons.append(f"{inventory['in_area']} matching listing(s) in the area (+10)")
+    elif fields.get("city"):
+        area += 8
+        reasons.append(f"only city given ({fields['city']}) (+8)")
+    else:
+        reasons.append("no area or city stated (+0)")
+
+    return {"intent": intent, "budget": budget, "area": area, "total": intent + budget + area, "reasons": reasons}
+
+
+class LeadQualificationAgent:
+    name: ClassVar[str] = "lead_qualification"
+    handles: ClassVar[frozenset[str]] = frozenset({"new_enquiry"})
+    needs_approval: ClassVar[bool] = False
+
+    def run(self, ctx: AgentContext) -> dict[str, Any]:
+        lead = self._load_or_create_lead(ctx)
+        known = listings.known_areas(ctx.session)
+
+        response = ctx.model.complete(
+            tier=Tier.SMALL,
+            task_id=ctx.task.id,
+            agent=self.name,
+            purpose="extract_enquiry_fields",
+            system=EXTRACTION_SYSTEM,
+            prompt=f"Known areas: {', '.join(a.area for a in known)}\n\nEnquiry:\n{lead.message}",
+            json_output=True,
+            stub=lambda: rule_based_extract(lead.message, known),
+        )
+        fields = self._validate(response.data, known)
+        if fields["listing_type"] is None and fields["budget_max_pkr"]:
+            # Sale prices here run into crores and rents into thousands, so a
+            # budget of 50 lakh or more is a purchase. Marked as inferred.
+            fields["listing_type"] = "sale" if fields["budget_max_pkr"] >= 5_000_000 else "rent"
+            fields["listing_type_inferred"] = True
+        ctx.log(self.name, "fields_extracted", {"lead_id": lead.id, "fields": fields})
+
+        filters = {"listing_type": fields["listing_type"], "property_type": fields["property_type"]}
+        budget = fields["budget_max_pkr"]
+        inventory = {
+            "in_area": listings.count_matching(ctx.session, area=fields["area"], **filters) if fields["area"] else 0,
+            "in_area_within_budget": (
+                listings.count_matching(ctx.session, area=fields["area"], max_price=budget, **filters)
+                if fields["area"] and budget else 0
+            ),
+            "in_city_within_budget": (
+                listings.count_matching(ctx.session, city=fields["city"], max_price=budget, **filters)
+                if fields["city"] and budget else 0
+            ),
+        }
+        ctx.log(self.name, "tool_call", {"tool": "listings.count_matching", "filters": {
+            "area": fields["area"], "city": fields["city"], "max_price": budget, **filters}, "result": inventory})
+
+        score = score_lead(fields, has_contact=bool(lead.phone), inventory=inventory)
+        tier = (
+            "hot" if score["total"] >= ctx.settings.hot_threshold
+            else "warm" if score["total"] >= ctx.settings.warm_threshold
+            else "cold"
+        )
+        ctx.log(self.name, "lead_scored", {"lead_id": lead.id, "score": score, "tier": tier})
+
+        assignee = staff.find_agent_for(ctx.session, area=fields["area"], city=fields["city"])
+        next_action = {
+            "hot": "Call within 1 hour",
+            "warm": "Contact within 24 hours",
+            "cold": "Add to nurture list",
+        }[tier]
+        ctx.log(self.name, "lead_routed", {
+            "lead_id": lead.id,
+            "assigned_agent_id": assignee.id if assignee else None,
+            "next_action": next_action,
+        })
+
+        lead.status = "qualified"
+        lead.score = score["total"]
+        lead.tier = tier
+        lead.qualification = {"fields": fields, "score": score, "inventory": inventory,
+                              "next_action": next_action, "qualified_at": utcnow().isoformat()}
+        lead.assigned_agent_id = assignee.id if assignee else None
+        ctx.session.flush()
+
+        return {
+            "lead_id": lead.id,
+            "score": score["total"],
+            "tier": tier,
+            "breakdown": {k: score[k] for k in ("intent", "budget", "area")},
+            "fields": fields,
+            "assigned_agent_id": lead.assigned_agent_id,
+            "assigned_agent_name": assignee.name if assignee else None,
+            "next_action": next_action,
+        }
+
+    @staticmethod
+    def _load_or_create_lead(ctx: AgentContext) -> Lead:
+        payload = ctx.task.payload
+        if lead_id := payload.get("lead_id"):
+            lead = ctx.session.get(Lead, lead_id)
+            if lead is None:
+                raise ValueError(f"lead {lead_id} not found")
+            return lead
+        if not payload.get("message"):
+            raise ValueError("new_enquiry needs a lead_id or a message")
+        existing = ctx.session.execute(select(Lead.id)).scalars().all()
+        lead = Lead(
+            id=f"L-{len(existing) + 1:04d}",
+            name=payload.get("name") or "Unknown",
+            phone=payload.get("phone"),
+            email=payload.get("email"),
+            channel=payload.get("channel") or "web_form",
+            message=payload["message"],
+        )
+        ctx.session.add(lead)
+        ctx.session.flush()
+        ctx.log("lead_qualification", "lead_created", {"lead_id": lead.id, "channel": lead.channel})
+        return lead
+
+    @staticmethod
+    def _validate(data: Any, known: list[listings.AreaRef]) -> dict[str, Any]:
+        """Treat model output as untrusted: keep only known keys, valid values
+        and areas the agency actually covers."""
+        if not isinstance(data, dict):
+            data = {}
+        areas = {a.area.lower(): a for a in known}
+
+        def pick(key: str, allowed: set[str]) -> str | None:
+            v = data.get(key)
+            return v if isinstance(v, str) and v in allowed else None
+
+        def as_int(key: str) -> int | None:
+            v = data.get(key)
+            return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 else None
+
+        area_ref = areas.get(str(data.get("area") or "").lower())
+        size = data.get("size_marla")
+        return {
+            "listing_type": pick("listing_type", {"sale", "rent"}),
+            "property_type": pick("property_type", {"house", "apartment", "plot", "commercial"}),
+            "budget_min_pkr": as_int("budget_min_pkr"),
+            "budget_max_pkr": as_int("budget_max_pkr"),
+            "area": area_ref.area if area_ref else None,
+            "city": area_ref.city if area_ref else (data.get("city") if isinstance(data.get("city"), str) else None),
+            "bedrooms": as_int("bedrooms"),
+            "size_marla": float(size) if isinstance(size, (int, float)) and size > 0 else None,
+            "urgency": pick("urgency", {"high", "medium", "low"}),
+        }
