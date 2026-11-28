@@ -1,0 +1,80 @@
+[
+  {
+    "id": "S-01",
+    "name": "Ayesha Siddiqui",
+    "role": "admin",
+    "city": "Karachi",
+    "areas": [],
+    "phone": "+92 300 0000101"
+  },
+  {
+    "id": "S-02",
+    "name": "Faisal Qureshi",
+    "role": "sales_manager",
+    "city": "Karachi",
+    "areas": [],
+    "phone": "+92 300 0000102"
+  },
+  {
+    "id": "S-03",
+    "name": "Hina Baloch",
+    "role": "property_agent",
+    "city": "Karachi",
+    "areas": [
+      "DHA Phase 6",
+      "Clifton Block 5"
+    ],
+    "phone": "+92 300 0000103"
+  },
+  {
+    "id": "S-04",
+    "name": "Usman Shaikh",
+    "role": "property_agent",
+    "city": "Karachi",
+    "areas": [
+      "Gulshan-e-Iqbal",
+      "Bahria Town Karachi"
+    ],
+    "phone": "+92 300 0000104"
+  },
+  {
+    "id": "S-05",
+    "name": "Sana Malik",
+    "role": "sales_manager",
+    "city": "Lahore",
+    "areas": [],
+    "phone": "+92 300 0000105"
+  },
+  {
+    "id": "S-06",
+    "name": "Bilal Chaudhry",
+    "role": "property_agent",
+    "city": "Lahore",
+    "areas": [
+      "DHA Phase 5 Lahore",
+      "Gulberg III",
+      "Bahria Town Lahore"
+    ],
+    "phone": "+92 300 0000106"
+  },
+  {
+    "id": "S-07",
+    "name": "Zainab Awan",
+    "role": "property_agent",
+    "city": "Islamabad",
+    "areas": [
+      "F-7",
+      "E-11",
+      "Bahria Enclave"
+    ],
+    "phone": "+92 300 0000107"
+  },
+  {
+    "id": "S-08",
+    "name": "Imran Memon",
+    "role": "accountant",
+    "city": "Karachi",
+    "areas": [],
+    "phone": "+92 300 0000108"
+  }
+]

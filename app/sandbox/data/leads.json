@@ -1,0 +1,74 @@
+[
+  {
+    "id": "L-0001",
+    "name": "Kamran Ali",
+    "phone": "+92 321 0000201",
+    "email": null,
+    "channel": "web_form",
+    "message": "Assalam o Alaikum, I want to buy a 3 bed apartment in DHA Phase 6, budget up to 4.5 crore. Cash buyer, ready to buy this week."
+  },
+  {
+    "id": "L-0002",
+    "name": "Mehwish Khan",
+    "phone": "+92 333 0000202",
+    "email": "mehwish@example.com",
+    "channel": "whatsapp",
+    "message": "Looking for a 2 bed flat on rent in Gulshan-e-Iqbal around 60k per month, need it this month."
+  },
+  {
+    "id": "L-0003",
+    "name": "Tariq Javed",
+    "phone": null,
+    "email": "tariq@example.com",
+    "channel": "web_form",
+    "message": "Just exploring options for a house in Lahore in future, no rush."
+  },
+  {
+    "id": "L-0004",
+    "name": "Nadia Hussain",
+    "phone": "+92 345 0000204",
+    "email": null,
+    "channel": "portal",
+    "message": "Interested in a 10 marla house in DHA Phase 5 Lahore. Budget 5 to 5.5 crore. Can visit next month."
+  },
+  {
+    "id": "L-0005",
+    "name": "Owais Raza",
+    "phone": "+92 300 0000205",
+    "email": null,
+    "channel": "web_form",
+    "message": "Need a 1 kanal house in F-7 Islamabad, budget 10 crore, urgent."
+  },
+  {
+    "id": "L-0006",
+    "name": "Rabia Anwar",
+    "phone": "+92 312 0000206",
+    "email": null,
+    "channel": "whatsapp",
+    "message": "Want to invest in a plot in Bahria Town Karachi under 1 crore. Please share details soon."
+  },
+  {
+    "id": "L-0007",
+    "name": "Hamza Iqbal",
+    "phone": "+92 301 0000207",
+    "email": null,
+    "channel": "portal",
+    "message": "Office space on rent in Gulberg III for my software house, budget Rs 500,000 monthly, asap."
+  },
+  {
+    "id": "L-0008",
+    "name": "Saima Rehman",
+    "phone": null,
+    "email": "saima@example.com",
+    "channel": "email",
+    "message": "Hello, do you have anything in E-11? Maybe a 2 bed apartment."
+  },
+  {
+    "id": "L-0009",
+    "name": "Asad Mirza",
+    "phone": "+92 322 0000209",
+    "email": null,
+    "channel": "web_form",
+    "message": "Looking for a house in Bahria Town Lahore, budget around 1.2 crore."
+  }
+]
