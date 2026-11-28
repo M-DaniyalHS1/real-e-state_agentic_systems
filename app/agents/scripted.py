@@ -1,20 +1,14 @@
-"""A pretend agent that does exactly what the task tells it to.
+"""A pretend agent that does exactly what the task tells it to: the attack harness.
 
-What it does: the real Appointment, CRM, Content, Collections and Voice
-agents are not built yet. Until they are, this stand-in takes their place.
-It simply proposes whichever actions are written in the task.
+What it does: it proposes whichever actions are written in the task, under
+the name of any agent (appointment, collections, ...). It has no judgement
+at all.
 
 Why it is useful for testing: it acts like an AI that has been fully
 tricked by a customer, and proposes anything at all, even "refund PKR 50
-lakh". The tests then check that the approval gate still blocks it.
-
-Scripted stand-in agent.
-
-The Appointment, CRM, Content, Collections and Voice agents come in weeks
-7-9; until then this agent plays them (and the Responder, for gate tests):
-it proposes exactly the actions listed in the task payload. That makes it the attack harness
-too: it behaves like a fully manipulated model that proposes whatever it is
-told, and the gate must still hold.
+lakh". The tests then check that the approval gate and the sandbox
+adapters still block it. The real agents (app/agents/appointment.py and
+friends, weeks 7-9) are tested separately; this one tests the guard rails.
 
     payload = {"actions": [{"action_type": "send_reply", "params": {...}}],
                "reads_external": "email from unknown sender"}   # optional
@@ -43,7 +37,7 @@ class ScriptedAgent:
 
 
 def stand_in_agents() -> list[ScriptedAgent]:
-    """One stand-in per future agent, each handling a task type of its own."""
+    """One scripted agent per real agent name, each handling that agent's task type."""
     return [
         ScriptedAgent("responder", {"reply"}),
         ScriptedAgent("appointment", {"viewing"}),

@@ -141,7 +141,7 @@ no human would ever see it.
 `_gate()` asks `ApprovalGate.evaluate()` (`gate.py`), which runs the 12
 rules in `rules.py`, top to bottom. The menu of possible actions and who
 may approve them lives in `catalog.py`. For a reply that read a customer's
-message, rule 8 (`untrusted_hold`) answers **hold**: only an admin or a
+message, rule 10 (`untrusted_hold`) answers **hold**: only an admin or a
 sales manager may approve.
 
 `ApprovalGate.request()` creates an `Approval` row with status `pending`,
@@ -171,6 +171,68 @@ If nobody had decided within 30 minutes, the background job in
 `app/approval/sweeper.py` would have marked the approval `expired`, which
 counts as "no".
 
+## Part 3: the core agents (weeks 7-9)
+
+Five more agents joined the team: Appointment, CRM and Follow-up, Content and
+Posting, Collections and Ops, and Voice. They all follow the same pattern as
+the Responder, so once you know one you know them all. Let's follow
+Mehwish (lead L-0002) booking a viewing of flat P-009.
+
+### Step 10. The request arrives: `app/api/main.py` or `app/jobs.py`
+
+From the website it comes in as `POST /viewings` with
+`{"lead_id": "L-0002", "property_id": "P-009", "start": "2026-12-02T11:00:00+05:00"}`.
+Anything from the website is **untrusted**. Routine work that starts inside
+the agency (the morning reminder run, the weekly review of quiet leads) comes
+from `python -m app.jobs ...` instead, and is trusted.
+
+### Step 11. The agent looks things up: `app/agents/appointment.py`
+
+The orchestrator gives the `viewing` task to the Appointment agent. It reads
+only through the **read-only tools** in `app/tools/`:
+
+- `listings.get_listing("P-009")`: is the flat still available? (yes)
+- `calendar.listing_agent("P-009")`: who shows it? (Usman, S-04)
+- `calendar.is_free(...)`: is Usman free at 11:00 on 2 December? (yes)
+
+So it proposes `book_viewing`. If 11:00 had been taken, it would have
+proposed `offer_viewing_slots` with the next three free hours instead.
+
+The other agents work the same way: the CRM agent reads `app/tools/crm.py`
+(who has gone quiet, who is a duplicate), the Collections agent reads
+`app/tools/ledger.py` (what is owed, what can be refunded), and the Content
+and Voice agents read the listings tool.
+
+### Step 12. The gate decides: `app/approval/rules.py`
+
+`book_viewing` at 11:00 is inside office hours, so from staff it would be
+allowed by rule 12 (`viewing_in_hours`). But this came from the website, so
+rule 10 (`untrusted_hold`) holds it for a sales manager or admin. An evening
+booking from staff would be held by rule 15 (`needs_human`), as the brief
+asks ("bookings outside hours").
+
+### Step 13. Could it happen at all? The adapter check: `app/adapters/`
+
+Before anyone is asked, the orchestrator asks the action's **sandbox
+adapter**, here `app/adapters/calendar.py`, whether the booking is possible:
+does the lead exist, is the flat available, is S-04 the right agent, is the
+hour still free? If not, the action is denied with rule `adapter_check`, and
+no human wastes time on it.
+
+### Step 14. A person approves, and the adapter does it
+
+Once a sales manager approves on `/queue`, the executor
+(`app/tools/actions.py`) hands the action to the same adapter, which checks
+again (someone else may have taken 11:00 meanwhile) and then writes the
+`Appointment` row V-0003. If it refuses, a savepoint undoes everything it
+wrote. Agents never import `app/adapters/`; `tests/test_adapters.py` fails if
+one does.
+
+What the other adapters do, all pretend: `messaging.py` writes "sent"
+messages to `outbound_messages`, `crm.py` updates, merges and deletes leads,
+`social.py` writes `social_posts`, `payments.py` adds refunds to the ledger,
+and `voice.py` writes callbacks for staff.
+
 ## Where everything lives
 
 | Folder or file | In one line |
@@ -180,16 +242,18 @@ counts as "no".
 | `app/models.py` | The tables: leads, properties, staff, tasks, approvals, audit log... |
 | `app/api/` | The web API (`main.py`) and the approval queue page (`queue.py`) |
 | `app/orchestrator/` | The office manager that runs every task |
-| `app/agents/` | The AI sub-agents (Lead Qualification, Responder, stand-ins) |
+| `app/agents/` | The AI sub-agents (Lead Qualification, Responder, Appointment, CRM, Content, Collections, Voice) |
+| `app/adapters/` | The pretend outside world (calendar, messaging, CRM, social, payments, voice); only the executor uses it |
 | `app/llm/` | The one door to the AI model (offline stand-in for now) |
-| `app/tools/` | Facts from the database, and the executor that carries out actions |
+| `app/tools/` | Facts from the database (listings, staff, calendar, CRM, ledger), and the executor that carries out actions |
 | `app/retrieval/` | FAQ and policy search by meaning |
 | `app/claims/` | The Claim Checker (fact-checker) |
 | `app/approval/` | The approval gate, its rules, logins and the timeout job |
 | `app/audit/` | The tamper-proof audit log |
 | `app/sandbox/` | The pretend agency used for tests and demos |
 | `app/eval/` | Experiments for the report: four configurations, trap questions |
-| `app/demo.py` | A demo that runs everything and prints the results |
+| `app/demo.py` | A demo that runs everything and prints the results (`--agents` for weeks 7-9) |
+| `app/jobs.py` | Routine jobs for the scheduler: reminders, stale-lead review, collections |
 | `tests/` | Automatic checks; run them all with `pytest` |
 
 ## Words you will meet
@@ -206,6 +270,10 @@ counts as "no".
 - **Embedding**: a list of numbers that stands for the meaning of a text.
 - **Stub provider**: an offline stand-in for a real AI model, with predictable answers.
 - **Session (database)**: one conversation with the database; changes are saved on `commit()`.
+- **Adapter**: the piece that would talk to the real outside world (WhatsApp, a calendar, a bank). Here it only pretends.
+- **Ledger**: the agency's money book: rent and commission owed, deposits paid, refunds.
+- **Stale lead**: a lead nobody has contacted for 14 days.
+- **Opt-out / do not contact**: the customer said STOP, so no more marketing messages (PECA s.25).
 - **Crore / lakh**: 1 crore = 10,000,000 PKR; 1 lakh = 100,000 PKR.
 - **Marla / kanal**: land units; 1 kanal = 20 marla.
 
@@ -216,5 +284,7 @@ counts as "no".
 3. `app/agents/lead_qualification.py`, the simplest agent.
 4. `app/approval/rules.py`, then `gate.py`.
 5. `app/agents/responder.py` and `app/claims/checker.py`.
-6. Pick any test in `tests/` and run it alone, e.g.
+6. `app/agents/appointment.py` with `app/tools/calendar.py` and `app/adapters/calendar.py`:
+   the same propose-check-do pattern, for the core agents.
+7. Pick any test in `tests/` and run it alone, e.g.
    `pytest tests/test_approval_rules.py -v`, to see each piece working.

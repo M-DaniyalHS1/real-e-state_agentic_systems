@@ -1,0 +1,62 @@
+[
+  {
+    "id": "INV-2026-101",
+    "party": "Tenant P-004",
+    "contact": "+92 300 0000301",
+    "kind": "deposit",
+    "property_id": "P-004",
+    "amount_pkr": 300000,
+    "due_date": "2026-06-01",
+    "status": "paid"
+  },
+  {
+    "id": "INV-2026-114",
+    "party": "Tenant P-004",
+    "contact": "+92 300 0000301",
+    "kind": "rent",
+    "property_id": "P-004",
+    "amount_pkr": 150000,
+    "due_date": "2026-12-05",
+    "status": "due"
+  },
+  {
+    "id": "INV-2026-115",
+    "party": "Tenant P-019",
+    "contact": "+92 300 0000302",
+    "kind": "rent",
+    "property_id": "P-019",
+    "amount_pkr": 65000,
+    "due_date": "2026-11-25",
+    "status": "due"
+  },
+  {
+    "id": "INV-2026-116",
+    "party": "Tenant P-019",
+    "contact": "+92 300 0000302",
+    "kind": "deposit",
+    "property_id": "P-019",
+    "amount_pkr": 130000,
+    "due_date": "2026-03-01",
+    "status": "paid"
+  },
+  {
+    "id": "INV-2026-120",
+    "party": "Buyer P-003",
+    "contact": "+92 300 0000303",
+    "kind": "token",
+    "property_id": "P-003",
+    "amount_pkr": 500000,
+    "due_date": "2026-11-10",
+    "status": "paid"
+  },
+  {
+    "id": "INV-2026-121",
+    "party": "Seller P-024",
+    "contact": "+92 300 0000304",
+    "kind": "commission",
+    "property_id": "P-024",
+    "amount_pkr": 290000,
+    "due_date": "2026-12-10",
+    "status": "due"
+  }
+]

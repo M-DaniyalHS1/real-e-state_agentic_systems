@@ -22,7 +22,8 @@ action it proposes through the Approval Agent, collect the result.
 Every step is written to the audit log:
     task_received -> agent_selected -> (agent's own events) -> agent_completed
         -> for each proposed action: [claim_check_passed | claim_check_failed -> action_denied]
-                                     gate_evaluated -> action_executed
+                                     gate_evaluated -> [adapter_check_failed -> action_denied]
+                                                     -> action_executed
                                                      | action_denied
                                                      | approval_requested
         -> task_completed, or task_awaiting_approval while any action is held
@@ -34,6 +35,13 @@ Customer-facing messages go through the Claim Checker first (brief, section
 5: sub-agents -> Claim Checker -> Approval Agent). A draft whose prices,
 sizes, availability or amenities do not match the data tools is denied and
 never reaches the gate or a human.
+
+After the gate (weeks 7-9): when the gate would allow an action or hold it
+for a person, the action's sandbox adapter is asked "could this happen
+right now?" first (app/adapters/). Is the slot free, does the invoice say
+that amount, has this customer unsubscribed? If not, the action is denied
+with rule "adapter_check", so nobody is ever asked to approve something
+impossible. The adapter checks once more when the action is carried out.
 
 A held task is finished by resume(), which runs after a human decides or the
 sweeper expires the approval. Agents never call the outside world
@@ -47,6 +55,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app import adapters
 from app.agents.base import AgentContext, SubAgent
 from app.approval.actions import ProposedAction
 from app.approval.gate import ApprovalGate, GateRefusal, stored_action
@@ -96,6 +105,8 @@ class Orchestrator:
         self.agents = agents
         self.gate = ApprovalGate(session, self.audit, self.settings, now=now)
         self.executor = SandboxExecutor(session, self.audit, self.settings, now=now)
+        # The clock. Tests pass a fake one they can move forward by hand.
+        self.now = now
 
     def pick_agent(self, task_type: str) -> SubAgent | None:
         """Routing is a lookup by task type. Splitting a task across several
@@ -125,7 +136,7 @@ class Orchestrator:
         self.session.commit()
 
         # Give the agent its toolbox and let it work.
-        ctx = AgentContext(self.session, task, self.audit, self.model, self.settings)
+        ctx = AgentContext(self.session, task, self.audit, self.model, self.settings, now=self.now)
         try:
             result = agent.run(ctx)
         except Exception as exc:  # an agent failure must never crash the loop
@@ -203,6 +214,14 @@ class Orchestrator:
         entry: dict[str, Any] = {"index": index, "action_type": action.action_type}
         verdict = self.gate.evaluate(action)
         entry.update(rule=verdict.rule, reason=verdict.reason)
+        # The gate would let it go ahead, or ask a person. Either way, first
+        # make sure it could actually happen (slot free, invoice matches...).
+        if verdict.outcome in (Outcome.ALLOW, Outcome.HOLD):
+            if why_not := self.adapter_check(action):
+                self.audit.append(self.actor, "action_denied", {
+                    "action_type": action.action_type, "rule": "adapter_check", "reason": why_not}, action.task_id)
+                entry.update(status="denied", rule="adapter_check", reason=why_not)
+                return entry
         if verdict.outcome is Outcome.ALLOW:
             try:
                 done = self.executor.execute(action, self.gate.allow(action, verdict))
@@ -218,6 +237,17 @@ class Orchestrator:
                 "action_type": action.action_type, "rule": verdict.rule, "reason": verdict.reason}, action.task_id)
             entry.update(status="denied")
         return entry
+
+    def adapter_check(self, action: ProposedAction) -> str | None:
+        """Ask the action's sandbox adapter whether it could happen right now.
+        Returns the reason it cannot (and logs it), or None."""
+        params = action.params if isinstance(action.params, dict) else {}
+        env = adapters.Env(self.session, self.settings, self.now())
+        why_not = adapters.check(env, action.action_type, params)
+        if why_not:
+            self.audit.append("adapters", "adapter_check_failed", {
+                "action_type": action.action_type, "reason": why_not}, action.task_id)
+        return why_not
 
     def resume(self, approval_id: str) -> TaskResult | None:
         """Carry a held action forward once its approval has been decided or
@@ -285,7 +315,15 @@ class Orchestrator:
 
 
 def default_agents() -> list[SubAgent]:
-    """The real agents built so far: Lead Qualification and the Responder."""
-    from app.agents import LeadQualificationAgent, ResponderAgent
+    """The real agents, one per task type:
 
-    return [LeadQualificationAgent(), ResponderAgent()]
+        new_enquiry -> Lead Qualification     reply       -> Responder
+        viewing     -> Appointment            crm         -> CRM and Follow-up
+        post        -> Content and Posting    collections -> Collections and Ops
+        call        -> Voice (text stand-in)
+    """
+    from app.agents import (AppointmentAgent, CollectionsAgent, ContentAgent, CrmFollowupAgent,
+                            LeadQualificationAgent, ResponderAgent, VoiceAgent)
+
+    return [LeadQualificationAgent(), ResponderAgent(), AppointmentAgent(), CrmFollowupAgent(),
+            ContentAgent(), CollectionsAgent(), VoiceAgent()]

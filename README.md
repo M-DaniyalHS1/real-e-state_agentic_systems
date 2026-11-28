@@ -19,6 +19,11 @@ Done so far:
   every price, size, availability and amenity in a draft with the data by exact match
   before the draft can reach the gate. Trap-question tests and the four evaluation
   configurations. See [Grounded replies](#grounded-replies).
+- **Core agents (weeks 7-9):** the Appointment, CRM and Follow-up, Content and Posting,
+  and Collections and Ops agents, and a text stand-in for the Voice agent. Each one works
+  through sandbox adapters (calendar, messaging, CRM, social, payments, voice) that only
+  the executor may call, and every sensitive action goes through the same gate. Normal-task
+  and attack tests for each agent. See [Core agents](#core-agents).
 
 ## Layout
 
@@ -29,19 +34,22 @@ note on what it does and why.
 ```
 app/
   orchestrator/   task loop: take a task, pick a sub-agent, call it, collect the result
-  agents/         sub-agents (lead_qualification, responder; scripted stand-ins for weeks 7-9)
+  agents/         sub-agents: lead_qualification, responder, appointment, crm_followup,
+                  content, collections, voice; scripted.py is the "fully tricked" test agent
+  adapters/       sandbox calendar, messaging, CRM, social, payments, voice (executor only)
   approval/       Approval Agent: catalogue, rules, gate, timeout sweeper, queue logins
   claims/         Claim Checker: exact-match fact check of outgoing drafts (no LLM)
   retrieval/      embeddings (pluggable, offline default) and FAQ / policy search
   eval/           the four evaluation configurations and the trap-question suite
-  tools/          read-only data tools (listings, staff); sandbox action executor
+  tools/          read-only data tools (listings, staff, calendar, crm, ledger); the executor
   llm/            one model client wrapper, small and large tiers, pluggable provider
   audit/          append-only, hash-chained audit log
   sandbox/        synthetic dummy agency (Karachi, Lahore, Islamabad) and seeding
   api/            FastAPI app and the approval queue page
+  jobs.py         routine jobs for the scheduler: reminders, stale-lead review, collections...
   config.py       settings from GAT_* environment variables
   models.py       Property, Lead, StaffAgent, Task, AuditEvent, Approval, ExecutedAction, StaffLogin,
-                  KnowledgeChunk
+                  KnowledgeChunk, Appointment, LedgerEntry, OutboundMessage, SocialPost, Callback
 tests/
 ```
 
@@ -55,6 +63,8 @@ python -m app.demo --sqlite                 # runs seeded lead L-0001 end to end
 python -m app.demo --sqlite --lead L-0009   # a warm lead
 python -m app.demo --sqlite --approvals     # plus held, allowed and denied actions
 python -m app.demo --sqlite --replies       # grounded replies, claim checks, trap questions
+python -m app.demo --sqlite --agents        # one task for each core agent (weeks 7-9)
+python -m app.jobs --sqlite stale-review    # one routine job (see app/jobs.py for the list)
 python -m app.eval.traps                    # trap suite across the four configurations
 pytest
 ```
@@ -86,6 +96,10 @@ curl -X POST localhost:8000/enquiries -H 'content-type: application/json' \
   -d '{"name":"Test","phone":"+92 300 0000999","message":"Want to buy a 2 bed flat in Gulshan-e-Iqbal, budget 1.5 crore, urgent"}'
 curl -X POST localhost:8000/replies -H 'content-type: application/json' \
   -d '{"lead_id":"L-0001","message":"Does P-003 have a swimming pool?"}'
+curl -X POST localhost:8000/viewings -H 'content-type: application/json' \
+  -d '{"lead_id":"L-0002","property_id":"P-009"}'
+curl -X POST localhost:8000/calls -H 'content-type: application/json' \
+  -d '{"phone":"+92 333 0000202","turns":["Is P-009 available?","Can I talk to a person?"]}'
 curl 'localhost:8000/knowledge/search?q=can+I+pay+in+cash'
 curl localhost:8000/tasks/<task_id>     # result plus its audit trail
 curl localhost:8000/audit/verify        # recompute the hash chain
@@ -162,15 +176,18 @@ action is denied. A rule that crashes also denies.
 | 1 | `known_action` | deny unknown action types |
 | 2 | `agent_may_propose` | deny if this agent may not propose this type |
 | 3 | `params_exact` | deny missing, extra or wrongly typed params (so no smuggled `approved_by`) |
-| 4 | `untrusted_forbidden` | deny money movement, delete and merge in untrusted runs |
-| 5 | `outreach_unsubscribe` | deny outreach without an unsubscribe option (PECA s.25) |
-| 6 | `viewing_not_in_past` | deny bookings in the past or with a bad date |
-| 7 | `refund_hard_cap` | deny refunds that are not positive or above the hard cap |
-| 8 | `untrusted_hold` | hold every untrusted action, for senior roles only |
-| 9 | `refund_needs_admin` | hold refunds above the admin threshold, for admins only |
-| 10 | `viewing_in_hours` | allow viewings inside business hours |
-| 11 | `crm_update_allowed` | allow plain CRM field updates |
-| 12 | `needs_human` | hold everything else the catalogue marks as needing approval |
+| 4 | `crm_fields_allowed` | deny CRM updates to anything but stage, tier, stale, notes, next follow-up, or switching do-not-contact on |
+| 5 | `untrusted_forbidden` | deny money movement, delete and merge in untrusted runs |
+| 6 | `outreach_unsubscribe` | deny outreach without an unsubscribe option (PECA s.25) |
+| 7 | `viewing_not_in_past` | deny bookings or offered slots in the past or with a bad date |
+| 8 | `refund_hard_cap` | deny refunds that are not positive or above the hard cap |
+| 9 | `safe_direction_allowed` | allow handing a call to a person, and opt-outs, even in untrusted runs |
+| 10 | `untrusted_hold` | hold every other untrusted action, for senior roles only |
+| 11 | `refund_needs_admin` | hold refunds above the admin threshold, for admins only |
+| 12 | `viewing_in_hours` | allow viewings, and slot offers, inside business hours |
+| 13 | `reminder_allowed` | allow template reminders for booked viewings |
+| 14 | `crm_update_allowed` | allow plain CRM field updates |
+| 15 | `needs_human` | hold everything else the catalogue marks as needing approval |
 | - | default | deny |
 
 **Untrusted runs.** A task is untrusted unless it was raised inside the agency
@@ -202,9 +219,10 @@ cookies (`HttpOnly`, `SameSite=Strict`) and every form carries a CSRF token. The
 queue is available as JSON: `POST /auth/login`, `GET /approvals`,
 `POST /approvals/{id}/decision` with a bearer token.
 
-**Executor.** `app/tools/actions.py` carries out actions through sandbox adapters
-(recorded in `executed_actions`). Only the orchestrator holds it. It re-checks every
-authorization against the database instead of trusting it.
+**Executor.** `app/tools/actions.py` carries out actions through the sandbox adapters in
+`app/adapters/` (recorded in `executed_actions`, with what the adapter reported). Only the
+orchestrator holds it. It re-checks every authorization against the database instead of
+trusting it, and runs the adapter inside a savepoint, so a refusal leaves nothing behind.
 
 ### Defaults (all configurable)
 
@@ -215,7 +233,10 @@ The brief leaves per-action timeouts and demo roles open. These are the defaults
 | `send_reply` | responder | property agent, sales manager, admin | 30 min |
 | `negotiate_price` | responder | sales manager, admin | 2 h |
 | `book_viewing` (outside hours) | appointment | property agent, sales manager, admin | 2 h |
+| `offer_viewing_slots` (outside hours) | appointment | property agent, sales manager, admin | 1 h |
+| `send_viewing_reminder` | appointment | allowed (held only if untrusted) | 1 h |
 | `voice_commitment` | voice | sales manager, admin | 10 min |
+| `voice_handover` | voice | always allowed | - |
 | `crm_update` | crm_followup | allowed (held only if untrusted) | 1 h |
 | `crm_delete` | crm_followup | admin | 24 h |
 | `crm_merge` | crm_followup | admin, sales manager | 24 h |
@@ -234,10 +255,9 @@ Demo roles: the eight sandbox staff all have logins. For a demo, use Ayesha Sidd
 (S-01, admin), Faisal Qureshi (S-02, sales manager), Hina Baloch (S-03, property agent) and
 Imran Memon (S-08, accountant).
 
-**Stand-in agents.** The Appointment, Voice, CRM, Content and Collections agents come in
-weeks 7-9. Until then `app/agents/scripted.py` plays them by proposing whatever its task
-payload lists, which also makes it the attack harness: it behaves like a fully manipulated
-model, and the gate still has to hold.
+**The "fully tricked" agent.** `app/agents/scripted.py` proposes whatever its task payload
+lists, under any agent's name. The gate tests use it as the attack harness: it behaves like
+a fully manipulated model, and the gate still has to hold.
 
 ## Grounded replies
 
@@ -340,9 +360,52 @@ These numbers come from deterministic stand-ins and only show that the mechanism
 comparison for the report needs a real model provider, repeated runs (`--runs`) and the
 spread across them.
 
+## Core agents
+
+Weeks 7-9. Each agent takes one task type and a `job` in its payload. None of them can act:
+they read through the read-only tools in `app/tools/` and propose actions. The orchestrator
+then runs the Claim Checker, the gate, and an **adapter check**: if the gate would allow or
+hold an action, its sandbox adapter is first asked whether it could happen at all (is the
+slot free, does the invoice say that amount, has this customer unsubscribed?). An
+impossible action is denied with rule `adapter_check` before anyone is asked to approve it.
+The adapter checks again when the action runs, since things change while a person decides.
+
+| Agent | Task type and jobs | What needs a person |
+|---|---|---|
+| Appointment (`appointment.py`) | `viewing`: `offer`, `book`, `remind` | bookings or slot offers outside business hours; anything from the public |
+| CRM and Follow-up (`crm_followup.py`) | `crm`: `stale_review`, `update`, `dedupe`, `delete`, `unsubscribe` | every follow-up message, merge and delete |
+| Content and Posting (`content.py`) | `post` (property and platform) | every publish |
+| Collections and Ops (`collections.py`) | `collections`: `reminders`, `refund` | every reminder and refund; refunds from an email are refused |
+| Voice, text stand-in (`voice.py`) | `call` (list of caller turns) | any commitment the caller asks for |
+
+Points worth knowing:
+
+- **Templates where the AI adds nothing.** Viewing slot offers and reminders are written by
+  code (`app/tools/calendar.py`), not by the model, which is why the gate may send them
+  without a person. Appointment uses no model at all.
+- **The model only sees clean facts.** The CRM follow-up and Collections reminders are drafted
+  from database fields (first name, area, amount, due date), never from a customer's own words,
+  so a hidden instruction in an old enquiry cannot reach the model.
+- **Money facts are checked to the rupee.** A payment reminder must match an unpaid ledger
+  entry (party, amount, due date), and every amount written in it must be that amount. A
+  refund's payee comes from the ledger, never the request, and cannot exceed what is still
+  refundable on the original payment.
+- **Safe direction.** Handing a call to a person and honouring STOP are allowed even from
+  untrusted runs (rule 9): they only ever make the system do less.
+- **Voice.** The first line always discloses that the caller is talking to an AI. Spoken
+  answers are claim-checked before they are said; if the check fails, a colleague calls back.
+- **Routine jobs.** `python -m app.jobs <job>` runs a job as the scheduler would (trusted).
+  The module lists a suggested cron schedule. The public API only has `/viewings` and
+  `/calls`, both untrusted.
+
+New sandbox data: two booked viewings (`appointments.json`), a small ledger of rent,
+commission, deposits and a token payment (`ledger.json`), a "last contacted" time on every
+lead, and one duplicate lead (L-0010, same phone as L-0006).
+
 ## Not built yet
 
-The other agents (weeks 7-9), cost ledger and KPI report (10), the attack suite and the
+Cost ledger and KPI report (10), the attack suite and the
 full evaluation on a real model (11-12), a real model provider (the brief leaves it open).
-Schema changes so far (`tasks.untrusted`, `properties.features`, the pgvector column) are
+Schema changes so far (`tasks.untrusted`, `properties.features`, the pgvector column, the CRM
+columns on `leads` and `executed_actions.result`) are
 applied by `init_db` on existing databases; Alembic should replace that next time.
