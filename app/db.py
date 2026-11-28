@@ -1,4 +1,17 @@
-"""Database engine, session factory and schema setup."""
+"""Connecting to the database and creating its tables.
+
+What it does: opens the connection to the database (Postgres normally, or
+SQLite for tests), creates the tables on first run, and adds a few safety
+features that only Postgres supports.
+
+Why: every other file that needs to save or read data (leads, properties,
+approvals, the audit log) gets its database "session" from here, so the
+connection details live in one place.
+
+Words used below:
+  engine   the connection to the database itself
+  session  one conversation with the database; changes are saved on commit
+"""
 from collections.abc import Iterator
 
 from sqlalchemy import Engine, create_engine, text
@@ -8,11 +21,15 @@ from app.config import get_settings
 
 
 class Base(DeclarativeBase):
+    """Parent class for every table in app/models.py."""
+
     pass
 
 
 # Postgres guard that makes the audit table append-only at the database level,
-# so even a buggy or compromised service cannot rewrite history.
+# so even a buggy or compromised service cannot rewrite history. Like a
+# register book written in pen: you can add new lines, but any attempt to
+# change, delete or wipe old lines is refused by the database itself.
 AUDIT_APPEND_ONLY_SQL = """
 CREATE OR REPLACE FUNCTION audit_events_block_change() RETURNS trigger AS $$
 BEGIN
@@ -33,6 +50,7 @@ CREATE TRIGGER audit_events_no_truncate
 
 
 def make_engine(url: str | None = None) -> Engine:
+    """Open a connection to the database at `url` (or the one in settings)."""
     url = url or get_settings().database_url
     kwargs = {}
     if url.startswith("sqlite"):
@@ -55,6 +73,7 @@ ALTER TABLE properties ADD COLUMN IF NOT EXISTS features JSON;
 
 
 def pgvector_sql(dim: int) -> str:
+    """SQL that adds the "meaning search" column (pgvector) to the FAQ table."""
     return f"""
 CREATE EXTENSION IF NOT EXISTS vector;
 ALTER TABLE knowledge_chunks ADD COLUMN IF NOT EXISTS embedding_vec vector({dim});
@@ -99,11 +118,13 @@ def init_db(engine: Engine) -> None:
         setup_pgvector(engine, get_settings().embedding_dim)
 
 
+# The app keeps one shared connection, made the first time it is needed.
 _engine: Engine | None = None
 _SessionLocal: sessionmaker[Session] | None = None
 
 
 def get_engine() -> Engine:
+    """Return the shared database connection, creating it the first time."""
     global _engine, _SessionLocal
     if _engine is None:
         _engine = make_engine()
@@ -112,6 +133,7 @@ def get_engine() -> Engine:
 
 
 def get_session() -> Iterator[Session]:
+    """Hand out a database session for one web request, and close it after."""
     get_engine()
     assert _SessionLocal is not None
     with _SessionLocal() as session:

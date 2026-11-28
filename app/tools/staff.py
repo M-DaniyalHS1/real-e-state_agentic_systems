@@ -1,4 +1,9 @@
-"""Sandbox staff directory tool: who covers which area."""
+"""Staff directory tool: which human staff member should handle a lead.
+
+Example: a lead asking about Gulberg III, Lahore goes to the property agent
+who covers Gulberg III (S-06). If nobody covers that area, it goes to the sales manager in
+Lahore, and failing that to any sales manager.
+"""
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 

@@ -1,4 +1,15 @@
-"""Every action type the gate knows, who may propose it, its parameters,
+"""The menu of actions the AI team is allowed to ask for.
+
+What it does: lists every kind of action (send a reply, book a viewing,
+issue a refund...) with: which agent may ask for it, exactly which details
+it needs, which staff roles may approve it, and how long it waits for a
+decision before it expires.
+
+Example: "issue_refund" may only be proposed by the Collections agent, needs
+party, amount, reason and reference, and can be approved by the accountant
+or the admin within 1440 minutes (one day).
+
+Every action type the gate knows, who may propose it, its parameters,
 who may approve it and how long it waits.
 
 An action type that is not in this catalogue is denied. Defaults follow the
@@ -9,13 +20,17 @@ from dataclasses import dataclass
 
 from app.config import Settings
 
+# The staff roles that exist at the agency.
 ROLES = ("admin", "sales_manager", "property_agent", "accountant")
 
+# Short names for the kinds of value a parameter can hold: text, whole number, or a group of fields.
 STR, INT, DICT = "str", "int", "dict"
 
 
 @dataclass(frozen=True)
 class ActionSpec:
+    """The rules sheet for one kind of action (one line of the menu)."""
+
     name: str
     agents: frozenset[str]            # sub-agents allowed to propose it
     params: dict[str, str]            # exact parameter set: name -> type
@@ -70,15 +85,18 @@ _SPECS = [
                ("accountant", "admin"), 1440, "payments", money=True),
 ]
 
+# The same list, looked up by name: CATALOG["send_reply"] gives that action's sheet.
 CATALOG: dict[str, ActionSpec] = {s.name: s for s in _SPECS}
 
 
 def roles_for(spec: ActionSpec, settings: Settings) -> list[str]:
+    """Which roles may approve this action (settings can override the default)."""
     roles = settings.approval_roles.get(spec.name, list(spec.roles))
     return [r for r in roles if r in ROLES]
 
 
 def timeout_for(spec: ActionSpec | None, action_type: str, settings: Settings) -> int:
+    """How many minutes this action waits for a human decision before it expires."""
     if action_type in settings.approval_timeouts:
         return settings.approval_timeouts[action_type]
     return spec.timeout_minutes if spec else settings.approval_default_timeout_minutes

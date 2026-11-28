@@ -1,4 +1,7 @@
-"""Claim Checker: exact matching of prices, sizes, bedrooms, availability and
+"""In plain words: feed the fact-checker sentences with right and wrong
+prices, sizes and amenities, and check it catches every wrong one.
+
+Claim Checker: exact matching of prices, sizes, bedrooms, availability and
 amenities against the listing data tools."""
 import json
 from importlib import resources

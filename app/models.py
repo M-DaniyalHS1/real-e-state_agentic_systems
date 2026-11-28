@@ -1,6 +1,20 @@
-"""Core entities: Property, Lead, StaffAgent, Task, AuditEvent (week 1),
-Approval, ExecutedAction, StaffLogin (approval gate, weeks 3-4) and
-KnowledgeChunk (FAQ and policy retrieval, weeks 5-6).
+"""The database tables: what the system remembers.
+
+What it does: each class below is one table. Think of each as a sheet in the
+agency's filing cabinet:
+
+  StaffAgent      the agency's human staff (agents, managers, accountant)
+  Property        houses, flats, plots and shops for sale or rent
+  Lead            a person who enquired, e.g. "I want a 3-bed in DHA"
+  Task            one job for the AI team, such as "qualify lead L-0001"
+  AuditEvent      the tamper-proof diary of every step the system took
+  Approval        an action waiting for a human "yes" or "no"
+  ExecutedAction  what was actually done (message sent, viewing booked...)
+  StaffLogin      passwords for the approval queue web page
+  KnowledgeChunk  one FAQ answer or policy paragraph
+
+Why: every other file reads and writes these tables, so their shape is
+defined once, here.
 
 "StaffAgent" is a human property agent at the agency, to keep it apart from
 the AI sub-agents in app/agents.
@@ -15,12 +29,15 @@ from app.db import Base
 
 
 def utcnow() -> datetime:
+    """The current time in UTC (world time, not Pakistan time)."""
     # Stored as naive UTC so the value round-trips identically on Postgres
     # and SQLite, which keeps audit hashes reproducible.
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class StaffAgent(Base):
+    """A human member of staff, e.g. a property agent who covers DHA Karachi."""
+
     __tablename__ = "staff_agents"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
@@ -32,6 +49,8 @@ class StaffAgent(Base):
 
 
 class Property(Base):
+    """One listing, e.g. a 10 marla house for sale in Bahria Town Lahore."""
+
     __tablename__ = "properties"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
@@ -52,6 +71,8 @@ class Property(Base):
 
 
 class Lead(Base):
+    """A possible customer and the message they sent us."""
+
     __tablename__ = "leads"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
@@ -71,6 +92,8 @@ class Lead(Base):
 
 
 class Task(Base):
+    """One job given to the AI team, and how it went (status, result, error)."""
+
     __tablename__ = "tasks"
 
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
@@ -93,6 +116,11 @@ class AuditEvent(Base):
 
     hash = sha256(prev_hash + canonical JSON of this row's fields). Changing,
     removing or reordering any row breaks every hash after it.
+
+    In plain words: each row carries a "fingerprint" made from its own
+    contents plus the previous row's fingerprint, like links in a chain.
+    Edit one old row and its fingerprint no longer matches, so the tampering
+    shows up straight away.
     """
 
     __tablename__ = "audit_events"
@@ -113,6 +141,11 @@ class Approval(Base):
     The action is stored with `action_hash`, an HMAC over its canonical form
     (type, agent, task, params). The decision is bound to that hash, usable
     once (status approved -> consumed) and expires.
+
+    In plain words: if a manager approves "send this WhatsApp reply to Ali",
+    that approval works only for that exact message, only once, and only
+    for a limited time. Change one word of the message and it no longer
+    counts.
     """
 
     __tablename__ = "approvals"

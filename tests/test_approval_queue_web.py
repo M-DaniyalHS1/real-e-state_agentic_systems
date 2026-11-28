@@ -1,4 +1,7 @@
-"""The approval queue page and JSON API: role login, role-scoped queue,
+"""In plain words: tests for the approval queue web page, as a manager
+would use it: sign in, see only your role's items, approve or reject.
+
+The approval queue page and JSON API: role login, role-scoped queue,
 CSRF, bound decisions."""
 import re
 

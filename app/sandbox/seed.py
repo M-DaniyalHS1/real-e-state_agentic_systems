@@ -1,4 +1,12 @@
-"""Load the synthetic agency into the database.
+"""Fill the database with the pretend agency used for testing and demos.
+
+What it does: reads the JSON files in app/sandbox/data/ (staff, properties,
+leads, FAQ answers) and inserts them into the database. Running it twice is
+safe: rows that already exist are skipped. It also prepares the FAQ for
+search and gives every staff member the demo password.
+
+Why: we cannot test with a real agency's customers, so the project uses a
+made-up agency in Karachi, Lahore and Islamabad instead.
 
     python -m app.sandbox.seed          # create tables and load data (idempotent)
 """
@@ -16,6 +24,7 @@ from app.retrieval import build_embedder, index_knowledge
 
 
 def load(name: str) -> list[dict]:
+    """Read one data file, e.g. load("properties") reads data/properties.json."""
     return json.loads(resources.files("app.sandbox").joinpath(f"data/{name}.json").read_text("utf-8"))
 
 
@@ -41,6 +50,7 @@ def seed(session: Session) -> dict[str, int]:
 
 
 def seed_engine(engine: Engine) -> dict[str, int]:
+    """Create the tables if needed, then load the sandbox data."""
     init_db(engine)
     with Session(engine) as session:
         return seed(session)

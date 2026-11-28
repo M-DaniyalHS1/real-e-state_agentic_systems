@@ -1,4 +1,22 @@
-"""Approval queue: a simple web page with role login, plus a JSON API.
+"""The approval queue: the web page where staff say yes or no to the AI's actions.
+
+What it does: a sales manager signs in at http://localhost:8000/queue and
+sees every action waiting for their role, for example "send_reply to lead
+L-0001: Assalam o Alaikum Kamran, P-003 is available at ...". Each card
+shows what will be sent, why it was held, and whether the facts passed the
+Claim Checker. They click Approve or Reject. The same things can be done
+through a JSON API (for apps rather than people).
+
+Safety points:
+  * people only see actions their role is allowed to decide;
+  * each form carries the action's fingerprint, so the decision applies
+    only to the exact text that was on screen;
+  * a CSRF code stops other websites from clicking Approve on someone's behalf.
+
+(Route functions here use # comments rather than docstrings, because
+FastAPI would show docstrings on the /docs page.)
+
+Approval queue: a simple web page with role login, plus a JSON API.
 
     GET  /queue                     the queue for the signed-in role
     GET  /queue/login, POST         sign in (staff member + password)
@@ -34,13 +52,16 @@ from app.config import Settings, get_settings
 from app.db import get_session
 from app.models import Approval, StaffAgent, StaffLogin, Task, utcnow
 
-router = APIRouter()
-COOKIE = "gat_session"
+router = APIRouter()  # main.py adds these pages to the web app
+COOKIE = "gat_session"  # name of the browser cookie that holds the login pass
+# Friendly role names for the page.
 ROLE_LABELS = {"admin": "Admin", "sales_manager": "Sales manager",
                "property_agent": "Property agent", "accountant": "Accountant"}
+# Which web error code to send back for each kind of refused decision (anything else: 409).
 REFUSAL_STATUS = {"wrong_role": 403, "not_found": 404, "unknown_approver": 403}
 
 
+# Gives each route the settings (tests swap this for their own settings).
 def settings_dep() -> Settings:
     return get_settings()
 
@@ -48,6 +69,7 @@ def settings_dep() -> Settings:
 # --- who is signed in ----------------------------------------------------------
 
 def _staff_from(token: str | None, session: Session, settings: Settings) -> StaffAgent | None:
+    """The signed-in staff member for a login pass, or None if the pass is bad, expired or disabled."""
     staff_id = auth.read_token(token, settings)
     if staff_id is None:
         return None
@@ -57,6 +79,7 @@ def _staff_from(token: str | None, session: Session, settings: Settings) -> Staf
     return session.get(StaffAgent, staff_id)
 
 
+# For the JSON API: read the "Authorization: Bearer <token>" header and find who is signed in.
 def api_staff(request: Request, session: Session = Depends(get_session),
               settings: Settings = Depends(settings_dep)) -> StaffAgent:
     header = request.headers.get("authorization", "")
@@ -68,6 +91,7 @@ def api_staff(request: Request, session: Session = Depends(get_session),
 
 
 def queue_for(session: Session, role: str) -> list[Approval]:
+    """Pending approvals this role may decide, soonest deadline first."""
     rows = session.execute(select(Approval).where(Approval.status == "pending")
                            .order_by(Approval.expires_at)).scalars()
     now = utcnow()
@@ -75,12 +99,14 @@ def queue_for(session: Session, role: str) -> list[Approval]:
 
 
 def recent_for(session: Session, role: str, limit: int = 15) -> list[Approval]:
+    """Recently decided or expired approvals for this role, newest first."""
     rows = session.execute(select(Approval).where(Approval.status != "pending")
                            .order_by(Approval.created_at.desc()).limit(200)).scalars()
     return [a for a in rows if role in a.required_roles][:limit]
 
 
 def _approval_json(a: Approval) -> dict[str, Any]:
+    """One approval as plain JSON data."""
     return {"id": a.id, "task_id": a.task_id, "agent": a.agent, "action_type": a.action_type,
             "params": a.params, "untrusted": a.untrusted, "action_hash": a.action_hash, "rule": a.rule,
             "reason": a.reason, "required_roles": a.required_roles, "status": a.status,
@@ -93,17 +119,20 @@ def _approval_json(a: Approval) -> dict[str, Any]:
 
 # --- JSON API ----------------------------------------------------------------------
 
+# JSON body for logging in through the API.
 class LoginIn(BaseModel):
     staff_id: str
     password: str
 
 
+# JSON body for a decision: approve or not, the fingerprint you saw, and an optional note.
 class DecisionIn(BaseModel):
     approve: bool
     action_hash: str
     note: str | None = None
 
 
+# API login: returns a token to send as "Authorization: Bearer <token>".
 @router.post("/auth/login")
 def api_login(body: LoginIn, session: Session = Depends(get_session),
               settings: Settings = Depends(settings_dep)) -> dict[str, Any]:
@@ -113,11 +142,13 @@ def api_login(body: LoginIn, session: Session = Depends(get_session),
     return {"token": auth.make_token(staff.id, settings), "staff_id": staff.id, "role": staff.role}
 
 
+# API: the list of approvals waiting for your role.
 @router.get("/approvals")
 def api_queue(staff: StaffAgent = Depends(api_staff), session: Session = Depends(get_session)) -> dict[str, Any]:
     return {"role": staff.role, "pending": [_approval_json(a) for a in queue_for(session, staff.role)]}
 
 
+# API: one approval (only if your role may decide it).
 @router.get("/approvals/{approval_id}")
 def api_get(approval_id: str, staff: StaffAgent = Depends(api_staff),
             session: Session = Depends(get_session)) -> dict[str, Any]:
@@ -127,6 +158,7 @@ def api_get(approval_id: str, staff: StaffAgent = Depends(api_staff),
     return _approval_json(a)
 
 
+# API: approve or reject. If approved, the task carries on and the action is carried out.
 @router.post("/approvals/{approval_id}/decision")
 def api_decide(approval_id: str, body: DecisionIn, staff: StaffAgent = Depends(api_staff),
                session: Session = Depends(get_session), settings: Settings = Depends(settings_dep)) -> dict[str, Any]:
@@ -140,6 +172,7 @@ def api_decide(approval_id: str, body: DecisionIn, staff: StaffAgent = Depends(a
 
 # --- web page ----------------------------------------------------------------------
 
+# The page's look (colours, spacing), with a dark mode.
 _CSS = """
 :root{--bg:#f6f7f9;--card:#fff;--ink:#1b1f24;--muted:#5d6670;--line:#dde1e6;--accent:#1f5fbf;
 --ok:#1d7a46;--bad:#b42318;--warn:#9a6700}
@@ -168,20 +201,24 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;p
 
 
 def _page(title: str, body: str, status: int = 200) -> HTMLResponse:
+    """Wrap some HTML in a full web page."""
     return HTMLResponse(f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)}</title>
 <style>{_CSS}</style></head><body><main>{body}</main></body></html>""", status_code=status)
 
 
 def _form(raw: bytes) -> dict[str, str]:
+    """Read the fields of a submitted web form."""
     return {k: v[0] for k, v in parse_qs(raw.decode("utf-8", "replace"), keep_blank_values=True).items()}
 
 
 def _e(v: Any) -> str:
+    """Make text safe to put in a web page (so a message cannot inject HTML or scripts)."""
     return html.escape(str(v), quote=True)
 
 
 def _minutes_left(a: Approval) -> str:
+    """Time left to decide, e.g. "25 min left" or "2 h 5 min left"."""
     left = a.expires_at - utcnow()
     if left <= timedelta(0):
         return "expired"
@@ -189,6 +226,7 @@ def _minutes_left(a: Approval) -> str:
     return f"{mins // 60} h {mins % 60} min left" if mins >= 60 else f"{mins} min left"
 
 
+# The sign-in page: pick a staff member and type the password.
 @router.get("/queue/login", response_class=HTMLResponse)
 def login_page(error: str | None = None, session: Session = Depends(get_session)) -> HTMLResponse:
     staff = session.execute(select(StaffAgent).order_by(StaffAgent.id)).scalars()
@@ -203,6 +241,7 @@ def login_page(error: str | None = None, session: Session = Depends(get_session)
 <p><button class="approve" type="submit">Sign in</button></p></form>""", 401 if error else 200)
 
 
+# Sign-in form sent: check the password, then store the login pass in a cookie.
 @router.post("/queue/login")
 async def login_submit(request: Request, session: Session = Depends(get_session),
                        settings: Settings = Depends(settings_dep)):
@@ -216,6 +255,7 @@ async def login_submit(request: Request, session: Session = Depends(get_session)
     return resp
 
 
+# Sign out: delete the cookie.
 @router.post("/queue/logout")
 def logout():
     resp = RedirectResponse("/queue/login", status_code=303)
@@ -233,6 +273,7 @@ def claim_check_for(session: Session, a: Approval) -> Any:
 
 
 def _card(a: Approval, csrf: str, claim: Any = None) -> str:
+    """The HTML card for one held action, with its details and the Approve / Reject buttons."""
     badges = f'<span class="tag">{_e(a.agent)}</span><span class="tag">rule: {_e(a.rule)}</span>'
     if isinstance(claim, dict) and claim.get("passed"):
         badges += f'<span class="tag">claim check: {_e(claim.get("checked", 0))} fact(s) match the data</span>'
@@ -253,6 +294,7 @@ def _card(a: Approval, csrf: str, claim: Any = None) -> str:
 <button class="reject" name="decision" value="reject">Reject</button></form></div>"""
 
 
+# The queue page: cards for everything waiting for your role, then recent decisions.
 @router.get("/queue", response_class=HTMLResponse)
 def queue_page(request: Request, msg: str | None = None, err: str | None = None,
                session: Session = Depends(get_session), settings: Settings = Depends(settings_dep)):
@@ -278,6 +320,7 @@ def queue_page(request: Request, msg: str | None = None, err: str | None = None,
 <h2>Recent decisions</h2>{history}""")
 
 
+# A click on Approve or Reject: check the login and CSRF code, record the decision, go back to the queue.
 @router.post("/queue/{approval_id}")
 async def queue_decide(approval_id: str, request: Request, session: Session = Depends(get_session),
                        settings: Settings = Depends(settings_dep)):

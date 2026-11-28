@@ -1,4 +1,10 @@
-"""Scheduled job that expires approvals nobody decided in time.
+"""A background timer that closes approvals nobody answered in time.
+
+Example: a reply to a lead waits 30 minutes for approval. If no manager
+clicks Approve or Reject by then, this job marks it "expired" (a "no"),
+and the task is finished without sending anything.
+
+Scheduled job that expires approvals nobody decided in time.
 
 The API starts it in the background (GAT_APPROVAL_SWEEPER_ENABLED, every
 GAT_APPROVAL_SWEEP_INTERVAL_SECONDS). It can also run on its own:
@@ -24,11 +30,13 @@ log = logging.getLogger(__name__)
 
 
 def run_once(engine: Engine, settings: Settings) -> list[str]:
+    """Do one check and return the IDs of approvals that were expired."""
     with Session(engine, expire_on_commit=False) as session:
         return [a.id for a in sweep(session, settings)]
 
 
 async def run_forever(engine: Engine, settings: Settings) -> None:
+    """Check every few seconds, forever (started by the web app in the background)."""
     while True:
         try:
             expired = await asyncio.to_thread(run_once, engine, settings)
@@ -40,6 +48,7 @@ async def run_forever(engine: Engine, settings: Settings) -> None:
 
 
 def main() -> None:
+    """Run the job from the command line, once or in a loop."""
     from app.db import get_engine, init_db
 
     parser = argparse.ArgumentParser()

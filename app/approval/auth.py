@@ -1,4 +1,15 @@
-"""Logins for the approval queue: PBKDF2 password hashes and signed,
+"""Logging in to the approval queue page.
+
+What it does: checks a staff member's password, and after a successful
+login gives their browser a signed "pass" (a session token) that stays
+valid for a few hours (8 by default).
+
+Passwords are never stored as they are typed. We store a scrambled version
+(a PBKDF2 hash), so even someone who reads the database cannot see them.
+The pass is signed with the secret key, so it cannot be forged or changed
+to another staff member's ID.
+
+Logins for the approval queue: PBKDF2 password hashes and signed,
 expiring session tokens. Standard library only."""
 import hashlib
 import hmac
@@ -12,16 +23,19 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.models import StaffAgent, StaffLogin
 
+# How many times the password is scrambled. More rounds make guessing slower.
 _ITERATIONS = 200_000
 
 
 def hash_password(password: str) -> str:
+    """Scramble a password with a random "salt" so it can be stored safely."""
     salt = secrets.token_hex(16)
     digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), _ITERATIONS).hex()
     return f"pbkdf2_sha256${_ITERATIONS}${salt}${digest}"
 
 
 def verify_password(password: str, stored: str) -> bool:
+    """True if the typed password matches the stored scrambled one."""
     try:
         _, iterations, salt, digest = stored.split("$")
         check = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), int(iterations)).hex()
@@ -31,6 +45,7 @@ def verify_password(password: str, stored: str) -> bool:
 
 
 def authenticate(session: Session, staff_id: str, password: str) -> StaffAgent | None:
+    """Check a login. Returns the staff member if the ID and password are right, else None."""
     login = session.get(StaffLogin, staff_id)
     if login is None or not login.active or not verify_password(password, login.password_hash):
         return None
@@ -38,10 +53,12 @@ def authenticate(session: Session, staff_id: str, password: str) -> StaffAgent |
 
 
 def _sign(body: str, secret: str) -> str:
+    """Make a signature for some text using the secret key."""
     return hmac.new(secret.encode(), body.encode(), hashlib.sha256).hexdigest()
 
 
 def make_token(staff_id: str, settings: Settings, now: datetime | None = None) -> str:
+    """Make a signed login pass: "staff ID . expiry time . signature"."""
     now = now or datetime.now(timezone.utc)
     expires = int((now + timedelta(hours=settings.session_hours)).timestamp())
     body = f"{staff_id}.{expires}"
@@ -66,6 +83,8 @@ def read_token(token: str | None, settings: Settings, now: datetime | None = Non
 
 
 def csrf_token(session_token: str, settings: Settings) -> str:
+    """A second code the page must send with every click, so another website
+    cannot trick a logged-in manager's browser into approving something."""
     return _sign("csrf:" + session_token, settings.secret_key)
 
 

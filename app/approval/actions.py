@@ -1,4 +1,14 @@
-"""A proposed action and the hash that binds an approval to it."""
+"""A proposed action and the "fingerprint" that ties an approval to it.
+
+What it does: when an agent wants to do something in the real world, it
+fills in a ProposedAction, like a request form: "send_reply to lead L-0001
+on WhatsApp saying ...". action_hash() then makes a fingerprint of that form.
+
+Why: a manager's approval is attached to the fingerprint, not to the form.
+If anyone changes even one word of the message after approval, the
+fingerprint changes and the approval no longer matches. The fingerprint uses
+a secret key, so someone who can edit the database still cannot fake one.
+"""
 import hashlib
 import hmac
 import json
@@ -7,6 +17,7 @@ from typing import Any
 
 
 def canonical(value: Any) -> str:
+    """Write data as text the same way every time, so the fingerprint is stable."""
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
 
 
@@ -26,6 +37,7 @@ class ProposedAction:
     untrusted: bool = True
 
     def binding_body(self) -> dict[str, Any]:
+        """The parts of the action that the fingerprint covers."""
         # Round-trip through JSON so the hash covers exactly what is stored.
         return json.loads(canonical({
             "action_type": self.action_type,

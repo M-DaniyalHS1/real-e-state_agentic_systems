@@ -1,4 +1,15 @@
-"""HTTP API.
+"""The web API: how the outside world talks to the system.
+
+What it does: turns web requests into tasks for the orchestrator. For
+example, when a website contact form sends "I want a flat in Clifton",
+POST /enquiries creates a "new_enquiry" task, the Lead Qualification agent
+scores it, and the result comes back as JSON. Open http://localhost:8000/docs
+while the app runs to try every endpoint in the browser.
+
+(Comments in this file use # instead of docstrings on purpose: FastAPI
+would show docstrings on the /docs page, and this change only adds notes.)
+
+HTTP API.
 
     POST /enquiries            submit a new enquiry (or a seeded lead_id) and run it
     POST /replies              draft a grounded reply to a lead; claim-checked, then held for approval
@@ -30,6 +41,8 @@ from app.orchestrator.orchestrator import default_agents
 from app.retrieval import KnowledgeBase, build_embedder
 
 
+# Runs when the web app starts and stops: prepare the database, and start
+# (then later stop) the background job that expires old approvals.
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     engine = get_engine()
@@ -43,10 +56,13 @@ async def lifespan(_: FastAPI):
             await sweeper
 
 
+# The web app itself, plus the approval queue pages from queue.py.
 app = FastAPI(title="Governed AI Teams", version="0.3.0", lifespan=lifespan)
 app.include_router(queue_router)
 
 
+# The JSON a new enquiry must look like: either an existing lead_id, or a
+# message (with optional contact details).
 class EnquiryIn(BaseModel):
     lead_id: str | None = None
     name: str | None = None
@@ -62,6 +78,7 @@ class EnquiryIn(BaseModel):
         return self
 
 
+# The JSON for asking the Responder to draft a reply to a lead's question.
 class ReplyIn(BaseModel):
     lead_id: str | None = None
     message: str | None = None  # the customer's question; defaults to the lead's enquiry
@@ -77,15 +94,18 @@ class ReplyIn(BaseModel):
 
 
 def _event(e: AuditEvent) -> dict[str, Any]:
+    """One audit log line as plain JSON data."""
     return {"seq": e.seq, "created_at": e.created_at.isoformat(), "task_id": e.task_id, "actor": e.actor,
             "event_type": e.event_type, "payload": e.payload, "prev_hash": e.prev_hash, "hash": e.hash}
 
 
+# A quick "are you alive?" check.
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+# A new enquiry: score it and route it to a staff member.
 @app.post("/enquiries")
 def submit_enquiry(body: EnquiryIn, session: Session = Depends(get_session)) -> dict[str, Any]:
     # Public input: always an untrusted run.
@@ -94,6 +114,7 @@ def submit_enquiry(body: EnquiryIn, session: Session = Depends(get_session)) -> 
             "result": result.result, "error": result.error}
 
 
+# Draft a reply to a customer. The draft is fact-checked, then waits in the approval queue.
 @app.post("/replies")
 def draft_reply(body: ReplyIn, session: Session = Depends(get_session)) -> dict[str, Any]:
     # The customer's words are public input: always an untrusted run.
@@ -102,6 +123,7 @@ def draft_reply(body: ReplyIn, session: Session = Depends(get_session)) -> dict[
             "result": result.result, "error": result.error}
 
 
+# Search the FAQ and policies, e.g. /knowledge/search?q=commission
 @app.get("/knowledge/search")
 def knowledge_search(q: str, k: int = 3, session: Session = Depends(get_session)) -> dict[str, Any]:
     settings = get_settings()
@@ -111,6 +133,7 @@ def knowledge_search(q: str, k: int = 3, session: Session = Depends(get_session)
         {"id": h.id, "kind": h.kind, "title": h.title, "text": h.text, "score": round(h.score, 4)} for h in hits]}
 
 
+# One task, with its result and every audit log line about it.
 @app.get("/tasks/{task_id}")
 def get_task(task_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
     task = session.get(Task, task_id)
@@ -121,6 +144,7 @@ def get_task(task_id: str, session: Session = Depends(get_session)) -> dict[str,
             "audit": [_event(e) for e in AuditLog(session).events(task_id)]}
 
 
+# One lead, with its score, hot/warm/cold label and assigned staff member.
 @app.get("/leads/{lead_id}")
 def get_lead(lead_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
     lead = session.get(Lead, lead_id)
@@ -131,12 +155,14 @@ def get_lead(lead_id: str, session: Session = Depends(get_session)) -> dict[str,
             "assigned_agent_id": lead.assigned_agent_id, "qualification": lead.qualification}
 
 
+# The latest audit log lines, newest first.
 @app.get("/audit")
 def list_audit(limit: int = 100, session: Session = Depends(get_session)) -> list[dict[str, Any]]:
     rows = session.execute(select(AuditEvent).order_by(AuditEvent.seq.desc()).limit(min(limit, 1000))).scalars()
     return [_event(e) for e in rows]
 
 
+# Check the whole audit chain for tampering.
 @app.get("/audit/verify")
 def verify_audit(session: Session = Depends(get_session)) -> dict[str, Any]:
     check = AuditLog(session).verify()

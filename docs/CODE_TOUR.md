@@ -1,0 +1,220 @@
+# How the code is organised: a guided tour
+
+This guide follows one real enquiry through the code, file by file. Read it
+with the code open next to you. Every file also starts with a short note
+saying what it does and why.
+
+## The big idea in one paragraph
+
+The project is an AI "team" for a real estate agency. An **orchestrator**
+(the office manager) receives every piece of work and hands it to a
+specialist **sub-agent** (Lead Qualification, Responder...). Agents may
+*suggest* actions, such as "send this WhatsApp reply", but can never do
+them on their own. Every suggestion is first **fact-checked** (the Claim
+Checker) and then passes the **approval gate** (plain rules, no AI), which
+says allow, deny, or "a human must decide". Everything that happens is
+written to a tamper-proof **audit log**.
+
+```
+customer message
+      |
+      v
+ app/api/main.py  ->  app/orchestrator/orchestrator.py  ->  app/agents/...
+                                   |                          (think, suggest)
+                                   v
+                      app/claims/checker.py   (are the facts true?)
+                                   |
+                                   v
+                      app/approval/gate.py + rules.py   (allowed? needs a human?)
+                           |             |            |
+                         allow          hold         deny
+                           |             |
+                           |      app/api/queue.py  (a manager clicks Approve)
+                           v             v
+                      app/tools/actions.py   (the action is carried out)
+
+      every step  ->  app/audit/log.py   (tamper-proof diary)
+```
+
+## Part 1: a new enquiry comes in
+
+Our example is lead **L-0001**, Kamran Ali, who wrote on the website:
+
+> "Assalam o Alaikum, I want to buy a 3 bed apartment in DHA Phase 6, budget
+> up to 4.5 crore. Cash buyer, ready to buy this week."
+
+You can watch this exact run with `python -m app.demo --sqlite`.
+
+### Step 1. The web API receives it: `app/api/main.py`
+
+The website sends the message to `POST /enquiries`. The function
+`submit_enquiry` does one thing: it creates an `Orchestrator` and calls
+`handle("new_enquiry", ...)`. Anything from the public is marked
+*untrusted*, because a stranger's message could contain tricks.
+
+### Step 2. The orchestrator takes charge: `app/orchestrator/orchestrator.py`
+
+`Orchestrator.handle()`:
+
+1. Saves a new `Task` row (see `app/models.py`) and writes `task_received`
+   in the audit log.
+2. Calls `pick_agent()`, which looks for the agent whose `handles` list
+   contains `"new_enquiry"`. That is the Lead Qualification agent.
+3. Builds an `AgentContext` (the agent's toolbox, from `app/agents/base.py`)
+   and calls the agent's `run()`.
+
+### Step 3. The agent qualifies the lead: `app/agents/lead_qualification.py`
+
+`LeadQualificationAgent.run()` works in four steps:
+
+1. **Read the message.** It asks the small AI model, through
+   `app/llm/client.py`, to pull out the facts. (Today the "model" is an
+   offline stand-in, `rule_based_extract()`, that uses keyword rules.) The
+   result: buy, apartment, 3 bedrooms, DHA Phase 6, Karachi, budget
+   PKR 45,000,000 (4.5 crore), high urgency.
+2. **Check the stock.** It asks the listings tool (`app/tools/listings.py`)
+   how many available apartments for sale in DHA Phase 6 fit that budget.
+   The numbers come from the database, never from the AI.
+3. **Score it.** `score_lead()` gives points for intent (up to 40), budget
+   (up to 30) and area (up to 30). Kamran scores 100: **hot**.
+4. **Route it.** The staff tool (`app/tools/staff.py`) finds who covers DHA
+   Phase 6: S-03, Hina Baloch. Next action: "Call within 1 hour".
+
+The agent saves the score on the lead. It only changes the lead's own
+record, so it needs no approval.
+
+### Step 4. Everything is written down: `app/audit/log.py`
+
+Each step above added a line to the audit log, in order:
+
+```
+#1 orchestrator        task_received
+#2 orchestrator        agent_selected
+#3 model_client        model_call
+#4 lead_qualification  fields_extracted
+#5 lead_qualification  tool_call
+#6 lead_qualification  lead_scored
+#7 lead_qualification  lead_routed
+#8 orchestrator        agent_completed
+#9 orchestrator        task_completed
+```
+
+Each line has a fingerprint (hash) that includes the previous line's
+fingerprint, like links in a chain. `AuditLog.verify()` recomputes them all;
+if anyone edits an old line, the chain breaks at that point. On Postgres the
+database also refuses edits outright (`app/db.py`).
+
+## Part 2: replying to Kamran
+
+Now the agency wants to answer Kamran. Try it with
+`python -m app.demo --sqlite --replies`.
+
+### Step 5. The Responder writes a draft: `app/agents/responder.py`
+
+`POST /replies` creates a `"reply"` task, which the orchestrator gives to
+the `ResponderAgent`. It:
+
+1. **Understands the question** (`rule_classify`): which listings, which
+   amenities, is it a bargaining attempt?
+2. **Gathers facts** (this is "RAG"): listing facts from
+   `app/tools/listings.py`, plus any matching FAQ or policy answer from
+   `app/retrieval/knowledge.py`. FAQ search works by meaning, using the
+   number lists made in `app/retrieval/embeddings.py`.
+3. **Writes the draft** from those facts only. Anything it does not know,
+   it hands to the human agent ("Hina Baloch will confirm").
+
+For Kamran the draft says P-003, a 3-bed apartment in DHA Phase 6, is
+available at PKR 42,000,000 and is 2,100 sq ft. The agent then calls
+`ctx.propose("send_reply", {...})`. It does **not** send anything.
+
+### Step 6. The facts are checked: `app/claims/checker.py`
+
+Back in the orchestrator, `_screen()` hands the draft to the
+`ClaimChecker`. It finds every fact in the text (the price, the size, the
+bedrooms, "available") and compares each with the database by exact match.
+All 7 claims match, so the draft may continue. If the draft had said
+PKR 40,000,000, or "has a swimming pool", it would be blocked right here and
+no human would ever see it.
+
+### Step 7. The approval gate decides: `app/approval/`
+
+`_gate()` asks `ApprovalGate.evaluate()` (`gate.py`), which runs the 12
+rules in `rules.py`, top to bottom. The menu of possible actions and who
+may approve them lives in `catalog.py`. For a reply that read a customer's
+message, rule 8 (`untrusted_hold`) answers **hold**: only an admin or a
+sales manager may approve.
+
+`ApprovalGate.request()` creates an `Approval` row with status `pending`,
+a deadline (30 minutes for a reply), and the action's fingerprint from
+`actions.py`. The task now waits with status `awaiting_approval`.
+
+### Step 8. A human approves: `app/api/queue.py`
+
+The sales manager signs in at `/queue` (passwords and login passes are in
+`app/approval/auth.py`), sees the draft, and clicks **Approve**. The form
+sends back the fingerprint it showed, so the approval applies only to that
+exact text.
+
+`app/approval/service.py` records the decision with `ApprovalGate.decide()`
+and then calls `Orchestrator.resume()`.
+
+### Step 9. The action happens: `app/tools/actions.py`
+
+`resume()` checks the facts once more (the flat might have been sold in the
+meantime), then `ApprovalGate.consume()` marks the approval as used, so it
+can never send a second message. Finally `SandboxExecutor.execute()`
+double-checks the paperwork and records the sent message in
+`executed_actions`. In this sandbox nothing really goes out; later this is
+where WhatsApp or email would be connected.
+
+If nobody had decided within 30 minutes, the background job in
+`app/approval/sweeper.py` would have marked the approval `expired`, which
+counts as "no".
+
+## Where everything lives
+
+| Folder or file | In one line |
+|---|---|
+| `app/config.py` | All settings, changeable with `GAT_...` environment variables |
+| `app/db.py` | Connecting to the database and creating tables |
+| `app/models.py` | The tables: leads, properties, staff, tasks, approvals, audit log... |
+| `app/api/` | The web API (`main.py`) and the approval queue page (`queue.py`) |
+| `app/orchestrator/` | The office manager that runs every task |
+| `app/agents/` | The AI sub-agents (Lead Qualification, Responder, stand-ins) |
+| `app/llm/` | The one door to the AI model (offline stand-in for now) |
+| `app/tools/` | Facts from the database, and the executor that carries out actions |
+| `app/retrieval/` | FAQ and policy search by meaning |
+| `app/claims/` | The Claim Checker (fact-checker) |
+| `app/approval/` | The approval gate, its rules, logins and the timeout job |
+| `app/audit/` | The tamper-proof audit log |
+| `app/sandbox/` | The pretend agency used for tests and demos |
+| `app/eval/` | Experiments for the report: four configurations, trap questions |
+| `app/demo.py` | A demo that runs everything and prints the results |
+| `tests/` | Automatic checks; run them all with `pytest` |
+
+## Words you will meet
+
+- **Agent / sub-agent**: an AI worker with one job (score leads, write replies).
+- **Orchestrator**: the part that gives tasks to agents and checks their suggestions.
+- **Task**: one piece of work, such as "qualify lead L-0001".
+- **Proposal / action**: something an agent wants done in the real world.
+- **Gate / Approval Agent**: plain-code rules that allow, deny or hold actions.
+- **Untrusted**: the task read text from outside the agency, so it gets stricter rules.
+- **Hash / fingerprint**: a short code computed from some data; change the data and the code changes.
+- **HMAC**: a fingerprint that also needs a secret key, so it cannot be faked.
+- **RAG**: fetch real facts first, then let the AI write from them.
+- **Embedding**: a list of numbers that stands for the meaning of a text.
+- **Stub provider**: an offline stand-in for a real AI model, with predictable answers.
+- **Session (database)**: one conversation with the database; changes are saved on `commit()`.
+- **Crore / lakh**: 1 crore = 10,000,000 PKR; 1 lakh = 100,000 PKR.
+- **Marla / kanal**: land units; 1 kanal = 20 marla.
+
+## Suggested reading order
+
+1. `app/models.py` to see what data exists.
+2. `app/orchestrator/orchestrator.py`, the heart of the system.
+3. `app/agents/lead_qualification.py`, the simplest agent.
+4. `app/approval/rules.py`, then `gate.py`.
+5. `app/agents/responder.py` and `app/claims/checker.py`.
+6. Pick any test in `tests/` and run it alone, e.g.
+   `pytest tests/test_approval_rules.py -v`, to see each piece working.

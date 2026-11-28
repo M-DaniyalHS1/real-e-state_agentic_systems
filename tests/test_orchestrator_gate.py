@@ -1,4 +1,7 @@
-"""Approval-gated agents now go through the gate instead of being refused."""
+"""In plain words: actions proposed by agents go through the approval gate
+and end up executed, held or denied as the rules say.
+
+Approval-gated agents now go through the gate instead of being refused."""
 from typing import ClassVar
 
 from conftest import PARAMS, run_action

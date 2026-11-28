@@ -1,4 +1,19 @@
-"""Append-only, hash-chained audit log."""
+"""The audit log: a tamper-proof diary of everything the system does.
+
+What it does: every time something happens (an enquiry arrives, the AI
+scores a lead, a manager approves a reply, a message is sent) a line is
+added here. Lines can only be added, never changed or removed.
+
+How tampering is caught: each line gets a "fingerprint" (a SHA-256 hash)
+made from its own contents AND the previous line's fingerprint. So the lines
+are linked like a chain. If someone quietly edits line 5, its fingerprint
+changes, and lines 6, 7, 8... no longer match. verify() walks the chain and
+reports the first broken link.
+
+Why: in a real agency you must be able to prove later what the AI did and
+who approved it, e.g. if a customer says "your agent promised me a lower
+price".
+"""
 import hashlib
 import json
 from dataclasses import dataclass
@@ -10,13 +25,18 @@ from sqlalchemy.orm import Session
 
 from app.models import AuditEvent, utcnow
 
+# The "previous fingerprint" used for the very first line, which has no
+# line before it.
 GENESIS_HASH = "0" * 64
 
 # Arbitrary constant key for the Postgres advisory lock that serialises appends.
+# (A lock makes writers take turns, so two lines are never added at once.)
 _AUDIT_LOCK_KEY = 7_311_001
 
 
 def _canonical(value: Any) -> str:
+    """Turn data into text the same way every time (keys sorted, no spaces),
+    so the same data always gives the same fingerprint."""
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
 
 
@@ -29,6 +49,7 @@ def compute_hash(
     event_type: str,
     payload: dict[str, Any],
 ) -> str:
+    """Work out one line's fingerprint from its contents and the previous fingerprint."""
     body = _canonical(
         {
             "seq": seq,
@@ -44,6 +65,8 @@ def compute_hash(
 
 @dataclass
 class ChainCheck:
+    """Result of checking the chain: ok or not, and where it broke."""
+
     ok: bool
     checked: int
     broken_at: int | None = None
@@ -51,6 +74,8 @@ class ChainCheck:
 
 
 class AuditLog:
+    """Add lines to the diary, read them back, and check nobody tampered with them."""
+
     def __init__(self, session: Session):
         self.session = session
 
@@ -71,6 +96,7 @@ class AuditLog:
         last = self.session.execute(
             select(AuditEvent).order_by(AuditEvent.seq.desc()).limit(1)
         ).scalar_one_or_none()
+        # The new line's number and "previous fingerprint" come from the last line.
         seq = 1 if last is None else last.seq + 1
         prev_hash = GENESIS_HASH if last is None else last.hash
         created_at = utcnow()
@@ -89,6 +115,7 @@ class AuditLog:
         return event
 
     def events(self, task_id: str | None = None) -> list[AuditEvent]:
+        """All lines in order, or only the lines for one task."""
         stmt = select(AuditEvent).order_by(AuditEvent.seq)
         if task_id is not None:
             stmt = stmt.where(AuditEvent.task_id == task_id)

@@ -1,4 +1,7 @@
-"""The scheduled timeout job. No decision means denial."""
+"""In plain words: if nobody approves in time, the action must be treated
+as a "no" and never carried out.
+
+The scheduled timeout job. No decision means denial."""
 import asyncio
 
 import pytest

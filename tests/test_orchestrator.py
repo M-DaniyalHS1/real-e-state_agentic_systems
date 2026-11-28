@@ -1,3 +1,6 @@
+"""Tests for the orchestrator: a task reaches the right agent, failures are
+recorded instead of crashing, and every step lands in the audit log.
+"""
 from typing import ClassVar
 
 from app.audit import AuditLog

@@ -1,4 +1,22 @@
-"""Orchestrator loop: take in a task, pick a sub-agent, call it, pass every
+"""The Orchestrator: the "office manager" of the AI team.
+
+What it does: every piece of work (a "task") comes here first. The
+orchestrator:
+  1. records the task and writes it in the audit log,
+  2. picks the right sub-agent for it (a new enquiry goes to Lead
+     Qualification, a customer question goes to the Responder),
+  3. lets that agent do its work,
+  4. takes each action the agent suggests (e.g. "send this reply") and
+     sends it first to the Claim Checker (are the facts true?) and then to
+     the Approval Agent's gate (is it allowed? does a human need to say yes?),
+  5. carries out allowed actions, parks held ones until a human decides,
+     and records the final result.
+
+Why: agents never act on their own. Only the orchestrator holds the
+executor (the part that actually sends messages or books viewings), and only
+after the checks have passed.
+
+Orchestrator loop: take in a task, pick a sub-agent, call it, pass every
 action it proposes through the Approval Agent, collect the result.
 
 Every step is written to the audit log:
@@ -48,6 +66,8 @@ CLAIM_CHECKED = {"send_reply": "message", "negotiate_price": "message", "send_fo
 
 @dataclass
 class TaskResult:
+    """What happened to a task: its status, the agent's result and each action's outcome."""
+
     task_id: str
     status: str
     agent: str | None
@@ -57,6 +77,8 @@ class TaskResult:
 
 
 class Orchestrator:
+    """Receives tasks, hands them to agents, and screens every proposed action."""
+
     actor = "orchestrator"
 
     def __init__(
@@ -88,6 +110,7 @@ class Orchestrator:
         (staff, scheduler). Anything from the public API is untrusted."""
         task = Task(id=f"T-{uuid.uuid4().hex[:12]}", type=task_type, payload=payload,
                     status="received", untrusted=not trusted)
+        # Save the task straight away, so it is on record even if something fails later.
         self.session.add(task)
         self.audit.append(self.actor, "task_received",
                           {"type": task_type, "payload": payload, "untrusted": not trusted}, task.id)
@@ -101,6 +124,7 @@ class Orchestrator:
         self.audit.append(self.actor, "agent_selected", {"agent": agent.name}, task.id)
         self.session.commit()
 
+        # Give the agent its toolbox and let it work.
         ctx = AgentContext(self.session, task, self.audit, self.model, self.settings)
         try:
             result = agent.run(ctx)
@@ -117,9 +141,11 @@ class Orchestrator:
         task.untrusted = untrusted
         self.audit.append(self.actor, "agent_completed", {"agent": agent.name, "result": result}, task.id)
 
+        # Put every suggested action through the Claim Checker and the gate.
         actions = [self._screen(ProposedAction(a_type, agent.name, task.id, params, untrusted), i)
                    for i, (a_type, params) in enumerate(ctx.proposals)]
         task.result = {**result, "actions": actions} if actions else result
+        # If any action is waiting for a human, the task pauses here; resume() finishes it later.
         if any(a["status"] == "pending" for a in actions):
             task.status = "awaiting_approval"
             self.audit.append(self.actor, "task_awaiting_approval", {
@@ -145,6 +171,7 @@ class Orchestrator:
             self.audit.append("claim_checker", "claim_check_skipped",
                               {"action_type": action.action_type, "reason": "claim check disabled"}, action.task_id)
             return None
+        # A price negotiation may mention the offer amount, so that number is allowed too.
         pid = params.get("property_id")
         offer = params.get("offer_pkr")
         report = ClaimChecker(self.session).check(
@@ -172,6 +199,7 @@ class Orchestrator:
         return entry
 
     def _gate(self, action: ProposedAction, index: int) -> dict[str, Any]:
+        """Ask the gate about one action, then act on its answer: run it, hold it, or deny it."""
         entry: dict[str, Any] = {"index": index, "action_type": action.action_type}
         verdict = self.gate.evaluate(action)
         entry.update(rule=verdict.rule, reason=verdict.reason)
@@ -201,6 +229,7 @@ class Orchestrator:
         task = self.session.get(Task, appr.task_id)
         if task is None or task.status != "awaiting_approval" or appr.status == "pending":
             return None
+        # Find this approval's action in the task's list of actions.
         actions = [dict(a) for a in (task.result or {}).get("actions", [])]
         entry = next((a for a in actions if a.get("approval_id") == appr.id), None)
         if entry is None or entry["status"] != "pending":
@@ -222,6 +251,7 @@ class Orchestrator:
                     self._complete(task)
                 self.session.commit()
                 return TaskResult(task.id, task.status, task.agent, task.result, None, actions)
+            # Use up the approval (once only) and carry out the action.
             try:
                 auth = self.gate.consume(appr.id, action)
                 done = self.executor.execute(action, auth)
@@ -241,10 +271,12 @@ class Orchestrator:
         return TaskResult(task.id, task.status, task.agent, task.result, None, actions)
 
     def _complete(self, task: Task) -> None:
+        """Mark the task as finished and log it."""
         task.status, task.completed_at = "completed", utcnow()
         self.audit.append(self.actor, "task_completed", {"agent": task.agent}, task.id)
 
     def _fail(self, task: Task, agent: str | None, event: str, error: str) -> TaskResult:
+        """Mark the task as failed, log why, and return the failed result."""
         self.audit.append(self.actor, event, {"agent": agent, "error": error}, task.id)
         task.status, task.agent, task.error, task.completed_at = "failed", agent, error, utcnow()
         self.audit.append(self.actor, "task_failed", {"agent": agent}, task.id)
@@ -253,6 +285,7 @@ class Orchestrator:
 
 
 def default_agents() -> list[SubAgent]:
+    """The real agents built so far: Lead Qualification and the Responder."""
     from app.agents import LeadQualificationAgent, ResponderAgent
 
     return [LeadQualificationAgent(), ResponderAgent()]

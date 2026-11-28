@@ -1,3 +1,6 @@
+"""Tests for the audit log: lines are chained by fingerprints, and editing
+or deleting an old line is detected by verify().
+"""
 from sqlalchemy import update
 
 from app.audit import GENESIS_HASH, AuditLog

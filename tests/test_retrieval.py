@@ -1,4 +1,7 @@
-"""FAQ and policy retrieval with the deterministic local embedder."""
+"""In plain words: a customer's question finds the right FAQ answer, e.g.
+"how much commission?" finds the commission policy.
+
+FAQ and policy retrieval with the deterministic local embedder."""
 import pytest
 from sqlalchemy import select
 

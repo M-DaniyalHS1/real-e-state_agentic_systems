@@ -1,4 +1,11 @@
-"""FAQ and policy retrieval over the agency knowledge base.
+"""The agency's FAQ and policy library, and the search that finds the right answer.
+
+What it does: stores each FAQ answer and policy paragraph (for example
+K-01: "Our offices are open Monday to Saturday, 10 am to 7 pm...") together with its
+embedding (see embeddings.py). When a customer asks "are you open on
+Sunday?", search() returns the few entries whose meaning is closest.
+
+FAQ and policy retrieval over the agency knowledge base.
 
 On Postgres with pgvector the nearest chunks are found in the database
 (`embedding_vec <=> query`, HNSW index). Anywhere else, including the SQLite
@@ -17,6 +24,8 @@ from app.retrieval.embeddings import Embedder, concepts, cosine
 
 @dataclass(frozen=True)
 class Hit:
+    """One search result: which FAQ entry, its text, and how close a match it is."""
+
     id: str
     kind: str
     title: str
@@ -25,6 +34,7 @@ class Hit:
 
 
 def _vec_literal(vec: list[float]) -> str:
+    """Write a list of numbers the way Postgres' pgvector expects: "[0.1,0.2,...]"."""
     return "[" + ",".join(f"{v:.6f}" for v in vec) + "]"
 
 
@@ -44,15 +54,19 @@ def index_knowledge(session: Session, embedder: Embedder) -> int:
 
 
 class KnowledgeBase:
+    """Search the FAQ and policy entries by meaning."""
+
     def __init__(self, session: Session, embedder: Embedder):
         self.session = session
         self.embedder = embedder
 
     @property
     def backend(self) -> str:
+        """Where the search runs: inside Postgres ("pgvector") or in Python ("python")."""
         return "pgvector" if has_pgvector(self.session) else "python"
 
     def search(self, query: str, k: int = 3, min_score: float = 0.0) -> list[Hit]:
+        """The best `k` entries for a question, dropping any that score below `min_score`."""
         qv = self.embedder.embed(query)
         if not any(qv):
             return []

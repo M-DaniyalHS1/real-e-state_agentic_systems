@@ -1,12 +1,25 @@
-"""Application settings, read from environment variables prefixed with GAT_."""
+"""All the project's settings (the "control panel") in one place.
+
+What it does: lists every setting the app uses, with a sensible default, for
+example the database address, the lead score needed to count as "hot", or how
+long a manager has to approve a WhatsApp reply.
+
+Why: so nothing is hard-coded in the other files. To change a setting without
+touching code, set an environment variable that starts with GAT_. For example
+GAT_HOT_THRESHOLD=80 makes it harder for a lead to be called "hot". A .env
+file in the project folder works too.
+"""
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    """Every setting, with its default. Each one can be replaced by a GAT_ variable."""
+
     model_config = SettingsConfigDict(env_prefix="GAT_", env_file=".env", extra="ignore")
 
+    # Where the database lives. Tests swap this for a throwaway SQLite database.
     database_url: str = "postgresql+psycopg://gat:gat@localhost:5432/gat"
 
     # Model client. "stub" is deterministic and needs no API key.
@@ -14,7 +27,8 @@ class Settings(BaseSettings):
     model_small: str = "stub-small"  # routing / extraction tier
     model_large: str = "stub-large"  # drafting tier
 
-    # Lead scoring thresholds (0-100).
+    # Lead scoring thresholds (0-100). A lead scoring 70 or more is "hot"
+    # (call them today), 40-69 is "warm", below 40 is "cold".
     hot_threshold: int = 70
     warm_threshold: int = 40
 
@@ -91,6 +105,7 @@ class Settings(BaseSettings):
     retrieval_top_k: int = 2
 
 
-@lru_cache
+@lru_cache  # read the settings once, then reuse the same copy everywhere
 def get_settings() -> Settings:
+    """Return the app's settings (built the first time, then remembered)."""
     return Settings()
