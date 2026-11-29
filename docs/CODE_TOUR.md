@@ -300,6 +300,68 @@ costs about half as much. Without RAG, many drafts have wrong facts, a
 reviewer rejects them, and the money is wasted. This table feeds the
 evaluation in weeks 11-12.
 
+## Part 5: connecting a real AI model
+
+Until now every answer came from the **stub**, a pretend model with fixed
+answers. That keeps tests free and predictable, but to know how good the
+system really is we need a real model. For development we use **free**
+ones; for the public version, paid Claude models. Switching is one line in
+`.env`, and no agent changes.
+
+### Step 18. Picking the company: `app/config.py` and `app/llm/presets.py`
+
+`GAT_MODEL_PROVIDER` says which company answers: `stub`, `groq`, `gemini`,
+`ollama` or `anthropic`. `presets.py` has one entry per company with its web
+address, the name of its API key setting, and its default SMALL and LARGE
+model. For Groq that is `llama-3.1-8b-instant` (small: understanding
+Kamran's message) and `llama-3.3-70b-versatile` (large: writing the reply).
+
+When the settings are read, `Settings._fill_model_names()` fills in those
+defaults unless you chose your own with `GAT_MODEL_SMALL` / `GAT_MODEL_LARGE`.
+API keys are `SecretStr`, so they print as `**********` and never land in a log.
+
+### Step 19. The connectors: `app/llm/providers.py`
+
+`build_provider()` in `client.py` reads the preset and builds a connector:
+
+- **`OpenAICompatibleProvider`** for Groq, Gemini and Ollama. They all accept
+  the same "chat completions" message: a *system* part (our instructions) and
+  a *user* part (the prompt with Kamran's message). The answer contains the
+  reply text and the token counts, which go to the cost ledger as before.
+- **`AnthropicProvider`** for Claude, through Anthropic's official
+  `anthropic` library.
+
+When an agent wants data back (for example the lead qualifier's
+`{"area": ..., "budget_max_pkr": ...}`), the connector adds "reply with one
+valid json object only" to the instructions, and `parse_json_reply()` digs
+the object out even if the model wrapped it in a code fence or added a
+sentence. If there is no JSON at all, the client writes
+`model_reply_not_json` in the audit log and gives the agent an empty result.
+The agent's own checks (`_validate`) then treat every field as unknown, so a
+confused model can make a lead "cold" but can never invent a listing.
+
+### Step 20. Too many requests: `app/llm/retry.py`
+
+Free tiers allow only a few requests a minute. Over the limit, the company
+answers **429 Too Many Requests**, often with "wait 2 seconds".
+`call_with_retries()` waits that long (or 1, 2, 4... seconds) and tries
+again, up to `GAT_MODEL_MAX_RETRIES` times. Busy servers (500-599) and
+network blips are retried the same way. A wrong key is not: trying again
+would not help, so it stops at once with a clear message. And if the
+company asks us to wait more than a minute, the daily free limit is
+probably used up, so it stops instead of freezing the app.
+
+### Step 21. Did it work? `app/llm/check.py`
+
+`python -m app.llm.check` sends three tiny questions (a one-word answer, a
+small JSON extraction, a one-sentence WhatsApp reply) and prints the reply,
+tokens and seconds for each. `--list` prints the model names the company
+offers today, handy when a model is retired.
+
+**Cost:** the free models are in `GAT_MODEL_PRICES` at 0, so the weekly
+report shows USD 0 while developing. Claude Haiku and Sonnet have their real
+prices, so the same report shows real money once you switch.
+
 ## Where everything lives
 
 | Folder or file | In one line |
@@ -311,7 +373,7 @@ evaluation in weeks 11-12.
 | `app/orchestrator/` | The office manager that runs every task |
 | `app/agents/` | The AI sub-agents (Lead Qualification, Responder, Appointment, CRM, Content, Collections, Voice, KPI and Cost Report) |
 | `app/adapters/` | The pretend outside world (calendar, messaging, CRM, social, payments, voice); only the executor uses it |
-| `app/llm/` | The one door to the AI model (offline stand-in for now); prices and logs every call |
+| `app/llm/` | The one door to the AI model: offline stand-in, free Groq / Gemini / Ollama, or paid Claude; retries, prices and logs every call |
 | `app/cost/` | The cost ledger: model prices, and one priced row per AI call |
 | `app/tools/` | Facts from the database (listings, staff, calendar, CRM, ledger, weekly KPIs), and the executor that carries out actions |
 | `app/retrieval/` | FAQ and policy search by meaning |
@@ -337,6 +399,10 @@ evaluation in weeks 11-12.
 - **RAG**: fetch real facts first, then let the AI write from them.
 - **Embedding**: a list of numbers that stands for the meaning of a text.
 - **Stub provider**: an offline stand-in for a real AI model, with predictable answers.
+- **Provider**: the AI company that answers (Groq, Gemini, Ollama, Anthropic), chosen with `GAT_MODEL_PROVIDER`.
+- **API key**: a secret password from the AI company; kept only in `.env`.
+- **Rate limit / 429**: the company saying "too many requests, slow down"; we wait and try again.
+- **JSON**: a simple text format for data, like `{"area": "DHA Phase 6"}`.
 - **Session (database)**: one conversation with the database; changes are saved on `commit()`.
 - **Adapter**: the piece that would talk to the real outside world (WhatsApp, a calendar, a bank). Here it only pretends.
 - **Ledger**: the agency's money book: rent and commission owed, deposits paid, refunds.
@@ -361,5 +427,6 @@ evaluation in weeks 11-12.
    the same propose-check-do pattern, for the core agents.
 7. `app/llm/client.py`, `app/cost/ledger.py` and `app/agents/kpi_report.py`:
    how every AI call is priced and turned into the weekly report.
-8. Pick any test in `tests/` and run it alone, e.g.
+8. `app/llm/presets.py`, `providers.py` and `retry.py`: how a real model is connected.
+9. Pick any test in `tests/` and run it alone, e.g.
    `pytest tests/test_approval_rules.py -v`, to see each piece working.

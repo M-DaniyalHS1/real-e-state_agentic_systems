@@ -49,7 +49,8 @@ app/
   eval/           the four evaluation configurations, the trap-question suite, cost comparison
   cost/           cost ledger: per-model prices, one priced row per model call
   tools/          read-only data tools (listings, staff, calendar, crm, ledger, kpi); the executor
-  llm/            one model client wrapper, small and large tiers, pluggable provider
+  llm/            one model client, small and large tiers; providers: offline stub, Groq,
+                  Gemini, Ollama (free), Anthropic Claude (paid); retries on rate limits
   audit/          append-only, hash-chained audit log
   sandbox/        synthetic dummy agency (Karachi, Lahore, Islamabad) and seeding
   api/            FastAPI app and the approval queue page
@@ -468,12 +469,67 @@ drafts are wasted. Routing moves easy jobs to the small model and roughly halves
 per outcome. With `--noise 0.3 --runs 3` (a model that slips), RAG alone lets about 6 wrong drafts
 reach a person per run, while the claim check stops all of them before anyone is asked: it saves
 people's time rather than AI money. These are stub numbers: they show the method, and the
-real comparison for the report needs a real provider and repeated runs.
+real comparison for the report needs a real provider (see "Real AI models") and repeated runs.
+
+## Real AI models
+
+Everything runs on the offline stand-in (`GAT_MODEL_PROVIDER=stub`) by default, and the
+tests always do. To use a real model, set one variable in `.env`; the agents do not change.
+
+| `GAT_MODEL_PROVIDER` | Cost | Small model (extract, classify) | Large model (draft replies) | Key |
+|---|---|---|---|---|
+| `groq` | free tier | `llama-3.1-8b-instant` | `llama-3.3-70b-versatile` | `GAT_GROQ_API_KEY` |
+| `gemini` | free tier | `gemini-2.5-flash-lite` | `gemini-2.5-flash` | `GAT_GEMINI_API_KEY` |
+| `ollama` | free, on your computer | `llama3.2:3b` | `llama3.1:8b` | none |
+| `anthropic` | paid | `claude-haiku-5-5` | `claude-sonnet-5-5` | `GAT_ANTHROPIC_API_KEY` |
+| `openai_compatible` | depends | you choose | you choose | `GAT_MODEL_API_KEY` + `GAT_MODEL_BASE_URL` |
+
+**Getting a free Groq key (about 2 minutes):** sign in at
+[console.groq.com](https://console.groq.com) with Google or GitHub, open **API Keys**, click
+**Create API Key**, copy it, then in `.env`:
+
+```bash
+GAT_MODEL_PROVIDER=groq
+GAT_GROQ_API_KEY=gsk_your_key_here
+```
+
+Gemini works the same way: create a key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
+and set `GAT_MODEL_PROVIDER=gemini` and `GAT_GEMINI_API_KEY`. Keys are secret: keep them only
+in `.env`, which git ignores.
+
+Then check the connection and run the demo:
+
+```bash
+python -m app.llm.check          # three tiny test questions, small and large model
+python -m app.llm.check --list   # model names the company offers today
+python -m app.demo --sqlite --replies
+```
+
+- **Other models:** set `GAT_MODEL_SMALL` / `GAT_MODEL_LARGE`. Model names change over time;
+  `--list` shows the current ones.
+- **Rate limits:** free tiers allow a few requests a minute and a daily total. On "429 Too
+  Many Requests" or a server error the client waits (the company's `retry-after`, else 1, 2,
+  4... seconds) and tries again, up to `GAT_MODEL_MAX_RETRIES` (4). A wait longer than
+  `GAT_MODEL_RETRY_MAX_WAIT_SECONDS` (60) usually means the daily limit is used up, so the call
+  stops with a clear error instead of hanging. A wrong key fails at once.
+- **Cost:** free models are priced at 0 in `GAT_MODEL_PRICES`, so reports show USD 0. Claude
+  Haiku and Sonnet carry Anthropic's list prices (USD 0.10 / 0.50 and 2 / 10 per million tokens).
+- **Switching to Claude for the public version:** `pip install -e ".[anthropic]"`, then
+  `GAT_MODEL_PROVIDER=anthropic` and `GAT_ANTHROPIC_API_KEY`. It uses the official `anthropic`
+  library with low "effort" (`GAT_ANTHROPIC_EFFORT`) and, for Sonnet, Anthropic's server-side
+  fallback if a request is declined (`GAT_ANTHROPIC_FALLBACKS=false` turns that off).
+- **Untidy JSON:** real models sometimes wrap JSON in code fences or add a sentence; the
+  client digs the object out. If there is none, it logs `model_reply_not_json` and the agent
+  gets an empty result, which its own checks treat as "unknown".
+
+Code: `app/llm/presets.py` (provider table), `app/llm/providers.py` (connectors),
+`app/llm/retry.py` (waiting and retrying), `app/llm/check.py` (connection test).
 
 ## Not built yet
 
-The attack suite and the full evaluation on a real model (11-12), a real model provider
-(the brief leaves it open). Schema changes so far (`tasks.untrusted`, `properties.features`,
+The attack suite and the full evaluation on a real model (11-12). Real model providers are
+connected (see "Real AI models"), but the numbers above are still from the offline stub.
+Schema changes so far (`tasks.untrusted`, `properties.features`,
 the pgvector column, the CRM columns on `leads` and `executed_actions.result`) are applied
 by `init_db` on existing databases; the new `cost_ledger` table is simply created. Alembic
 should replace that next time.

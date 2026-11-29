@@ -11,21 +11,60 @@ file in the project folder works too.
 """
 from functools import lru_cache
 
+from pydantic import AliasChoices, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     """Every setting, with its default. Each one can be replaced by a GAT_ variable."""
 
-    model_config = SettingsConfigDict(env_prefix="GAT_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="GAT_", env_file=".env", extra="ignore", populate_by_name=True)
 
     # Where the database lives. Tests swap this for a throwaway SQLite database.
     database_url: str = "postgresql+psycopg://gat:gat@localhost:5432/gat"
 
-    # Model client. "stub" is deterministic and needs no API key.
+    # --- AI model ------------------------------------------------------------
+    # Which AI company answers. One of:
+    #   "stub"       offline stand-in, fixed answers, no key (the default; tests use it)
+    #   "groq"       FREE Llama models on Groq        (key: GAT_GROQ_API_KEY)
+    #   "gemini"     FREE Google Gemini (free tier)    (key: GAT_GEMINI_API_KEY)
+    #   "ollama"     FREE models on your own computer  (no key)
+    #   "anthropic"  PAID Claude Haiku + Sonnet        (key: GAT_ANTHROPIC_API_KEY)
+    #   "openai_compatible"  any other OpenAI-style company (set the base URL, key and models)
+    # The default models for each are in app/llm/presets.py.
     model_provider: str = "stub"
-    model_small: str = "stub-small"  # routing / extraction tier
-    model_large: str = "stub-large"  # drafting tier
+    # The SMALL model (routing / extraction) and the LARGE one (drafting).
+    # Leave empty to use the provider's defaults. Example for Groq:
+    #   GAT_MODEL_SMALL=llama-3.1-8b-instant   GAT_MODEL_LARGE=llama-3.3-70b-versatile
+    model_small: str = ""
+    model_large: str = ""
+    # API keys. They are secret: never commit them; put them in .env (which
+    # git ignores). The plain names GROQ_API_KEY etc. work too.
+    groq_api_key: SecretStr | None = Field(default=None, validation_alias=AliasChoices("GAT_GROQ_API_KEY", "GROQ_API_KEY"))
+    gemini_api_key: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("GAT_GEMINI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY"))
+    anthropic_api_key: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("GAT_ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY"))
+    # Only for "openai_compatible" (or to point a preset somewhere else).
+    model_api_key: SecretStr | None = None
+    model_base_url: str = ""
+    # Longest reply we let the model write, in tokens (about 4 letters each).
+    model_max_output_tokens: int = 1024
+    # How random the replies are (0 = always the same, 1 = creative). Low
+    # keeps runs comparable. Not sent to Claude, which sets this itself.
+    model_temperature: float = 0.2
+    # Seconds to wait for one answer before giving up on that try.
+    model_timeout_seconds: float = 60.0
+    # Rate limits: how many extra tries after "too many requests" or a server
+    # error, the first wait in seconds (it doubles each time), and the longest
+    # single wait we accept before stopping with an error.
+    model_max_retries: int = 4
+    model_retry_base_seconds: float = 1.0
+    model_retry_max_wait_seconds: float = 60.0
+    # Claude only: how hard it thinks ("low" is quick and cheap; empty = model default),
+    # and whether Sonnet may hand a declined request to a fallback model.
+    anthropic_effort: str = "low"
+    anthropic_fallbacks: bool = True
 
     # Lead scoring thresholds (0-100). A lead scoring 70 or more is "hot"
     # (call them today), 40-69 is "warm", below 40 is "cold".
@@ -145,9 +184,22 @@ class Settings(BaseSettings):
     #   GAT_MODEL_PRICES='{"my-small-model": {"input": 0.8, "output": 4}, "my-large-model": {"input": 3, "output": 15}}'
     # (Setting the variable replaces the whole table.) A model missing from
     # the table is still logged, but its cost shows as "unpriced".
+    #
+    # Free models (Groq, Gemini free tier, Ollama) are priced at 0, so the
+    # report shows USD 0 while developing. Claude has its published prices.
     model_prices: dict[str, dict[str, float]] = {
         "stub-small": {"input": 0.25, "output": 1.25},
         "stub-large": {"input": 3.00, "output": 15.00},
+        # Free for development.
+        "llama-3.1-8b-instant": {"input": 0, "output": 0},
+        "llama-3.3-70b-versatile": {"input": 0, "output": 0},
+        "gemini-2.5-flash-lite": {"input": 0, "output": 0},
+        "gemini-2.5-flash": {"input": 0, "output": 0},
+        "llama3.2:3b": {"input": 0, "output": 0},
+        "llama3.1:8b": {"input": 0, "output": 0},
+        # Paid, for the public version (Anthropic list prices, USD per million tokens).
+        "claude-haiku-5-5": {"input": 0.10, "output": 0.50},
+        "claude-sonnet-5-5": {"input": 2.00, "output": 10.00},
     }
     # Exchange rate used to show costs in Pakistani rupees as well.
     usd_to_pkr: float = 280.0
@@ -160,6 +212,24 @@ class Settings(BaseSettings):
     # estimate "human time" in the weekly report.
     review_minutes_per_approval: float = 2.0
     minutes_per_callback: float = 5.0
+
+    @model_validator(mode="after")
+    def _fill_model_names(self) -> "Settings":
+        """Fill in the provider's default SMALL and LARGE models when none were chosen."""
+        # Imported here, not at the top, because app.llm itself imports this file.
+        from app.llm.presets import preset_for
+
+        preset = preset_for(self.model_provider)
+        # A "stub-..." name left over from an old .env file means "not chosen"
+        # once a real provider is picked, so it gets the real default too.
+        def leftover(name: str) -> bool:
+            return not name or (preset.kind != "stub" and name.startswith("stub-"))
+
+        if leftover(self.model_small):
+            self.model_small = preset.small
+        if leftover(self.model_large):
+            self.model_large = preset.large
+        return self
 
 
 @lru_cache  # read the settings once, then reuse the same copy everywhere
