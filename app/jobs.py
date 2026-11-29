@@ -12,6 +12,8 @@ else: a job can only propose actions.
     python -m app.jobs collections            rent and commission reminders
     python -m app.jobs post P-002 facebook    draft a listing post
     python -m app.jobs refund INV-2026-101 45000 "Deposit returned"
+    python -m app.jobs kpi-report             the weekly KPI and Cost Report (last 7 days)
+    python -m app.jobs kpi-report --week-start 2026-11-23 --out report.md
 
 Add --sqlite to try a job on a throwaway in-memory copy of the sandbox.
 
@@ -20,6 +22,7 @@ A suggested daily schedule (cron, Karachi time):
     0 9 * * 1-6  python -m app.jobs collections
     0 18 * * 1   python -m app.jobs stale-review
     0 18 * * 1   python -m app.jobs dedupe
+    0 8 * * 1    python -m app.jobs kpi-report --out weekly-report.md
 """
 import argparse
 import json
@@ -37,6 +40,7 @@ SIMPLE_JOBS = {
     "stale-review": ("crm", {"job": "stale_review"}),
     "dedupe": ("crm", {"job": "dedupe"}),
     "collections": ("collections", {"job": "reminders"}),
+    "kpi-report": ("kpi_report", {}),
 }
 
 
@@ -46,10 +50,14 @@ def main() -> None:
     parser.add_argument("job", choices=[*SIMPLE_JOBS, "post", "refund"])
     parser.add_argument("args", nargs="*", help="post: PROPERTY_ID PLATFORM; refund: REFERENCE [AMOUNT] [REASON]")
     parser.add_argument("--sqlite", action="store_true", help="use a throwaway in-memory sandbox")
+    parser.add_argument("--week-start", help="kpi-report: the Monday the week starts on, e.g. 2026-11-23")
+    parser.add_argument("--out", help="kpi-report: also save the report to this Markdown file")
     a = parser.parse_args()
 
     if a.job in SIMPLE_JOBS:
         task_type, payload = SIMPLE_JOBS[a.job]
+        if a.job == "kpi-report" and a.week_start:
+            payload = {"week_start": a.week_start}
     elif a.job == "post":
         if len(a.args) != 2:
             parser.error("post needs PROPERTY_ID PLATFORM, e.g. post P-002 facebook")
@@ -73,6 +81,15 @@ def main() -> None:
         for act in r.actions:
             extra = f" -> waiting for {', '.join(act['roles'])}" if act["status"] == "pending" else ""
             print(f"  {act['action_type']:<22} {act['status']:<9} {act.get('rule')}{extra}")
+        # The weekly report is printed as the readable report, not as raw data.
+        if task_type == "kpi_report" and r.result:
+            print()
+            print(r.result["report_markdown"])
+            if a.out:
+                with open(a.out, "w", encoding="utf-8") as f:
+                    f.write(r.result["report_markdown"])
+                print(f"saved to {a.out}")
+            return
         summary = {k: v for k, v in (r.result or {}).items() if k != "actions"}
         print(json.dumps(summary, indent=2, ensure_ascii=False, default=str))
 

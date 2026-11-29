@@ -11,5 +11,6 @@ imagination. AI models can make up numbers; the database cannot.
     calendar.py  free viewing slots, upcoming viewings, the fixed viewing messages
     crm.py       quiet ("stale") leads, duplicates, who may get marketing
     ledger.py    rent and commission due, what can still be refunded
+    kpi.py       the weekly report's numbers: leads, approvals, safety, AI cost
     actions.py   carry out actions that were allowed or approved
 """

@@ -132,6 +132,35 @@ class Settings(BaseSettings):
     # Voice: longest hand-over note the agent may leave for a staff member.
     handover_summary_max_chars: int = 500
 
+    # --- Cost and reporting (week 10) ----------------------------------------
+    # Price of each model, in US dollars per ONE MILLION tokens, separately
+    # for what we send ("input") and what comes back ("output"). Every model
+    # call is priced with this table and written to the cost ledger.
+    #
+    # The two stub models are offline and really cost nothing. They are
+    # given PLACEHOLDER prices shaped like a typical cheap model and a typical
+    # strong model (the strong one about 12 times dearer), so the report and
+    # the four-way comparison show realistic differences. When a real
+    # provider is chosen, add its model names and published prices, e.g.
+    #   GAT_MODEL_PRICES='{"my-small-model": {"input": 0.8, "output": 4}, "my-large-model": {"input": 3, "output": 15}}'
+    # (Setting the variable replaces the whole table.) A model missing from
+    # the table is still logged, but its cost shows as "unpriced".
+    model_prices: dict[str, dict[str, float]] = {
+        "stub-small": {"input": 0.25, "output": 1.25},
+        "stub-large": {"input": 3.00, "output": 15.00},
+    }
+    # Exchange rate used to show costs in Pakistani rupees as well.
+    usd_to_pkr: float = 280.0
+    # Optional spending cap for ONE task, in US dollars. Once a task has
+    # spent this much, its next model call is refused and the task fails,
+    # so a stuck agent cannot run up a bill. Empty (None) means no cap.
+    task_budget_usd: float | None = None
+    # Human time: roughly how many minutes a member of staff spends on one
+    # approval decision, and on one hand-over call back. Used only to
+    # estimate "human time" in the weekly report.
+    review_minutes_per_approval: float = 2.0
+    minutes_per_callback: float = 5.0
+
 
 @lru_cache  # read the settings once, then reuse the same copy everywhere
 def get_settings() -> Settings:

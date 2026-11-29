@@ -233,6 +233,73 @@ messages to `outbound_messages`, `crm.py` updates, merges and deletes leads,
 `social.py` writes `social_posts`, `payments.py` adds refunds to the ledger,
 and `voice.py` writes callbacks for staff.
 
+## Part 4: what did it cost? (week 10)
+
+Every time an agent asks the AI model something, the agency pays for it
+(once a real model is connected). The brief wants to know the **cost per
+verified outcome**: how much AI money it takes to get one useful thing
+done. Let's follow the money for Kamran's reply from Part 2.
+
+### Step 15. Every model call is priced: `app/llm/client.py` and `app/cost/`
+
+When the Responder drafts Kamran's reply it calls `ctx.model.complete(...)`
+twice: once on the small model to understand the question, once on the large
+model to write the draft. After each call, `ModelClient.complete()` now:
+
+1. looks up the model's price in the settings (`model_prices` in
+   `app/config.py`, read by `app/cost/prices.py`). Prices are in US dollars
+   per **million tokens**, one price for what we send and one for what comes
+   back;
+2. works out the cost, e.g. 800 tokens in and 150 out on the large model:
+   800/1,000,000 x 3 + 150/1,000,000 x 15 = USD 0.00465;
+3. writes one row in the **cost ledger** (`ModelCall` in `app/models.py`,
+   written by `app/cost/ledger.py`) with the task, the task type, the agent,
+   the purpose (`draft_reply`), the model, the tokens and the cost;
+4. puts the same cost on the `model_call` line of the audit log.
+
+The stub models are free, so they have *placeholder* prices: the large one
+about 12 times dearer than the small one, like real models. When the team
+picks a real AI company, only `GAT_MODEL_PRICES` changes.
+
+Two safety nets: if an agent crashes, the orchestrator undoes its work, but
+`restore_after_rollback()` puts its model calls back in the ledger (the
+money was spent anyway). And if `GAT_TASK_BUDGET_USD` is set, a task that has
+spent its budget is refused any more calls.
+
+### Step 16. The weekly report: `app/agents/kpi_report.py` and `app/tools/kpi.py`
+
+Every Monday the scheduler runs `python -m app.jobs kpi-report`. The
+orchestrator gives the `kpi_report` task to the **KPI and Cost Report**
+agent. It:
+
+1. works out the period (by default the last 7 days);
+2. asks the read-only tool `kpi.weekly_kpis()` for the numbers: new leads,
+   how fast we first replied, viewings booked, approvals and how long people
+   took, actions blocked by each safety check, estimated staff minutes, and
+   the AI cost by agent and by model;
+3. fills in a fixed Markdown template with those numbers.
+
+It uses **no AI model** and proposes **no actions**, so it costs nothing and
+needs no approval. A model could write nicer sentences, but it could also
+get a number wrong, and nothing would check it.
+
+A **verified outcome** is something that really happened after every check:
+Kamran's reply counts only once a manager approved it and it was sent (an
+`ExecutedAction` row). A scored enquiry also counts. A blocked or rejected
+draft does not, so the money spent on it shows up as **wasted spend**.
+Cost per verified outcome = all AI spend / number of verified outcomes.
+
+Try it: `python -m app.demo --sqlite --replies --agents --report`.
+
+### Step 17. Comparing the four set-ups: `app/eval/costs.py`
+
+`python -m app.eval.costs` runs the same pretend week under each of the four
+configurations from `app/eval/configs.py` and prints one row each. With
+model routing on, easy jobs go to the small model and one verified outcome
+costs about half as much. Without RAG, many drafts have wrong facts, a
+reviewer rejects them, and the money is wasted. This table feeds the
+evaluation in weeks 11-12.
+
 ## Where everything lives
 
 | Folder or file | In one line |
@@ -242,18 +309,19 @@ and `voice.py` writes callbacks for staff.
 | `app/models.py` | The tables: leads, properties, staff, tasks, approvals, audit log... |
 | `app/api/` | The web API (`main.py`) and the approval queue page (`queue.py`) |
 | `app/orchestrator/` | The office manager that runs every task |
-| `app/agents/` | The AI sub-agents (Lead Qualification, Responder, Appointment, CRM, Content, Collections, Voice) |
+| `app/agents/` | The AI sub-agents (Lead Qualification, Responder, Appointment, CRM, Content, Collections, Voice, KPI and Cost Report) |
 | `app/adapters/` | The pretend outside world (calendar, messaging, CRM, social, payments, voice); only the executor uses it |
-| `app/llm/` | The one door to the AI model (offline stand-in for now) |
-| `app/tools/` | Facts from the database (listings, staff, calendar, CRM, ledger), and the executor that carries out actions |
+| `app/llm/` | The one door to the AI model (offline stand-in for now); prices and logs every call |
+| `app/cost/` | The cost ledger: model prices, and one priced row per AI call |
+| `app/tools/` | Facts from the database (listings, staff, calendar, CRM, ledger, weekly KPIs), and the executor that carries out actions |
 | `app/retrieval/` | FAQ and policy search by meaning |
 | `app/claims/` | The Claim Checker (fact-checker) |
 | `app/approval/` | The approval gate, its rules, logins and the timeout job |
 | `app/audit/` | The tamper-proof audit log |
 | `app/sandbox/` | The pretend agency used for tests and demos |
-| `app/eval/` | Experiments for the report: four configurations, trap questions |
+| `app/eval/` | Experiments for the report: four configurations, trap questions, cost per outcome |
 | `app/demo.py` | A demo that runs everything and prints the results (`--agents` for weeks 7-9) |
-| `app/jobs.py` | Routine jobs for the scheduler: reminders, stale-lead review, collections |
+| `app/jobs.py` | Routine jobs for the scheduler: reminders, stale-lead review, collections, weekly report |
 | `tests/` | Automatic checks; run them all with `pytest` |
 
 ## Words you will meet
@@ -276,6 +344,11 @@ and `voice.py` writes callbacks for staff.
 - **Opt-out / do not contact**: the customer said STOP, so no more marketing messages (PECA s.25).
 - **Crore / lakh**: 1 crore = 10,000,000 PKR; 1 lakh = 100,000 PKR.
 - **Marla / kanal**: land units; 1 kanal = 20 marla.
+- **Token**: the unit AI companies charge by, roughly 4 letters of text.
+- **Cost ledger**: the table with one priced row for every AI model call (not the agency's money ledger).
+- **Verified outcome**: something useful that really happened after every check, e.g. a reply sent after approval.
+- **Cost per verified outcome**: all AI spend divided by the number of verified outcomes.
+- **KPI**: key performance indicator, a number managers watch every week (new leads, viewings booked...).
 
 ## Suggested reading order
 
@@ -286,5 +359,7 @@ and `voice.py` writes callbacks for staff.
 5. `app/agents/responder.py` and `app/claims/checker.py`.
 6. `app/agents/appointment.py` with `app/tools/calendar.py` and `app/adapters/calendar.py`:
    the same propose-check-do pattern, for the core agents.
-7. Pick any test in `tests/` and run it alone, e.g.
+7. `app/llm/client.py`, `app/cost/ledger.py` and `app/agents/kpi_report.py`:
+   how every AI call is priced and turned into the weekly report.
+8. Pick any test in `tests/` and run it alone, e.g.
    `pytest tests/test_approval_rules.py -v`, to see each piece working.

@@ -137,6 +137,7 @@ class Orchestrator:
 
         # Give the agent its toolbox and let it work.
         ctx = AgentContext(self.session, task, self.audit, self.model, self.settings, now=self.now)
+        self.model.start_task()  # the model client starts a fresh list of this task's calls
         try:
             result = agent.run(ctx)
         except Exception as exc:  # an agent failure must never crash the loop
@@ -144,6 +145,9 @@ class Orchestrator:
             self.session.rollback()
             task = self.session.get(Task, task.id)
             assert task is not None
+            # The model calls it made were still paid for: put them back in
+            # the cost ledger, so failed tasks count as wasted spend.
+            self.model.restore_after_rollback()
             return self._fail(task, agent.name, "agent_failed", f"{type(exc).__name__}: {exc}")
 
         # The trust level comes from how the task arrived, plus anything the
@@ -321,9 +325,10 @@ def default_agents() -> list[SubAgent]:
         viewing     -> Appointment            crm         -> CRM and Follow-up
         post        -> Content and Posting    collections -> Collections and Ops
         call        -> Voice (text stand-in)
+        kpi_report  -> KPI and Cost Report (read-only, week 10)
     """
     from app.agents import (AppointmentAgent, CollectionsAgent, ContentAgent, CrmFollowupAgent,
-                            LeadQualificationAgent, ResponderAgent, VoiceAgent)
+                            KpiReportAgent, LeadQualificationAgent, ResponderAgent, VoiceAgent)
 
     return [LeadQualificationAgent(), ResponderAgent(), AppointmentAgent(), CrmFollowupAgent(),
-            ContentAgent(), CollectionsAgent(), VoiceAgent()]
+            ContentAgent(), CollectionsAgent(), VoiceAgent(), KpiReportAgent()]

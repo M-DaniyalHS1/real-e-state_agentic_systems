@@ -8,6 +8,7 @@
     content.py             drafts listing posts for social media and portals
     collections.py         rent and commission reminders, refunds
     voice.py               answers calls (text stand-in), discloses AI, hands over
+    kpi_report.py          the weekly KPI and Cost Report (read-only, no AI model)
     scripted.py            a "fully tricked" stand-in agent, used by the gate tests
 """
 from app.agents.appointment import AppointmentAgent
@@ -15,9 +16,10 @@ from app.agents.base import AgentContext, SubAgent
 from app.agents.collections import CollectionsAgent
 from app.agents.content import ContentAgent
 from app.agents.crm_followup import CrmFollowupAgent
+from app.agents.kpi_report import KpiReportAgent
 from app.agents.lead_qualification import LeadQualificationAgent
 from app.agents.responder import ResponderAgent
 from app.agents.voice import VoiceAgent
 
 __all__ = ["AgentContext", "SubAgent", "LeadQualificationAgent", "ResponderAgent", "AppointmentAgent",
-           "CrmFollowupAgent", "ContentAgent", "CollectionsAgent", "VoiceAgent"]
+           "CrmFollowupAgent", "ContentAgent", "CollectionsAgent", "VoiceAgent", "KpiReportAgent"]

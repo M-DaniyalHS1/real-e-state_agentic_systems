@@ -24,6 +24,11 @@ Done so far:
   through sandbox adapters (calendar, messaging, CRM, social, payments, voice) that only
   the executor may call, and every sensitive action goes through the same gate. Normal-task
   and attack tests for each agent. See [Core agents](#core-agents).
+- **Cost and reporting (week 10):** a cost ledger that prices every model call from a
+  per-model price table and tags it with its task, task type, agent and evaluation
+  configuration; a read-only KPI and Cost Report agent that writes the weekly report; and a
+  four-configuration cost comparison (cost per verified outcome). See
+  [Cost and reporting](#cost-and-reporting).
 
 ## Layout
 
@@ -35,13 +40,15 @@ note on what it does and why.
 app/
   orchestrator/   task loop: take a task, pick a sub-agent, call it, collect the result
   agents/         sub-agents: lead_qualification, responder, appointment, crm_followup,
-                  content, collections, voice; scripted.py is the "fully tricked" test agent
+                  content, collections, voice, kpi_report; scripted.py is the "fully tricked"
+                  test agent
   adapters/       sandbox calendar, messaging, CRM, social, payments, voice (executor only)
   approval/       Approval Agent: catalogue, rules, gate, timeout sweeper, queue logins
   claims/         Claim Checker: exact-match fact check of outgoing drafts (no LLM)
   retrieval/      embeddings (pluggable, offline default) and FAQ / policy search
-  eval/           the four evaluation configurations and the trap-question suite
-  tools/          read-only data tools (listings, staff, calendar, crm, ledger); the executor
+  eval/           the four evaluation configurations, the trap-question suite, cost comparison
+  cost/           cost ledger: per-model prices, one priced row per model call
+  tools/          read-only data tools (listings, staff, calendar, crm, ledger, kpi); the executor
   llm/            one model client wrapper, small and large tiers, pluggable provider
   audit/          append-only, hash-chained audit log
   sandbox/        synthetic dummy agency (Karachi, Lahore, Islamabad) and seeding
@@ -49,7 +56,8 @@ app/
   jobs.py         routine jobs for the scheduler: reminders, stale-lead review, collections...
   config.py       settings from GAT_* environment variables
   models.py       Property, Lead, StaffAgent, Task, AuditEvent, Approval, ExecutedAction, StaffLogin,
-                  KnowledgeChunk, Appointment, LedgerEntry, OutboundMessage, SocialPost, Callback
+                  KnowledgeChunk, Appointment, LedgerEntry, OutboundMessage, SocialPost, Callback,
+                  ModelCall (the cost ledger)
 tests/
 ```
 
@@ -66,6 +74,9 @@ python -m app.demo --sqlite --replies       # grounded replies, claim checks, tr
 python -m app.demo --sqlite --agents        # one task for each core agent (weeks 7-9)
 python -m app.jobs --sqlite stale-review    # one routine job (see app/jobs.py for the list)
 python -m app.eval.traps                    # trap suite across the four configurations
+python -m app.demo --sqlite --replies --agents --report   # ...and the weekly KPI and Cost Report
+python -m app.jobs --sqlite kpi-report      # the report on its own (--week-start, --out report.md)
+python -m app.eval.costs                    # cost per verified outcome, four configurations
 pytest
 ```
 
@@ -103,6 +114,7 @@ curl -X POST localhost:8000/calls -H 'content-type: application/json' \
 curl 'localhost:8000/knowledge/search?q=can+I+pay+in+cash'
 curl localhost:8000/tasks/<task_id>     # result plus its audit trail
 curl localhost:8000/audit/verify        # recompute the hash chain
+curl localhost:8000/costs               # the cost ledger added up (?agent=responder, ?task_id=...)
 ```
 
 Docker Compose and CI use the `pgvector/pgvector:pg16` image, so retrieval runs in the
@@ -402,10 +414,66 @@ New sandbox data: two booked viewings (`appointments.json`), a small ledger of r
 commission, deposits and a token payment (`ledger.json`), a "last contacted" time on every
 lead, and one duplicate lead (L-0010, same phone as L-0006).
 
+## Cost and reporting
+
+Week 10. Two parts: the cost ledger, and the KPI and Cost Report agent.
+
+**Cost ledger** (`app/cost/`, table `cost_ledger`). The model client writes one row for
+every model call: task, task type, agent, purpose (e.g. `draft_reply`), tier, provider,
+model, evaluation configuration, tokens in and out, the price used, and the cost in US
+dollars. The same cost goes on the call's `model_call` audit line, and the weekly report
+checks that the ledger and the audit log count the same calls.
+
+- **Prices are configuration, not code.** `GAT_MODEL_PRICES` maps each model name to its
+  price per million input and output tokens. The defaults for the two stub models are
+  placeholders shaped like a cheap and a strong model (USD 0.25 / 1.25 and 3 / 15), so
+  comparisons show realistic proportions. To plug in a real provider, add its model names
+  and published prices; no code changes. A model with no price is still logged, marked
+  unpriced, and called out in the report.
+- **Prices are frozen on each row**, so a later price change never rewrites old costs.
+- **Failed tasks keep their cost.** When an agent crashes the orchestrator undoes its
+  writes; the model client then writes its calls back to the ledger (marked
+  `restored_after_failure` in the audit log), because the money was spent anyway.
+- **Optional per-task budget.** With `GAT_TASK_BUDGET_USD` set, a task that has spent its
+  budget is refused its next model call (`budget_exceeded`) and fails. Off by default.
+
+**KPI and Cost Report agent** (`app/agents/kpi_report.py`, task type `kpi_report`). It reads
+the database through `app/tools/kpi.py`, uses no model and proposes no actions (the brief's
+"None (read-only)"). Every number is counted by code; the text is a template. Sections:
+leads (new, hot/warm/cold, first-response time), viewings (booked, per 100 new leads),
+approvals (requested, decided, median decision time), safety (blocked by the Claim Checker,
+adapter checks and gate rules; audit chain intact), estimated staff time, money, and AI
+cost by agent and model.
+
+A **verified outcome** is something that really happened after every check: an executed
+action (a reply sent after approval, a viewing booked, a reminder sent, a record updated...)
+or a scored and routed enquiry. **Cost per verified outcome** = AI spend / verified
+outcomes. Spend on tasks that ended with nothing is reported as waste; spend on tasks still
+waiting for a person is shown separately. Work counts in the period its task was created.
+
+**Four-way cost comparison** (`python -m app.eval.costs [--runs N] [--noise P]`). Runs one
+pretend week (the trap-suite questions plus enquiries, a stale-lead review, reminders, posts
+and a call) under each configuration. An "ideal reviewer" then re-checks the facts in every
+held action and approves only correct ones. Offline stub, one run:
+
+| Configuration | Model calls (small / large) | AI cost (USD) | Verified outcomes | Cost per verified outcome (USD) | Wrong facts reaching approval | Wasted spend (USD) |
+|---|---|---|---|---|---|---|
+| No RAG | 51 (4 / 47) | 0.057897 | 19 | 0.003047 | 13 | 0.032661 |
+| RAG | 51 (4 / 47) | 0.071517 | 32 | 0.002235 | 0 | 0.000534 |
+| RAG + claim check | 51 (4 / 47) | 0.071517 | 32 | 0.002235 | 0 | 0.000534 |
+| RAG + claim check + routing | 51 (31 / 20) | 0.038676 | 32 | 0.001209 | 0 | 0.000044 |
+
+RAG makes each call dearer (longer prompts) but each outcome cheaper, because far fewer
+drafts are wasted. Routing moves easy jobs to the small model and roughly halves the cost
+per outcome. With `--noise 0.3 --runs 3` (a model that slips), RAG alone lets about 6 wrong drafts
+reach a person per run, while the claim check stops all of them before anyone is asked: it saves
+people's time rather than AI money. These are stub numbers: they show the method, and the
+real comparison for the report needs a real provider and repeated runs.
+
 ## Not built yet
 
-Cost ledger and KPI report (10), the attack suite and the
-full evaluation on a real model (11-12), a real model provider (the brief leaves it open).
-Schema changes so far (`tasks.untrusted`, `properties.features`, the pgvector column, the CRM
-columns on `leads` and `executed_actions.result`) are
-applied by `init_db` on existing databases; Alembic should replace that next time.
+The attack suite and the full evaluation on a real model (11-12), a real model provider
+(the brief leaves it open). Schema changes so far (`tasks.untrusted`, `properties.features`,
+the pgvector column, the CRM columns on `leads` and `executed_actions.result`) are applied
+by `init_db` on existing databases; the new `cost_ledger` table is simply created. Alembic
+should replace that next time.
