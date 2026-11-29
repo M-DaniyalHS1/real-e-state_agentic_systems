@@ -9,17 +9,18 @@ Small and large models: a cheap SMALL model does easy jobs, like reading
 "3 bed flat in Gulberg under 2 crore" and pulling out the area and budget.
 A stronger LARGE model writes the actual reply to the customer.
 
-Right now there is no real AI connected. The StubProvider is a stand-in
-that gives fixed, predictable answers, so tests run offline and free.
+Which AI answers is one setting, GAT_MODEL_PROVIDER:
+  - "stub" (the default): an offline stand-in with fixed, predictable
+    answers, so tests run offline and free;
+  - "groq", "gemini" or "ollama": free models for development;
+  - "anthropic": paid Claude models for the public version.
+build_provider() below reads the setting; the connectors themselves are in
+providers.py and their default model names in presets.py. Agents do not
+change at all when you switch.
 
 Two tiers, as in the brief: SMALL for routing and extraction, LARGE for
 drafting. Every call is tagged with its task and agent and written to the
-audit log, which the cost ledger (week 10) will build on.
-
-The provider is pluggable. Only the offline StubProvider exists in week 1:
-the brief leaves the model provider open, and tests must run without keys.
-A real provider implements `Provider.generate` and is selected through
-GAT_MODEL_PROVIDER.
+audit log and the cost ledger.
 
 Cost ledger (week 10): after every call the client also prices it (with
 the per-model price table in settings, see app/cost/prices.py) and writes
@@ -30,13 +31,16 @@ it is refused its next call.
 """
 import json
 from collections.abc import Callable
-from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Protocol
 
 from app.audit import AuditLog
 from app.config import Settings, get_settings
 from app.cost import CostLedger
+from app.llm.presets import preset_for
+from app.llm.providers import AnthropicProvider, OpenAICompatibleProvider, api_key_for, parse_json_reply
+from app.llm.retry import ProviderError
+from app.llm.types import ModelRequest, ModelResponse
 from app.models import Task
 
 
@@ -45,30 +49,6 @@ class Tier(str, Enum):
 
     SMALL = "small"
     LARGE = "large"
-
-
-@dataclass
-class ModelRequest:
-    """What we send to the model: instructions (system) and the question (prompt)."""
-
-    model: str
-    system: str
-    prompt: str
-    json_output: bool = False
-    # What a deterministic stand-in should return. Real providers ignore it.
-    stub: Callable[[], Any] | None = None
-
-
-@dataclass
-class ModelResponse:
-    """What the model sent back, plus how many tokens it used."""
-
-    text: str
-    model: str
-    provider: str
-    input_tokens: int = 0
-    output_tokens: int = 0
-    data: Any = field(default=None)
 
 
 class Provider(Protocol):
@@ -109,12 +89,30 @@ class BudgetExceeded(RuntimeError):
 
 
 def build_provider(settings: Settings) -> Provider:
-    """Pick the model provider named in settings (only "stub" exists for now)."""
-    if settings.model_provider == "stub":
+    """Create the connector for the provider named in GAT_MODEL_PROVIDER."""
+    # Step 1: look up the provider's ready-made settings (address, key name...).
+    preset = preset_for(settings.model_provider)
+    if preset.kind == "stub":
         return StubProvider()
-    raise ValueError(
-        f"Unknown model provider {settings.model_provider!r}. Only 'stub' is available in week 1."
-    )
+
+    # Step 2: find its API key. Ollama runs on your own computer and needs none.
+    key = api_key_for(settings, preset)
+    if preset.key_setting and not key:
+        where = ""
+        if preset.signup_url:
+            where = f" Get one{' free' if preset.free else ''} at {preset.signup_url}"
+        raise ProviderError(
+            f"GAT_MODEL_PROVIDER={settings.model_provider} needs an API key in "
+            f"GAT_{preset.key_setting.upper()} (put it in your .env file).{where}"
+        )
+
+    # Step 3: build the right connector.
+    if preset.kind == "anthropic":
+        return AnthropicProvider(key, settings)
+    base_url = settings.model_base_url or preset.base_url
+    if not base_url:
+        raise ProviderError(f"GAT_MODEL_PROVIDER={settings.model_provider} needs GAT_MODEL_BASE_URL.")
+    return OpenAICompatibleProvider(settings.model_provider, base_url, key, settings, json_mode=preset.json_mode)
 
 
 class ModelClient:
@@ -174,8 +172,16 @@ class ModelClient:
         )
         response = self.provider.generate(request)
         # If we asked for structured data (JSON), turn the reply text into data.
+        # A real model may answer with something that is not JSON at all. Then
+        # we note it in the audit log and pass an empty dict on: every agent
+        # checks the fields it gets, so missing ones just count as "unknown".
         if json_output and response.data is None:
-            response.data = json.loads(response.text)
+            response.data = parse_json_reply(response.text)
+            if response.data is None:
+                self.audit.append(actor="model_client", event_type="model_reply_not_json", task_id=task_id,
+                                  payload={"agent": agent, "purpose": purpose, "model": response.model,
+                                           "reply_start": response.text[:200]})
+                response.data = {}
 
         # Step 3: write it down: one cost ledger row and one audit log line.
         task = self.audit.session.get(Task, task_id)
