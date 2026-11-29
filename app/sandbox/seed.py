@@ -26,7 +26,9 @@ from app.retrieval import build_embedder, index_knowledge
 
 # Columns that hold a date-time. JSON has no date type, so the files store
 # ISO text such as "2026-12-01T10:00:00" (UTC) and we turn it into a datetime.
-_DATETIME_FIELDS = {"last_contact_at", "start", "end"}
+# Leads carry the date their enquiry first arrived (September 2026), so the
+# weekly report does not count the sandbox's old leads as "new this week".
+_DATETIME_FIELDS = {"last_contact_at", "start", "end", "created_at"}
 
 
 def _row(row: dict) -> dict:

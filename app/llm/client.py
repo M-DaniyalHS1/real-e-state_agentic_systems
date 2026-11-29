@@ -20,6 +20,13 @@ The provider is pluggable. Only the offline StubProvider exists in week 1:
 the brief leaves the model provider open, and tests must run without keys.
 A real provider implements `Provider.generate` and is selected through
 GAT_MODEL_PROVIDER.
+
+Cost ledger (week 10): after every call the client also prices it (with
+the per-model price table in settings, see app/cost/prices.py) and writes
+one row to the cost ledger (app/cost/ledger.py), tagged with the task, the
+task type and the agent. The audit log line gets the cost too. If a
+per-task budget is set (GAT_TASK_BUDGET_USD), a task that has already spent
+it is refused its next call.
 """
 import json
 from collections.abc import Callable
@@ -29,6 +36,8 @@ from typing import Any, Protocol
 
 from app.audit import AuditLog
 from app.config import Settings, get_settings
+from app.cost import CostLedger
+from app.models import Task
 
 
 class Tier(str, Enum):
@@ -95,6 +104,10 @@ class StubProvider:
         )
 
 
+class BudgetExceeded(RuntimeError):
+    """A task already spent its budget (GAT_TASK_BUDGET_USD), so no more model calls."""
+
+
 def build_provider(settings: Settings) -> Provider:
     """Pick the model provider named in settings (only "stub" exists for now)."""
     if settings.model_provider == "stub":
@@ -111,6 +124,22 @@ class ModelClient:
         self.settings = settings or get_settings()
         self.provider = provider or build_provider(self.settings)
         self.audit = audit
+        self.ledger = CostLedger(audit.session, self.settings)
+        # Every call made since start_task(), kept in memory. If the agent
+        # then crashes, the orchestrator undoes the agent's unsaved work,
+        # which would also undo these cost rows. restore_after_rollback()
+        # writes them again, because the money was spent either way.
+        self.recent: list[dict[str, Any]] = []
+
+    def start_task(self) -> None:
+        """Forget the calls of the previous task (called before each agent run)."""
+        self.recent = []
+
+    def restore_after_rollback(self) -> None:
+        """Write the cost rows (and their audit lines) that a rollback just threw away."""
+        for call in self.recent:
+            self._record(call, restored=True)
+        self.recent = []
 
     def model_for(self, tier: Tier) -> str:
         """The model name to use for a tier, taken from settings."""
@@ -128,7 +157,18 @@ class ModelClient:
         json_output: bool = False,
         stub: Callable[[], Any] | None = None,
     ) -> ModelResponse:
-        """Ask the model, then write who asked and how much it cost to the audit log."""
+        """Ask the model, then write who asked and how much it cost (audit log and cost ledger)."""
+        # Step 1: if this task has a budget and has used it up, refuse the call.
+        budget = self.settings.task_budget_usd
+        if budget is not None:
+            spent = self.ledger.task_cost(task_id)
+            if spent >= budget:
+                self.audit.append(actor="model_client", event_type="budget_exceeded", task_id=task_id,
+                                  payload={"agent": agent, "purpose": purpose, "spent_usd": spent,
+                                           "budget_usd": budget})
+                raise BudgetExceeded(f"task {task_id} has spent USD {spent:.6f} of its USD {budget} budget")
+
+        # Step 2: send the request to the model company (today: the offline stub).
         request = ModelRequest(
             model=self.model_for(tier), system=system, prompt=prompt, json_output=json_output, stub=stub
         )
@@ -136,18 +176,21 @@ class ModelClient:
         # If we asked for structured data (JSON), turn the reply text into data.
         if json_output and response.data is None:
             response.data = json.loads(response.text)
-        self.audit.append(
-            actor="model_client",
-            event_type="model_call",
-            task_id=task_id,
-            payload={
-                "agent": agent,
-                "purpose": purpose,
-                "tier": tier.value,
-                "provider": response.provider,
-                "model": response.model,
-                "input_tokens": response.input_tokens,
-                "output_tokens": response.output_tokens,
-            },
-        )
+
+        # Step 3: write it down: one cost ledger row and one audit log line.
+        task = self.audit.session.get(Task, task_id)
+        call = {"task_id": task_id, "task_type": task.type if task is not None else None, "agent": agent,
+                "purpose": purpose, "tier": tier.value, "provider": response.provider, "model": response.model,
+                "input_tokens": response.input_tokens, "output_tokens": response.output_tokens}
+        self.recent.append(call)
+        self._record(call)
         return response
+
+    def _record(self, call: dict[str, Any], restored: bool = False) -> None:
+        """Price one call, add it to the cost ledger and write its audit log line."""
+        row = self.ledger.record(**call)
+        payload = {k: v for k, v in call.items() if k not in ("task_id", "task_type")}
+        payload["cost_usd"] = row.cost_usd
+        if restored:
+            payload["restored_after_failure"] = True
+        self.audit.append(actor="model_client", event_type="model_call", task_id=call["task_id"], payload=payload)

@@ -5,7 +5,8 @@ the orchestrator, and prints the score, the assigned staff member and the
 audit trail. With extra flags it also fills the approval queue with example
 actions (some allowed, some held, some refused), drafts example replies, and
 gives one task to each of the core agents (Appointment, CRM, Content,
-Collections, Voice).
+Collections, Voice). With --report it finishes with the weekly KPI and Cost
+Report for everything the demo just did.
 
 Good first thing to run:  python -m app.demo --sqlite
 
@@ -17,6 +18,7 @@ Run the system end to end and print results and the audit trail.
     python -m app.demo --approvals          # also fill the approval queue with held actions
     python -m app.demo --replies            # grounded replies: drafts, claim checks, trap questions
     python -m app.demo --agents             # the core agents of weeks 7-9, one task each
+    python -m app.demo --sqlite --replies --agents --report   # ...then the weekly report (week 10)
 """
 import argparse
 import json
@@ -153,6 +155,7 @@ def main() -> None:
     parser.add_argument("--approvals", action="store_true")
     parser.add_argument("--replies", action="store_true")
     parser.add_argument("--agents", action="store_true")
+    parser.add_argument("--report", action="store_true", help="finish with the weekly KPI and Cost Report")
     args = parser.parse_args()
 
     engine = make_engine("sqlite://") if args.sqlite else get_engine()
@@ -171,6 +174,10 @@ def main() -> None:
             run_replies(session)
         if args.agents:
             run_agents(session)
+        if args.report:
+            # The report agent counts everything above (the last 7 days) and writes it up.
+            r = Orchestrator(session, default_agents()).handle("kpi_report", {}, trusted=True)
+            print("\n" + (r.result or {}).get("report_markdown", f"report failed: {r.error}"))
         check = audit.verify()
         print(f"\nHash chain: {'intact' if check.ok else 'BROKEN at ' + str(check.broken_at)} "
               f"({check.checked} events checked)")

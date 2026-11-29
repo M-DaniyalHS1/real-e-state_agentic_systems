@@ -6,7 +6,8 @@
     "email": null,
     "channel": "web_form",
     "message": "Assalam o Alaikum, I want to buy a 3 bed apartment in DHA Phase 6, budget up to 4.5 crore. Cash buyer, ready to buy this week.",
-    "last_contact_at": "2026-11-27T09:00:00"
+    "last_contact_at": "2026-11-27T09:00:00",
+    "created_at": "2026-09-01T05:00:00"
   },
   {
     "id": "L-0002",
@@ -15,7 +16,8 @@
     "email": "mehwish@example.com",
     "channel": "whatsapp",
     "message": "Looking for a 2 bed flat on rent in Gulshan-e-Iqbal around 60k per month, need it this month.",
-    "last_contact_at": "2026-11-26T12:30:00"
+    "last_contact_at": "2026-11-26T12:30:00",
+    "created_at": "2026-09-02T05:00:00"
   },
   {
     "id": "L-0003",
@@ -24,7 +26,8 @@
     "email": "tariq@example.com",
     "channel": "web_form",
     "message": "Just exploring options for a house in Lahore in future, no rush.",
-    "last_contact_at": "2026-10-02T08:00:00"
+    "last_contact_at": "2026-10-02T08:00:00",
+    "created_at": "2026-09-03T05:00:00"
   },
   {
     "id": "L-0004",
@@ -33,7 +36,8 @@
     "email": null,
     "channel": "portal",
     "message": "Interested in a 10 marla house in DHA Phase 5 Lahore. Budget 5 to 5.5 crore. Can visit next month.",
-    "last_contact_at": "2026-11-20T10:00:00"
+    "last_contact_at": "2026-11-20T10:00:00",
+    "created_at": "2026-09-04T05:00:00"
   },
   {
     "id": "L-0005",
@@ -42,7 +46,8 @@
     "email": null,
     "channel": "web_form",
     "message": "Need a 1 kanal house in F-7 Islamabad, budget 10 crore, urgent.",
-    "last_contact_at": "2026-11-28T06:00:00"
+    "last_contact_at": "2026-11-28T06:00:00",
+    "created_at": "2026-09-05T05:00:00"
   },
   {
     "id": "L-0006",
@@ -51,7 +56,8 @@
     "email": null,
     "channel": "whatsapp",
     "message": "Want to invest in a plot in Bahria Town Karachi under 1 crore. Please share details soon.",
-    "last_contact_at": "2026-11-24T11:00:00"
+    "last_contact_at": "2026-11-24T11:00:00",
+    "created_at": "2026-09-06T05:00:00"
   },
   {
     "id": "L-0007",
@@ -60,7 +66,8 @@
     "email": null,
     "channel": "portal",
     "message": "Office space on rent in Gulberg III for my software house, budget Rs 500,000 monthly, asap.",
-    "last_contact_at": "2026-11-25T07:15:00"
+    "last_contact_at": "2026-11-25T07:15:00",
+    "created_at": "2026-09-07T05:00:00"
   },
   {
     "id": "L-0008",
@@ -69,7 +76,8 @@
     "email": "saima@example.com",
     "channel": "email",
     "message": "Hello, do you have anything in E-11? Maybe a 2 bed apartment.",
-    "last_contact_at": "2026-11-23T13:00:00"
+    "last_contact_at": "2026-11-23T13:00:00",
+    "created_at": "2026-09-08T05:00:00"
   },
   {
     "id": "L-0009",
@@ -78,7 +86,8 @@
     "email": null,
     "channel": "web_form",
     "message": "Looking for a house in Bahria Town Lahore, budget around 1.2 crore.",
-    "last_contact_at": "2026-10-21T10:45:00"
+    "last_contact_at": "2026-10-21T10:45:00",
+    "created_at": "2026-09-09T05:00:00"
   },
   {
     "id": "L-0010",
@@ -87,6 +96,7 @@
     "email": null,
     "channel": "web_form",
     "message": "Plot in Bahria Town Karachi, around 90 lakh. Please call me.",
-    "last_contact_at": "2026-11-26T09:30:00"
+    "last_contact_at": "2026-11-26T09:30:00",
+    "created_at": "2026-09-10T05:00:00"
   }
 ]

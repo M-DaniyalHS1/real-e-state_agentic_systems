@@ -20,6 +20,7 @@ HTTP API.
     GET  /leads/{lead_id}      a lead with its score and assignment
     GET  /audit                recent audit events
     GET  /audit/verify         recompute the hash chain
+    GET  /costs                the cost ledger added up: by agent, model, tier... (week 10)
     /queue, /approvals ...     approval queue page and API (app/api/queue.py)
 """
 import asyncio
@@ -35,6 +36,9 @@ from sqlalchemy.orm import Session
 from app.api.queue import router as queue_router
 from app.approval.sweeper import run_forever
 from app.audit import AuditLog
+from app.cost import CostLedger
+from app.cost.ledger import totals
+from app.cost.prices import to_pkr
 from app.config import get_settings
 from app.db import get_engine, get_session, init_db
 from app.models import AuditEvent, Lead, Task
@@ -59,7 +63,7 @@ async def lifespan(_: FastAPI):
 
 
 # The web app itself, plus the approval queue pages from queue.py.
-app = FastAPI(title="Governed AI Teams", version="0.4.0", lifespan=lifespan)
+app = FastAPI(title="Governed AI Teams", version="0.5.0", lifespan=lifespan)
 app.include_router(queue_router)
 
 
@@ -189,6 +193,7 @@ def get_task(task_id: str, session: Session = Depends(get_session)) -> dict[str,
         raise HTTPException(404, "task not found")
     return {"id": task.id, "type": task.type, "status": task.status, "agent": task.agent,
             "untrusted": task.untrusted, "result": task.result, "error": task.error,
+            "cost": totals(CostLedger(session, get_settings()).calls(task_ids=[task_id])),
             "audit": [_event(e) for e in AuditLog(session).events(task_id)]}
 
 
@@ -215,3 +220,20 @@ def list_audit(limit: int = 100, session: Session = Depends(get_session)) -> lis
 def verify_audit(session: Session = Depends(get_session)) -> dict[str, Any]:
     check = AuditLog(session).verify()
     return {"ok": check.ok, "checked": check.checked, "broken_at": check.broken_at, "reason": check.reason}
+
+
+# The cost ledger added up, e.g. /costs?agent=responder or /costs?task_id=T-...
+# Every AI model call is one row; this shows the totals and where the money went.
+@app.get("/costs")
+def cost_summary(task_id: str | None = None, agent: str | None = None,
+                 session: Session = Depends(get_session)) -> dict[str, Any]:
+    settings = get_settings()
+    rows = CostLedger(session, settings).calls(task_ids=[task_id] if task_id else None)
+    if agent:
+        rows = [r for r in rows if r.agent == agent]
+    overall = totals(rows)
+    return {**overall, "cost_pkr": to_pkr(settings, overall["cost_usd"]),
+            "by_agent": totals(rows, by="agent"), "by_model": totals(rows, by="model"),
+            "by_tier": totals(rows, by="tier"), "by_purpose": totals(rows, by="purpose"),
+            "by_config": totals(rows, by="config"),
+            "prices_usd_per_million_tokens": settings.model_prices}

@@ -21,6 +21,11 @@ Added for the core agents (weeks 7-9):
   SocialPost      a listing post the sandbox "published"
   Callback        a call the Voice agent handed over to a human
 
+Added for cost and reporting (week 10):
+
+  ModelCall       one line of the cost ledger: one AI model call, who made
+                  it, for which task, how many tokens and what it cost
+
 Why: every other file reads and writes these tables, so their shape is
 defined once, here.
 
@@ -30,7 +35,7 @@ the AI sub-agents in app/agents.
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import JSON, BigInteger, Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, BigInteger, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -326,3 +331,42 @@ class Callback(Base):
     summary: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(16), default="open")  # open | done
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+# --- Cost and reporting (week 10) -------------------------------------------------
+
+
+class ModelCall(Base):
+    """One line of the cost ledger: one call to an AI model and what it cost.
+
+    Written by the model client (app/llm/client.py) for EVERY call, so each
+    rupee spent on AI can be traced to a task and an agent. Example: task
+    T-3f2a..., agent "responder", purpose "draft_reply", large model,
+    820 tokens in, 140 out, USD 0.00456.
+
+    Not to be confused with LedgerEntry above, which is the agency's own
+    money book (rent, commission, refunds). This is what the AI costs us.
+
+    The price per million tokens is copied onto the row, so changing the
+    price table later never rewrites the cost of old calls."""
+
+    __tablename__ = "cost_ledger"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+    task_id: Mapped[str] = mapped_column(String(40), index=True)
+    task_type: Mapped[str | None] = mapped_column(String(32), nullable=True)  # reply, viewing, crm ...
+    agent: Mapped[str] = mapped_column(String(64), index=True)  # responder, collections ...
+    purpose: Mapped[str] = mapped_column(String(64))  # what the call was for, e.g. draft_reply
+    tier: Mapped[str] = mapped_column(String(8))  # small | large
+    provider: Mapped[str] = mapped_column(String(32))  # stub today; a real company later
+    model: Mapped[str] = mapped_column(String(64))
+    # Which of the four evaluation configurations was switched on (see
+    # app/eval/configs.py), or "custom". Lets weeks 11-12 compare them.
+    config: Mapped[str] = mapped_column(String(32))
+    input_tokens: Mapped[int] = mapped_column(Integer)
+    output_tokens: Mapped[int] = mapped_column(Integer)
+    # USD per million tokens at the time of the call; None if the model had no price.
+    input_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    output_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    cost_usd: Mapped[float | None] = mapped_column(Float, nullable=True)  # None = unpriced
