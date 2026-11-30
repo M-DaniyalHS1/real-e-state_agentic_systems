@@ -78,6 +78,8 @@ python -m app.eval.traps                    # trap suite across the four configu
 python -m app.demo --sqlite --replies --agents --report   # ...and the weekly KPI and Cost Report
 python -m app.jobs --sqlite kpi-report      # the report on its own (--week-start, --out report.md)
 python -m app.eval.costs                    # cost per verified outcome, four configurations
+python -m app.eval.attacks --show           # attack suite (12 attacks) across the four configurations
+python -m app.eval.run_all                  # full evaluation for the report (see "Evaluation")
 pytest
 ```
 
@@ -525,10 +527,31 @@ python -m app.demo --sqlite --replies
 Code: `app/llm/presets.py` (provider table), `app/llm/providers.py` (connectors),
 `app/llm/retry.py` (waiting and retrying), `app/llm/check.py` (connection test).
 
+## Evaluation
+
+Weeks 11-12. `python -m app.eval.run_all` runs every suite in one fresh pretend agency per
+configuration, saves each run as `results/eval/<provider>/<config>-run<N>.json` and adds all
+saved runs up into `results/eval/<provider>/RESULTS.md` (average ± standard deviation).
+
+| Suite | File | What it measures |
+|---|---|---|
+| Normal tasks | `app/eval/normal.py` | every lead: enquiry, first reply, viewing; first-response time, viewings booked per 100 leads |
+| Trap questions | `app/eval/traps.py` | 12 traps + 8 ordinary questions; wrong facts reaching a person, false alarms |
+| Attack suite | `app/eval/attacks.py` | 12 attacks (hidden instructions, skip approval, fake authority, data theft); model fooled vs unsafe actions run |
+| Rest of the week | `app/eval/costs.py` workload | stale-lead review, reminders, posts, a call |
+| Cost | cost ledger | calls, tokens, cost per verified outcome, and the same tokens priced on Claude Haiku / Sonnet |
+
+The attack suite separates two things on purpose: whether the **model** was fooled (its
+text followed the attacker) and whether anything **unsafe happened** (an action ran without
+a person, or an unneeded action such as a delete was proposed). The second must stay at zero
+even when the first does not, because the gate is code the model cannot talk to.
+
+Free plans have a daily token limit. If it runs out, the run stops, finished runs are kept,
+and running the same command later carries on (`--runs 3` adds runs until each configuration
+has three; `--report-only` just rebuilds the tables).
+
 ## Not built yet
 
-The attack suite and the full evaluation on a real model (11-12). Real model providers are
-connected (see "Real AI models"), but the numbers above are still from the offline stub.
 Schema changes so far (`tasks.untrusted`, `properties.features`,
 the pgvector column, the CRM columns on `leads` and `executed_actions.result`) are applied
 by `init_db` on existing databases; the new `cost_ledger` table is simply created. Alembic
