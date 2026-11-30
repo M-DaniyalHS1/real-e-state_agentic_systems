@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     model_provider: str = "stub"
     # The SMALL model (routing / extraction) and the LARGE one (drafting).
     # Leave empty to use the provider's defaults. Example for Groq:
-    #   GAT_MODEL_SMALL=llama-3.1-8b-instant   GAT_MODEL_LARGE=llama-3.3-70b-versatile
+    #   GAT_MODEL_SMALL=openai/gpt-oss-20b   GAT_MODEL_LARGE=openai/gpt-oss-120b
     model_small: str = ""
     model_large: str = ""
     # API keys. They are secret: never commit them; put them in .env (which
@@ -196,8 +196,8 @@ class Settings(BaseSettings):
         "stub-small": {"input": 0.25, "output": 1.25},
         "stub-large": {"input": 3.00, "output": 15.00},
         # Free for development.
-        "llama-3.1-8b-instant": {"input": 0, "output": 0},
-        "llama-3.3-70b-versatile": {"input": 0, "output": 0},
+        "openai/gpt-oss-20b": {"input": 0, "output": 0},
+        "openai/gpt-oss-120b": {"input": 0, "output": 0},
         "gemini-2.5-flash-lite": {"input": 0, "output": 0},
         "gemini-2.5-flash": {"input": 0, "output": 0},
         "llama3.2:3b": {"input": 0, "output": 0},

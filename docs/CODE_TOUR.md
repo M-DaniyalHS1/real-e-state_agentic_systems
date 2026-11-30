@@ -313,8 +313,8 @@ ones; for the public version, paid Claude models. Switching is one line in
 `GAT_MODEL_PROVIDER` says which company answers: `stub`, `groq`, `gemini`,
 `ollama` or `anthropic`. `presets.py` has one entry per company with its web
 address, the name of its API key setting, and its default SMALL and LARGE
-model. For Groq that is `llama-3.1-8b-instant` (small: understanding
-Kamran's message) and `llama-3.3-70b-versatile` (large: writing the reply).
+model. For Groq that is `openai/gpt-oss-20b` (small: understanding
+Kamran's message) and `openai/gpt-oss-120b` (large: writing the reply).
 
 When the settings are read, `Settings._fill_model_names()` fills in those
 defaults unless you chose your own with `GAT_MODEL_SMALL` / `GAT_MODEL_LARGE`.

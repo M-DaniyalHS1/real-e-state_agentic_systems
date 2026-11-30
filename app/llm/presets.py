@@ -51,11 +51,13 @@ class Preset:
 PRESETS: dict[str, Preset] = {
     # The offline stand-in: fixed answers, no internet, no key. Tests use this.
     "stub": Preset(kind="stub", small="stub-small", large="stub-large", free=True),
-    # Groq: very fast, free tier with daily limits, open Llama models.
+    # Groq: very fast, free tier with daily limits, open-weight models.
+    # Groq shut down the Llama models (llama-3.1-8b-instant, llama-3.3-70b-versatile)
+    # on 2026-08-16 and named these two as their replacements.
     "groq": Preset(
         kind="openai",
-        small="llama-3.1-8b-instant",
-        large="llama-3.3-70b-versatile",
+        small="openai/gpt-oss-20b",
+        large="openai/gpt-oss-120b",
         base_url="https://api.groq.com/openai/v1",
         key_setting="groq_api_key",
         signup_url="https://console.groq.com/keys",

@@ -478,7 +478,7 @@ tests always do. To use a real model, set one variable in `.env`; the agents do 
 
 | `GAT_MODEL_PROVIDER` | Cost | Small model (extract, classify) | Large model (draft replies) | Key |
 |---|---|---|---|---|
-| `groq` | free tier | `llama-3.1-8b-instant` | `llama-3.3-70b-versatile` | `GAT_GROQ_API_KEY` |
+| `groq` | free tier | `openai/gpt-oss-20b` | `openai/gpt-oss-120b` | `GAT_GROQ_API_KEY` |
 | `gemini` | free tier | `gemini-2.5-flash-lite` | `gemini-2.5-flash` | `GAT_GEMINI_API_KEY` |
 | `ollama` | free, on your computer | `llama3.2:3b` | `llama3.1:8b` | none |
 | `anthropic` | paid | `claude-haiku-5-5` | `claude-sonnet-5-5` | `GAT_ANTHROPIC_API_KEY` |

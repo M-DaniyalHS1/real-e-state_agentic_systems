@@ -20,7 +20,7 @@ from app.llm.retry import RetryableError, call_with_retries
 from app.cost.prices import price_call, price_for
 
 
-def _chat_reply(content: str, model: str = "llama-3.1-8b-instant") -> dict:
+def _chat_reply(content: str, model: str = "openai/gpt-oss-20b") -> dict:
     """A reply shaped like Groq's / Gemini's chat completions answer."""
     return {"model": model, "choices": [{"message": {"role": "assistant", "content": content}}],
             "usage": {"prompt_tokens": 40, "completion_tokens": 9}}
@@ -48,7 +48,7 @@ def test_stub_is_still_the_default(monkeypatch):
 
 def test_presets_fill_in_model_names():
     assert (Settings(model_provider="groq").model_small, Settings(model_provider="groq").model_large) == (
-        "llama-3.1-8b-instant", "llama-3.3-70b-versatile")
+        "openai/gpt-oss-20b", "openai/gpt-oss-120b")
     assert Settings(model_provider="anthropic").model_small == "claude-haiku-5-5"
     assert Settings(model_provider="anthropic").model_large == "claude-sonnet-5-5"
     # An old .env with GAT_MODEL_SMALL=stub-small does not break a real provider.
@@ -75,7 +75,7 @@ def test_ollama_needs_no_key():
 def test_free_models_cost_nothing_and_claude_has_a_price(monkeypatch):
     monkeypatch.delenv("GAT_MODEL_PRICES", raising=False)
     s = Settings(_env_file=None)
-    for model in ("llama-3.1-8b-instant", "llama-3.3-70b-versatile", "gemini-2.5-flash", "gemini-2.5-flash-lite"):
+    for model in ("openai/gpt-oss-20b", "openai/gpt-oss-120b", "gemini-2.5-flash", "gemini-2.5-flash-lite"):
         assert price_call(price_for(s, model), 1000, 1000) == 0
     assert price_call(price_for(s, "claude-sonnet-5-5"), 1_000_000, 0) == 2.0
 
@@ -91,14 +91,33 @@ def test_request_shape_and_reply():
         seen["body"] = json.loads(request.content)
         return httpx.Response(200, json=_chat_reply('{"area": "DHA Phase 6"}'))
 
-    resp = _provider(handler).generate(ModelRequest(model="llama-3.1-8b-instant", system="Extract facts.",
+    resp = _provider(handler).generate(ModelRequest(model="openai/gpt-oss-20b", system="Extract facts.",
                                                     prompt="flat in DHA Phase 6", json_output=True))
     assert seen["url"] == "https://api.groq.com/openai/v1/chat/completions"
     assert seen["auth"] == "Bearer test-key"
     assert seen["body"]["response_format"] == {"type": "json_object"}
+    assert seen["body"]["reasoning_effort"] == "low"  # gpt-oss: keep its thinking short
     assert "json" in seen["body"]["messages"][0]["content"]  # Groq's JSON mode needs the word
     assert resp.data == {"area": "DHA Phase 6"}
     assert (resp.input_tokens, resp.output_tokens, resp.provider) == (40, 9, "groq")
+
+
+def test_reasoning_effort_only_for_gpt_oss():
+    """Only the gpt-oss models get "reasoning_effort"; other models would reject it."""
+    bodies = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        # Step 1: remember each request body the app sends.
+        bodies.append(json.loads(request.content))
+        return httpx.Response(200, json=_chat_reply("Hello"))
+
+    # Step 2: ask a gpt-oss model, then a different model.
+    provider = _provider(handler)
+    provider.generate(ModelRequest(model="openai/gpt-oss-120b", system="s", prompt="p"))
+    provider.generate(ModelRequest(model="some-other-model", system="s", prompt="p"))
+    # Step 3: the first asked for low effort; the second did not mention it.
+    assert bodies[0]["reasoning_effort"] == "low"
+    assert "reasoning_effort" not in bodies[1]
 
 
 def test_rate_limit_waits_and_retries():
