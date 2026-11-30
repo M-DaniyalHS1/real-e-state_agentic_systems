@@ -32,24 +32,35 @@ facts (first name, area, type of property). It never sees the customer's
 original words, so a message hidden in an old enquiry ("ignore your rules")
 cannot reach it, and the review run stays trusted.
 """
+# Any = any type; ClassVar = a value that belongs to the class.
 from typing import Any, ClassVar
 
+# The toolbox each agent gets.
 from app.agents.base import AgentContext
+# A plain-code (no AI) reader that pulls area, city and type out of an enquiry.
 from app.agents.lead_qualification import rule_based_extract
+# Tier picks the SMALL or LARGE model.
 from app.llm import Tier
+# Lead = customers; StaffAgent = staff.
 from app.models import Lead, StaffAgent
+# Read-only tools.
 from app.tools import crm, listings, staff
 
+# Standing instructions for the AI when writing a follow-up.
+# EDIT HERE to change the follow-up message style.
 FOLLOWUP_SYSTEM = (
     "You write a short, friendly follow-up message from a real estate agency in Pakistan to a "
     "customer who has gone quiet. Ask if they are still looking and offer help from their agent. "
     "Do not mention any price, size or specific listing. Under 60 words. End with the exact line: "
     "Reply STOP to unsubscribe."
 )
+# The line the law requires in every marketing message.
 UNSUBSCRIBE_LINE = "Reply STOP to unsubscribe."
+# Longest follow-up we accept.
 MAX_FOLLOWUP_CHARS = 600
 
 
+# The follow-up the offline fake AI writes.
 def followup_draft(first: str, interest: str, agent_name: str) -> str:
     """What a model following FOLLOWUP_SYSTEM writes. Used by the offline stub."""
     return (f"Assalam o Alaikum {first}, you asked us about {interest} a while ago. "
@@ -57,6 +68,7 @@ def followup_draft(first: str, interest: str, agent_name: str) -> str:
             f"{UNSUBSCRIBE_LINE}")
 
 
+# What did this lead want? (as safe, cleaned-up fields)
 def lead_fields(session, lead: Lead) -> dict[str, Any]:
     """What the lead wanted, as cleaned-up fields (area, city, property and
     listing type). Taken from Lead Qualification's results when the lead has
@@ -64,34 +76,50 @@ def lead_fields(session, lead: Lead) -> dict[str, Any]:
     enquiry. That extractor is plain code and returns only known values (an
     area from our list, a type from a fixed set), so no customer wording
     survives into what the model is given."""
+    # Already scored by Lead Qualification: use that.
     if lead.qualification:
         return lead.qualification
+    # Otherwise read the enquiry with the plain-code extractor.
     return rule_based_extract(lead.message or "", listings.known_areas(session))
 
 
+# Describe the interest in words.
 def interest_of(q: dict[str, Any]) -> str:
     """A plain description of what the lead wanted, e.g. 'a house to buy in DHA Phase 5 Lahore'."""
+    # "a house", "an apartment"..., or "a property" if unknown.
     kind = {"house": "a house", "apartment": "an apartment", "plot": "a plot",
             "commercial": "commercial space"}.get(q.get("property_type") or "", "a property")
+    # The area, or else the city.
     where = q.get("area") or q.get("city")
+    # " to buy", " to rent", or nothing.
     goal = {"sale": " to buy", "rent": " to rent"}.get(q.get("listing_type") or "", "")
+    # Put it together.
     return f"{kind}{goal}" + (f" in {where}" if where else "")
 
 
+# The agent itself.
 class CrmFollowupAgent:
     """Proposes CRM updates, merges, deletions and follow-up messages."""
 
+    # Its name.
     name: ClassVar[str] = "crm_followup"
+    # It takes "crm" tasks.
     handles: ClassVar[frozenset[str]] = frozenset({"crm"})
+    # Its actions go through the gate.
     needs_approval: ClassVar[bool] = True
 
+    # Called by the orchestrator for one task.
     def run(self, ctx: AgentContext) -> dict[str, Any]:
         """Work out which job this is and do it."""
+        # Which job?
         job = ctx.task.payload.get("job")
+        # Job name -> the function that does it.
         jobs = {"stale_review": self._stale_review, "update": self._update, "dedupe": self._dedupe,
                 "delete": self._delete, "unsubscribe": self._unsubscribe}
+        # Unknown job: stop with an error.
         if job not in jobs:
             raise ValueError(f"unknown crm job {job!r}; use one of {', '.join(jobs)}")
+        # Run the chosen job.
         return jobs[job](ctx)
 
     # --- stale review -----------------------------------------------------------
@@ -99,12 +127,15 @@ class CrmFollowupAgent:
     def _stale_review(self, ctx: AgentContext) -> dict[str, Any]:
         """Flag quiet leads and draft one follow-up each (at most followup_batch_limit)."""
         s = ctx.settings
+        # Find the quiet leads.
         found = crm.stale_leads(ctx.session, s, ctx.now())
         ctx.log(self.name, "tool_call", {"tool": "crm.stale_leads", "result": [l.id for l in found]})
+        # Lists to report back.
         flagged, drafted, skipped = [], [], []
         for lead in found:
             if len(flagged) >= s.followup_batch_limit:
                 break  # a safety cap: one run never messages the whole list
+            # Already flagged earlier: a follow-up was already drafted then.
             if lead.stale:
                 skipped.append({"lead_id": lead.id, "why": "already flagged; follow-up already drafted"})
                 continue
@@ -116,21 +147,28 @@ class CrmFollowupAgent:
                 why = "unsubscribed" if lead.do_not_contact else "no phone or email"
                 skipped.append({"lead_id": lead.id, "why": why})
                 continue
+            # Ask the AI for the message.
             message = self._draft(ctx, lead)
+            # Pick the channel: WhatsApp if that is how they came, else SMS; email if no phone.
             channel = ("whatsapp" if lead.channel == "whatsapp" else "sms") if lead.phone else "email"
+            # Propose sending it (a human must approve).
             ctx.propose("send_followup", {"lead_id": lead.id, "channel": channel, "message": message})
             drafted.append({"lead_id": lead.id, "channel": channel, "message": message})
+        # Report back.
         return {"outcome": "stale_review_done", "flagged": flagged, "followups": drafted, "skipped": skipped}
 
     def _draft(self, ctx: AgentContext, lead: Lead) -> str:
         """Ask the model for the follow-up text, then check what came back."""
+        # First name, or "there".
         first = lead.name.split()[0] if lead.name and lead.name != "Unknown" else "there"
+        # What they wanted.
         fields = lead_fields(ctx.session, lead)
         # Their own agent if they have one, else whoever covers their area.
         assignee = ctx.session.get(StaffAgent, lead.assigned_agent_id) if lead.assigned_agent_id else \
             staff.find_agent_for(ctx.session, area=fields.get("area"), city=fields.get("city"))
         agent_name = assignee.name if assignee else "Our team"
         interest = interest_of(fields)
+        # Routing on: the cheaper SMALL model writes it.
         tier = Tier.SMALL if ctx.settings.model_routing_enabled else Tier.LARGE
         # Only cleaned-up facts go to the model, never the customer's own words.
         text = ctx.model.complete(
@@ -151,22 +189,26 @@ class CrmFollowupAgent:
     def _update(self, ctx: AgentContext) -> dict[str, Any]:
         """Propose a plain field update. The gate refuses unsafe fields (rule 4)."""
         p = ctx.task.payload
+        # Pass the request on; the gate checks the fields.
         ctx.propose("crm_update", {"lead_id": p.get("lead_id"), "fields": p.get("fields")})
         return {"outcome": "update_proposed", "lead_id": p.get("lead_id")}
 
     def _delete(self, ctx: AgentContext) -> dict[str, Any]:
         """Propose deleting a lead. Always waits for an admin."""
         p = ctx.task.payload
+        # The reason given, or a placeholder.
         reason = str(p.get("reason") or "").strip() or "no reason given"
         ctx.propose("crm_delete", {"lead_id": p.get("lead_id"), "reason": reason})
         return {"outcome": "delete_proposed", "lead_id": p.get("lead_id")}
 
     def _dedupe(self, ctx: AgentContext) -> dict[str, Any]:
         """Propose merging each duplicate into the older lead (admin or sales manager decides)."""
+        # Find duplicate pairs (at most the batch limit).
         pairs = crm.find_duplicates(ctx.session)[:ctx.settings.followup_batch_limit]
         ctx.log(self.name, "tool_call", {"tool": "crm.find_duplicates",
                                          "result": [{"keep": d.keep, "duplicate": d.duplicate, "match": d.match}
                                                     for d in pairs]})
+        # Propose one merge per pair.
         for d in pairs:
             ctx.propose("crm_merge", {"lead_id": d.keep, "duplicate_id": d.duplicate})
         return {"outcome": "merges_proposed",
@@ -180,7 +222,9 @@ class CrmFollowupAgent:
         message = str(p.get("message") or "")
         # The reply is the customer's own words: outside content.
         ctx.mark_untrusted(f"customer reply from lead {p.get('lead_id')}")
+        # No "stop" word found: nothing to do.
         if not crm.wants_opt_out(message):
             return {"outcome": "no_opt_out_found", "lead_id": p.get("lead_id")}
+        # Propose switching "do not contact" on.
         ctx.propose("crm_update", {"lead_id": p.get("lead_id"), "fields": {"do_not_contact": True}})
         return {"outcome": "opt_out_proposed", "lead_id": p.get("lead_id")}

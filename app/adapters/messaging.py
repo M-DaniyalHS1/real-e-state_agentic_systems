@@ -16,72 +16,100 @@ Checks before any message goes (any failure stops it):
   * viewing slot offers and reminders are written from templates in
     app/tools/calendar.py, so their wording is never the AI's.
 """
+# timedelta = a length of time.
 from datetime import timedelta
+# Any = any type.
 from typing import Any
 
+# Env = the adapter's toolbox (database, settings, current time).
 from app.adapters import Env
+# Finds every money amount written in a text ("PKR 150,000", "1.5 lakh"...).
 from app.claims.checker import money_amounts
+# The tables used here.
 from app.models import Lead, OutboundMessage, Property, StaffAgent
+# Read-only tools for viewings, leads and money.
 from app.tools import calendar, crm, ledger
 
+# The ways we can contact someone.
 CHANNELS = {"whatsapp", "sms", "email", "web_form", "portal", "phone"}
 
 
+# Helper: the lead, only if still active.
 def _active_lead(env: Env, lead_id: str) -> Lead | None:
     """The lead, if it exists and is still active."""
     lead = env.session.get(Lead, lead_id)
     return lead if lead is not None and crm.is_active(lead) else None
 
 
+# Helper: the customer's first name for greetings.
 def _first_name(lead: Lead) -> str:
     """'Kamran Ali' -> 'Kamran'. 'Unknown' becomes 'there' ("Assalam o Alaikum there")."""
     return lead.name.split()[0] if lead.name and lead.name != "Unknown" else "there"
 
 
+# Helper: "send" a message (save it) and update the lead.
 def _record(env: Env, action_type: str, channel: str, text: str, lead: Lead | None = None,
             party: str | None = None) -> dict[str, Any]:
     """Store the 'sent' message and note the contact on the lead."""
+    # Build the message row.
     msg = OutboundMessage(action_type=action_type, lead_id=lead.id if lead else None, party=party,
                           channel=channel, text=text, sent_at=env.now)
+    # Queue it to be saved.
     env.session.add(msg)
+    # If it went to a lead...
     if lead is not None:
+        # ...note when we last contacted them...
         lead.last_contact_at = env.now
+        # ...they are not quiet any more...
         lead.stale = False
+        # ...and a brand-new lead moves to "contacted".
         if lead.stage == "new":
             lead.stage = "contacted"
+    # Save.
     env.session.flush()
+    # Report the message id and channel.
     return {"message_id": msg.id, "channel": channel}
 
 
 # --- replies and follow-ups (text written by an agent, already claim-checked) ---
 
+# Can a reply go out?
 def check_reply(env: Env, p: dict[str, Any]) -> str | None:
     """A reply or price offer may go to any active lead."""
+    # The lead must be active.
     if _active_lead(env, p["lead_id"]) is None:
         return f"lead {p['lead_id']} does not exist or is no longer active"
+    # If a listing is mentioned (price offers), it must exist.
     if "property_id" in p and env.session.get(Property, str(p["property_id"]).upper()) is None:
         return f"listing {p['property_id']} does not exist"
     return None
 
 
+# Send the reply.
 def send_reply(env: Env, p: dict[str, Any]) -> dict[str, Any]:
     """Send a reply (send_reply, negotiate_price) to the lead."""
     lead = _active_lead(env, p["lead_id"])
+    # Use the channel given, or the lead's usual one.
     return _record(env, "reply", p.get("channel") or lead.channel, p["message"], lead=lead)
 
 
+# Can a marketing follow-up go out?
 def check_followup(env: Env, p: dict[str, Any]) -> str | None:
     """Marketing may only go to leads who have not opted out."""
     lead = _active_lead(env, p["lead_id"])
+    # Must be active.
     if lead is None:
         return f"lead {p['lead_id']} does not exist or is no longer active"
+    # Must not have said STOP (the law requires this).
     if lead.do_not_contact:
         return f"lead {lead.id} has unsubscribed; no marketing may be sent (PECA s.25)"
+    # Must have a phone or email to send to.
     if not (lead.phone or lead.email):
         return f"lead {lead.id} has no phone or email"
     return None
 
 
+# Send the follow-up.
 def send_followup(env: Env, p: dict[str, Any]) -> dict[str, Any]:
     """Send a follow-up (reactivation) message."""
     lead = _active_lead(env, p["lead_id"])
@@ -90,82 +118,115 @@ def send_followup(env: Env, p: dict[str, Any]) -> dict[str, Any]:
 
 # --- payment reminders --------------------------------------------------------------
 
+# Does the reminder match the money book exactly?
 def check_payment_reminder(env: Env, p: dict[str, Any]) -> str | None:
     """The reminder must match an unpaid ledger entry, number for number."""
+    # Find the exact unpaid bill (same person, amount and due date).
     entry = ledger.open_due(env.session, p["party"], p["amount_pkr"], p["due_date"])
+    # No such bill: refuse.
     if entry is None:
         return (f"no unpaid ledger entry for {p['party']} of PKR {p['amount_pkr']:,} "
                 f"due {p['due_date']}")
+    # Find any amount written in the message that differs from the bill.
     wrong = [raw for _, _, value, raw in money_amounts(p["message"]) if value != p["amount_pkr"]]
+    # Any wrong amount: refuse.
     if wrong:
         return f"message states {', '.join(wrong)} but the ledger says PKR {p['amount_pkr']:,}"
     return None
 
 
+# Send the reminder (by SMS).
 def send_payment_reminder(env: Env, p: dict[str, Any]) -> dict[str, Any]:
     """Send a rent or commission reminder to the party on the ledger."""
+    # The matching bill (to report its id).
     entry = ledger.open_due(env.session, p["party"], p["amount_pkr"], p["due_date"])
+    # Save the message.
     out = _record(env, "send_payment_reminder", "sms", p["message"], party=p["party"])
+    # Report the message plus which bill it was about.
     return {**out, "ledger_entry": entry.id if entry else None}
 
 
 # --- viewing messages (template text, not AI text) ---------------------------------
 
+# Can these viewing times be offered?
 def check_slot_offer(env: Env, p: dict[str, Any]) -> str | None:
     """Every offered slot must be real, in the future and still free."""
+    # The lead must be active.
     if _active_lead(env, p["lead_id"]) is None:
         return f"lead {p['lead_id']} does not exist or is no longer active"
+    # The channel must be one we know.
     if p["channel"] not in CHANNELS:
         return f"unknown channel {p['channel']!r}"
+    # The listing must exist and be available.
     prop = env.session.get(Property, str(p["property_id"]).upper())
     if prop is None or prop.status != "available":
         return f"listing {p['property_id']} is not available for viewings"
+    # How long a viewing lasts.
     length = timedelta(minutes=env.settings.viewing_minutes)
+    # Check every offered time.
     for raw in p["slots"]:
         start = calendar.parse_start(raw, env.settings)
+        # Must be a real time in the future.
         if start is None or start <= env.now:
             return f"slot {raw!r} is not a future date-time"
+        # The listing's agent must still be free then.
         if prop.agent_id and not calendar.is_free(env.session, prop.agent_id, start, start + length):
             return f"slot {raw} is no longer free"
     return None
 
 
+# Send the offer, using the fixed template.
 def send_slot_offer(env: Env, p: dict[str, Any]) -> dict[str, Any]:
     """Send the fixed 'you can view it at...' message."""
     lead = _active_lead(env, p["lead_id"])
+    # Turn each slot text into a time.
     slots = [calendar.parse_start(s, env.settings) for s in p["slots"]]
+    # Build the message from the template (no AI words).
     text = calendar.slot_offer_text(_first_name(lead), str(p["property_id"]).upper(), slots, env.settings)
     return _record(env, "offer_viewing_slots", p["channel"], text, lead=lead)
 
 
+# Can a viewing reminder go out?
 def check_viewing_reminder(env: Env, p: dict[str, Any]) -> str | None:
     """Only one reminder per booked, upcoming viewing."""
     appt = calendar.get_appointment(env.session, p["appointment_id"])
+    # The viewing must exist and be booked.
     if appt is None or appt.status != "booked":
         return f"no booked viewing {p['appointment_id']}"
+    # Only one reminder per viewing.
     if appt.reminder_sent_at is not None:
         return f"viewing {appt.id} already had its reminder"
+    # Too late to remind.
     if appt.start <= env.now:
         return f"viewing {appt.id} has already started"
+    # The lead must be active.
     if _active_lead(env, appt.lead_id) is None:
         return f"lead {appt.lead_id} is no longer active"
+    # Known channel.
     if p["channel"] not in CHANNELS:
         return f"unknown channel {p['channel']!r}"
     return None
 
 
+# Send the reminder, using the fixed template.
 def send_viewing_reminder(env: Env, p: dict[str, Any]) -> dict[str, Any]:
     """Send the fixed reminder text and mark the viewing as reminded."""
     appt = calendar.get_appointment(env.session, p["appointment_id"])
     lead = _active_lead(env, appt.lead_id)
+    # The staff member showing it (for "with Usman").
     staff = env.session.get(StaffAgent, appt.staff_id)
+    # Build the message from the template.
     text = calendar.reminder_text(_first_name(lead), appt, staff.name if staff else "our agent", env.settings)
+    # Note that the reminder was sent, so it is not sent twice.
     appt.reminder_sent_at = env.now
+    # Save the message and report it with the viewing id.
     return {**_record(env, "send_viewing_reminder", p["channel"], text, lead=lead), "appointment_id": appt.id}
 
 
+# Action name -> (check function, do-it function).
 HANDLERS = {
     "send_reply": (check_reply, send_reply),
+    # A price offer is sent exactly like a reply.
     "negotiate_price": (check_reply, send_reply),
     "send_followup": (check_followup, send_followup),
     "send_payment_reminder": (check_payment_reminder, send_payment_reminder),

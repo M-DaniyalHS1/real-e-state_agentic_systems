@@ -32,24 +32,41 @@ A staff member only sees, and may only decide, approvals that list their
 role. Each form carries the action hash it displayed, so a decision applies
 only to the exact action shown. Cookie sessions also need a CSRF token.
 """
+# hmac.compare_digest compares two secret codes safely.
 import hmac
+# html.escape makes text safe to show on a web page.
 import html
+# json turns data into text (to show an action's details).
 import json
+# timedelta = a length of time.
 from datetime import timedelta
+# Any = any type.
 from typing import Any
+# parse_qs reads a submitted form; quote makes text safe inside a web address.
 from urllib.parse import parse_qs, quote
 
+# FastAPI pieces: a group of routes, "give me this" (Depends), web errors, the incoming request.
 from fastapi import APIRouter, Depends, HTTPException, Request
+# Kinds of answers: a web page, or "go to another page".
 from fastapi.responses import HTMLResponse, RedirectResponse
+# BaseModel describes the shape of a JSON body.
 from pydantic import BaseModel
+# select builds database questions.
 from sqlalchemy import select
+# Session = an open conversation with the database.
 from sqlalchemy.orm import Session
 
+# Passwords, login passes (tokens) and CSRF codes.
 from app.approval import auth
+# The error raised when a decision is refused.
 from app.approval.gate import GateRefusal
+# decide() records a yes/no and, on yes, carries out the action.
 from app.approval.service import decide
+# The settings.
 from app.config import Settings, get_settings
+# Gives each request a database session.
 from app.db import get_session
+# The tables used here, and the clock.
 from app.models import Approval, StaffAgent, StaffLogin, Task, utcnow
 
 router = APIRouter()  # main.py adds these pages to the web app
@@ -70,9 +87,11 @@ def settings_dep() -> Settings:
 
 def _staff_from(token: str | None, session: Session, settings: Settings) -> StaffAgent | None:
     """The signed-in staff member for a login pass, or None if the pass is bad, expired or disabled."""
+    # Check the login pass and read who it belongs to.
     staff_id = auth.read_token(token, settings)
     if staff_id is None:
         return None
+    # Their login must exist and be switched on.
     login = session.get(StaffLogin, staff_id)
     if login is None or not login.active:
         return None
@@ -82,8 +101,10 @@ def _staff_from(token: str | None, session: Session, settings: Settings) -> Staf
 # For the JSON API: read the "Authorization: Bearer <token>" header and find who is signed in.
 def api_staff(request: Request, session: Session = Depends(get_session),
               settings: Settings = Depends(settings_dep)) -> StaffAgent:
+    # Take the token out of "Bearer <token>".
     header = request.headers.get("authorization", "")
     token = header[7:] if header.lower().startswith("bearer ") else None
+    # Not signed in: answer 401.
     staff = _staff_from(token, session, settings)
     if staff is None:
         raise HTTPException(401, "sign in first: POST /auth/login")
@@ -92,14 +113,17 @@ def api_staff(request: Request, session: Session = Depends(get_session),
 
 def queue_for(session: Session, role: str) -> list[Approval]:
     """Pending approvals this role may decide, soonest deadline first."""
+    # Every pending approval, soonest deadline first...
     rows = session.execute(select(Approval).where(Approval.status == "pending")
                            .order_by(Approval.expires_at)).scalars()
+    # ...keeping only those this role may decide and that have not expired.
     now = utcnow()
     return [a for a in rows if role in a.required_roles and a.expires_at > now]
 
 
 def recent_for(session: Session, role: str, limit: int = 15) -> list[Approval]:
     """Recently decided or expired approvals for this role, newest first."""
+    # The last 200 finished approvals, then this role's newest few.
     rows = session.execute(select(Approval).where(Approval.status != "pending")
                            .order_by(Approval.created_at.desc()).limit(200)).scalars()
     return [a for a in rows if role in a.required_roles][:limit]
@@ -136,6 +160,7 @@ class DecisionIn(BaseModel):
 @router.post("/auth/login")
 def api_login(body: LoginIn, session: Session = Depends(get_session),
               settings: Settings = Depends(settings_dep)) -> dict[str, Any]:
+    # Check the password.
     staff = auth.authenticate(session, body.staff_id, body.password)
     if staff is None:
         raise HTTPException(401, "wrong staff id or password")
@@ -152,6 +177,7 @@ def api_queue(staff: StaffAgent = Depends(api_staff), session: Session = Depends
 @router.get("/approvals/{approval_id}")
 def api_get(approval_id: str, staff: StaffAgent = Depends(api_staff),
             session: Session = Depends(get_session)) -> dict[str, Any]:
+    # Missing, or not for your role: answer 404 (so others' approvals stay hidden).
     a = session.get(Approval, approval_id)
     if a is None or staff.role not in a.required_roles:
         raise HTTPException(404, "approval not found")
@@ -162,6 +188,7 @@ def api_get(approval_id: str, staff: StaffAgent = Depends(api_staff),
 @router.post("/approvals/{approval_id}/decision")
 def api_decide(approval_id: str, body: DecisionIn, staff: StaffAgent = Depends(api_staff),
                session: Session = Depends(get_session), settings: Settings = Depends(settings_dep)) -> dict[str, Any]:
+    # Record the decision. A refusal (wrong role, wrong fingerprint, expired...) becomes a web error.
     try:
         appr, result = decide(session, settings, approval_id, staff.id, body.approve, body.action_hash, body.note)
     except GateRefusal as r:
@@ -219,9 +246,11 @@ def _e(v: Any) -> str:
 
 def _minutes_left(a: Approval) -> str:
     """Time left to decide, e.g. "25 min left" or "2 h 5 min left"."""
+    # Time left until it expires.
     left = a.expires_at - utcnow()
     if left <= timedelta(0):
         return "expired"
+    # Whole minutes left.
     mins = int(left.total_seconds() // 60)
     return f"{mins // 60} h {mins % 60} min left" if mins >= 60 else f"{mins} min left"
 
@@ -229,9 +258,11 @@ def _minutes_left(a: Approval) -> str:
 # The sign-in page: pick a staff member and type the password.
 @router.get("/queue/login", response_class=HTMLResponse)
 def login_page(error: str | None = None, session: Session = Depends(get_session)) -> HTMLResponse:
+    # Every staff member, for the drop-down list.
     staff = session.execute(select(StaffAgent).order_by(StaffAgent.id)).scalars()
     options = "".join(f'<option value="{_e(s.id)}">{_e(s.name)}, {_e(ROLE_LABELS.get(s.role, s.role))}'
                       f' ({_e(s.city)})</option>' for s in staff)
+    # An error message to show, if any.
     err = f'<p class="msg err">{_e(error)}</p>' if error else ""
     return _page("Approval queue sign in", f"""
 <h1>Approval queue</h1><p class="meta">Sign in as a staff member to review held actions.</p>{err}
@@ -245,10 +276,12 @@ def login_page(error: str | None = None, session: Session = Depends(get_session)
 @router.post("/queue/login")
 async def login_submit(request: Request, session: Session = Depends(get_session),
                        settings: Settings = Depends(settings_dep)):
+    # Read the form and check the password.
     form = _form(await request.body())
     staff = auth.authenticate(session, form.get("staff_id", ""), form.get("password", ""))
     if staff is None:
         return login_page("Wrong staff member or password.", session)
+    # Go to the queue, storing the login pass in a cookie that scripts cannot read.
     resp = RedirectResponse("/queue", status_code=303)
     resp.set_cookie(COOKIE, auth.make_token(staff.id, settings), httponly=True, samesite="strict",
                     max_age=settings.session_hours * 3600)
@@ -265,6 +298,7 @@ def logout():
 
 def claim_check_for(session: Session, a: Approval) -> Any:
     """The Claim Checker's result for this held action, from its task."""
+    # Look through the task's actions for the one this approval belongs to.
     task = session.get(Task, a.task_id)
     for entry in ((task.result or {}).get("actions", []) if task else []):
         if entry.get("approval_id") == a.id:
@@ -274,6 +308,7 @@ def claim_check_for(session: Session, a: Approval) -> Any:
 
 def _card(a: Approval, csrf: str, claim: Any = None) -> str:
     """The HTML card for one held action, with its details and the Approve / Reject buttons."""
+    # Small labels at the top of the card: agent, rule, claim check, untrusted.
     badges = f'<span class="tag">{_e(a.agent)}</span><span class="tag">rule: {_e(a.rule)}</span>'
     if isinstance(claim, dict) and claim.get("passed"):
         badges += f'<span class="tag">claim check: {_e(claim.get("checked", 0))} fact(s) match the data</span>'
@@ -298,19 +333,24 @@ def _card(a: Approval, csrf: str, claim: Any = None) -> str:
 @router.get("/queue", response_class=HTMLResponse)
 def queue_page(request: Request, msg: str | None = None, err: str | None = None,
                session: Session = Depends(get_session), settings: Settings = Depends(settings_dep)):
+    # Who is signed in? If no one, go to the sign-in page.
     token = request.cookies.get(COOKIE)
     staff = _staff_from(token, session, settings)
     if staff is None:
         return RedirectResponse("/queue/login", status_code=303)
+    # The CSRF code each form must send back.
     csrf = auth.csrf_token(token, settings)
+    # The cards for everything waiting.
     pending = queue_for(session, staff.role)
     cards = "".join(_card(a, csrf, claim_check_for(session, a)) for a in pending) or '<p class="meta">Nothing is waiting for your role.</p>'
+    # One table row per recent decision.
     rows = "".join(
         f"<tr><td>{_e(a.id)}</td><td>{_e(a.action_type)}</td><td>{_e(a.status)}</td>"
         f"<td>{_e(a.decided_by or '')}</td><td>{_e(a.created_at.strftime('%Y-%m-%d %H:%M'))}</td></tr>"
         for a in recent_for(session, staff.role))
     history = (f'<div class="scroll"><table><tr><th>Approval</th><th>Action</th><th>Status</th><th>By</th>'
                f'<th>Created (UTC)</th></tr>{rows}</table></div>') if rows else '<p class="meta">None yet.</p>'
+    # A success or error message from the last click.
     flash = (f'<p class="msg">{_e(msg)}</p>' if msg else "") + (f'<p class="msg err">{_e(err)}</p>' if err else "")
     return _page("Approval queue", f"""
 <header><div><h1>Approval queue</h1><div class="meta">{_e(staff.name)} ·
@@ -324,21 +364,26 @@ def queue_page(request: Request, msg: str | None = None, err: str | None = None,
 @router.post("/queue/{approval_id}")
 async def queue_decide(approval_id: str, request: Request, session: Session = Depends(get_session),
                        settings: Settings = Depends(settings_dep)):
+    # Who is signed in? If no one, go to the sign-in page.
     token = request.cookies.get(COOKIE)
     staff = _staff_from(token, session, settings)
     if staff is None:
         return RedirectResponse("/queue/login", status_code=303)
+    # The form's CSRF code must match, or the click came from another website.
     form = _form(await request.body())
     if not hmac.compare_digest(form.get("csrf", ""), auth.csrf_token(token, settings)):
         raise HTTPException(403, "missing or bad CSRF token")
+    # Which button was clicked.
     choice = form.get("decision")
     if choice not in ("approve", "reject"):
         raise HTTPException(400, "decision must be approve or reject")
+    # Record the decision; a refusal goes back to the queue with the reason shown.
     try:
         appr, result = decide(session, settings, approval_id, staff.id, choice == "approve",
                               form.get("action_hash", ""), form.get("note") or None)
     except GateRefusal as r:
         return RedirectResponse(f"/queue?err={quote(f'{approval_id}: {r.reason}')}", status_code=303)
+    # Build the message shown at the top of the queue, e.g. "A-12 approved, action executed."
     outcome = appr.status
     if result is not None:
         entry = next((x for x in result.actions if x.get("approval_id") == appr.id), None)

@@ -22,42 +22,62 @@ would check it. So this agent costs nothing to run, and the brief's
 
 Run it with:  python -m app.jobs kpi-report [--week-start 2026-11-23] [--out report.md]
 """
+# Date/time tools.
 from datetime import date, datetime, timedelta, timezone
+# Any = any type; ClassVar = a value that belongs to the class.
 from typing import Any, ClassVar
+# ZoneInfo knows time zones such as Asia/Karachi.
 from zoneinfo import ZoneInfo
 
+# The toolbox each agent gets.
 from app.agents.base import AgentContext
+# The settings.
 from app.config import Settings
+# The read-only counting tool.
 from app.tools import kpi
+# Period = a start and end time.
 from app.tools.kpi import Period
 
+# A report covers 7 days.
 DAYS_IN_WEEK = 7
 
 
+# Helper: convert a time to UTC without a zone label.
 def _to_utc_naive(value: datetime) -> datetime:
     """A time with a time zone -> naive UTC, the way the database stores times."""
     return value.astimezone(timezone.utc).replace(tzinfo=None)
 
 
+# Work out which dates the report covers.
 def period_from_payload(payload: dict[str, Any], settings: Settings, now: datetime) -> Period:
     """Work out the report's period from the task payload (see the file note for the forms)."""
+    # The agency's time zone.
     tz = ZoneInfo(settings.agency_timezone)
 
     # Form 1: a week starting on a given Karachi date, at midnight.
     if week_start := payload.get("week_start"):
+        # Midnight (Karachi) on the given date.
         start = datetime.combine(date.fromisoformat(str(week_start)), datetime.min.time(), tz)
+        # From that midnight to 7 days later.
         return Period(_to_utc_naive(start), _to_utc_naive(start + timedelta(days=DAYS_IN_WEEK)))
 
     # Form 2: two exact times. A time written without a zone is taken as Karachi time.
     if payload.get("since") or payload.get("until"):
+        # Helper: read one of the two times, or use a default.
         def parse(key: str, default: datetime) -> datetime:
+            # The text given for this time.
             raw = payload.get(key)
+            # Not given: use the default.
             if not raw:
                 return default
+            # Read it, and treat a time with no zone as Karachi time.
             value = datetime.fromisoformat(str(raw))
             return _to_utc_naive(value if value.tzinfo else value.replace(tzinfo=tz))
+        # End: as given, or now.
         until = parse("until", now)
+        # Start: as given, or 7 days before the end.
         since = parse("since", until - timedelta(days=DAYS_IN_WEEK))
+        # The start must come before the end.
         if since >= until:
             raise ValueError("the report period must start before it ends")
         return Period(since, until)
@@ -69,6 +89,7 @@ def period_from_payload(payload: dict[str, Any], settings: Settings, now: dateti
 # --- turning the numbers into a readable report -------------------------------------
 
 
+# Formatting helpers: dollars, rupees, numbers, local times.
 def _usd(value: float | None) -> str:
     """Dollars, with enough decimals for tiny AI costs: USD 0.004650."""
     return "n/a" if value is None else f"USD {value:,.6f}"
@@ -90,9 +111,12 @@ def _local(utc_iso: str, settings: Settings) -> str:
     return t.strftime("%a %d %b %Y, %H:%M")
 
 
+# Write the report as text. EDIT HERE to change the report's wording or layout.
 def render_markdown(k: dict[str, Any], settings: Settings) -> str:
     """The weekly report as Markdown (headings, short tables), ready to paste or print."""
+    # Short names for each group of numbers.
     c, leads, appr, safe, ht = k["cost"], k["leads"], k["approvals"], k["safety"], k["human_time"]
+    # The report, line by line (Markdown: "#" = heading, "|" = table).
     lines = [
         "# Weekly KPI and Cost Report",
         "",
@@ -158,49 +182,66 @@ def render_markdown(k: dict[str, Any], settings: Settings) -> str:
         "| Agent | Tasks | Cost | Verified outcomes | Cost per outcome |",
         "|---|---|---|---|---|",
     ]
+    # One table row per agent.
     for name, row in c["by_agent"].items():
         lines.append(f"| {name} | {row['tasks']} | {_usd(row['cost_usd'])} | {row['outcomes']} | "
                      f"{_usd(row['cost_per_outcome_usd'])} |")
+    # A second table: cost per model.
     lines += ["", "| Model | Tier | Calls | Cost |", "|---|---|---|---|"]
+    # Label each model "small" or "large" ("?" if neither).
     tier_of = {}
     for name in c["by_model"]:
         tier_of[name] = "small" if name == settings.model_small else "large" if name == settings.model_large else "?"
+    # One row per model.
     for name, row in c["by_model"].items():
         lines.append(f"| {name} | {tier_of[name]} | {row['calls']} | {_usd(row['cost_usd'])} |")
+    # Money wasted and money still waiting for a human.
     lines += [
         "",
         f"- Spent on work that achieved nothing (blocked, rejected, failed): {_usd(c['wasted_usd'])}",
         f"- Spent on work still waiting for a person: {_usd(c['waiting_for_people_usd'])}",
     ]
+    # Warn if some calls had no price.
     if c["unpriced_calls"]:
         lines.append(f"- {c['unpriced_calls']} calls used a model with no price in GAT_MODEL_PRICES "
                      "and are not in the totals.")
+    # List the most expensive tasks.
     if c["top_tasks"]:
         lines.append("- Dearest tasks: " + ", ".join(
             f"{t['task_id']} ({t['type']}, {_usd(t['cost_usd'])})" for t in c["top_tasks"]))
+    # Cross-check: the cost table and the audit log must count the same calls.
     lines.append(f"- Cost ledger matches the audit log: {'yes' if c['ledger_matches_audit'] else 'NO - investigate'} "
                  f"({c['audit_model_calls']} model calls in the audit log)")
+    # Note that fake-AI prices are only placeholders.
     if any(m.startswith("stub") for m in c["by_model"]):
         lines += ["", "_Prices for the offline stub models are placeholders (see GAT_MODEL_PRICES); "
                       "the costs show proportions, not a real bill._"]
+    # Join everything into one text.
     return "\n".join(lines) + "\n"
 
 
+# The agent itself.
 class KpiReportAgent:
     """Counts the week's work and cost, and writes the report. Read-only; proposes nothing."""
 
+    # Its name, the task type it takes, and: it needs no approval (it only reads).
     name: ClassVar[str] = "kpi_report"
     handles: ClassVar[frozenset[str]] = frozenset({kpi.REPORT_TASK_TYPE})
     needs_approval: ClassVar[bool] = False
 
     def run(self, ctx: AgentContext) -> dict[str, Any]:
         """Step 1: which period. Step 2: count everything. Step 3: write it up."""
+        # Step 1: the dates.
         period = period_from_payload(ctx.task.payload, ctx.settings, ctx.now())
+        # Step 2: count everything (from the database, not from an AI).
         numbers = kpi.weekly_kpis(ctx.session, ctx.settings, period)
+        # Log the counting.
         ctx.log(self.name, "tool_call", {
             "tool": "kpi.weekly_kpis", "since": numbers["period"]["since"], "until": numbers["period"]["until"],
             "tasks": numbers["tasks"]["total"], "cost_usd": numbers["cost"]["cost_usd"],
             "verified_outcomes": numbers["cost"]["verified_outcomes"]})
+        # Step 3: write it up.
         report = render_markdown(numbers, ctx.settings)
+        # Log it and return the numbers and the text.
         ctx.log(self.name, "report_written", {"characters": len(report)})
         return {"outcome": "report_written", "kpis": numbers, "report_markdown": report}

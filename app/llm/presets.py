@@ -21,9 +21,11 @@ Model names change over time. If a company retires one, run
 `python -m app.llm.check --list` to see the names it offers today, and set
 GAT_MODEL_SMALL / GAT_MODEL_LARGE.
 """
+# dataclass = a simple box of named values.
 from dataclasses import dataclass
 
 
+# One "fact card" per AI company. frozen=True: it cannot be changed while running.
 @dataclass(frozen=True)
 class Preset:
     """Everything we need to know to talk to one AI company."""
@@ -48,6 +50,9 @@ class Preset:
     free: bool = False
 
 
+# The table of all companies we know: provider name -> its fact card.
+# TO ADD A COMPANY: add one entry here (and its key setting in app/config.py).
+# TO CHANGE A DEFAULT MODEL: change "small" or "large" in that company's entry.
 PRESETS: dict[str, Preset] = {
     # The offline stand-in: fixed answers, no internet, no key. Tests use this.
     "stub": Preset(kind="stub", small="stub-small", large="stub-large", free=True),
@@ -101,10 +106,15 @@ PRESETS: dict[str, Preset] = {
 }
 
 
+# Look up the fact card for a provider name, e.g. preset_for("groq").
 def preset_for(provider: str) -> Preset:
     """The preset for a provider name, or a clear error listing the valid names."""
     try:
+        # Find it in the table.
         return PRESETS[provider]
+    # Not in the table (e.g. a typo like "grok")...
     except KeyError:
+        # ...list all valid names in A-Z order...
         names = ", ".join(sorted(PRESETS))
+        # ...and stop with a clear message.
         raise ValueError(f"Unknown model provider {provider!r}. Choose one of: {names}.") from None

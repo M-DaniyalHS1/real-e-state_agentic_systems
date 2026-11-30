@@ -23,6 +23,11 @@ _KEY_QUOTES = "\"'`\u201c\u201d\u2018\u2019"
 class Settings(BaseSettings):
     """Every setting, with its default. Each one can be replaced by a GAT_ variable."""
 
+    # How settings are read: every name below can be set as GAT_<NAME IN CAPITALS>,
+    # in your environment or in the .env file; unknown GAT_ names are ignored.
+    # HOW TO CHANGE A SETTING: put a line such as GAT_HOT_THRESHOLD=80 in .env,
+    # or change the default value after "=" below. HOW TO ADD ONE: add a new
+    # line here (name: type = default) and read it elsewhere as settings.<name>.
     model_config = SettingsConfigDict(env_prefix="GAT_", env_file=".env", extra="ignore", populate_by_name=True)
 
     # Where the database lives. Tests swap this for a throwaway SQLite database.
@@ -253,10 +258,12 @@ class Settings(BaseSettings):
         def leftover(name: str) -> bool:
             return not name or (preset.kind != "stub" and name.startswith("stub-"))
 
+        # Fill in the SMALL and LARGE model names if they were left empty.
         if leftover(self.model_small):
             self.model_small = preset.small
         if leftover(self.model_large):
             self.model_large = preset.large
+        # Hand back the finished settings.
         return self
 
 

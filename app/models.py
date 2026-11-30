@@ -32,12 +32,23 @@ defined once, here.
 "StaffAgent" is a human property agent at the agency, to keep it apart from
 the AI sub-agents in app/agents.
 """
+# datetime = a date and time; timezone.utc = world time.
 from datetime import datetime, timezone
+# Any = any type.
 from typing import Any
 
+# The column types: JSON (lists/dictionaries), BigInteger (very big whole numbers),
+# Boolean (True/False), DateTime, Float (decimal numbers), ForeignKey (points at a row
+# in another table), Integer, String (short text, max length in brackets), Text (long text).
 from sqlalchemy import JSON, BigInteger, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+# Mapped[...] says what Python type a column holds; mapped_column(...) describes the column.
+# HOW TO READ A LINE BELOW:  name: Mapped[str | None] = mapped_column(String(32), nullable=True)
+#   -> a text column called "name", at most 32 characters, which may be empty (None).
+# TO ADD A COLUMN: add a line like that to the class. Note: an existing database will not
+# get the new column by itself; delete the local SQLite file (or migrate Postgres) first.
 from sqlalchemy.orm import Mapped, mapped_column
 
+# Base = the parent every table class must inherit from.
 from app.db import Base
 
 
@@ -51,56 +62,76 @@ def utcnow() -> datetime:
 class StaffAgent(Base):
     """A human member of staff, e.g. a property agent who covers DHA Karachi."""
 
+    # The table's name inside the database.
     __tablename__ = "staff_agents"
 
+    # e.g. "S-03". primary_key=True: unique, used to look the row up.
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    # Full name.
     name: Mapped[str] = mapped_column(String(120))
     role: Mapped[str] = mapped_column(String(32))  # admin, sales_manager, property_agent, accountant
+    # The city they work in.
     city: Mapped[str] = mapped_column(String(64))
+    # The areas they cover, e.g. ["DHA Phase 6", "Clifton"].
     areas: Mapped[list[str]] = mapped_column(JSON, default=list)
+    # Their phone number.
     phone: Mapped[str] = mapped_column(String(32))
 
 
 class Property(Base):
     """One listing, e.g. a 10 marla house for sale in Bahria Town Lahore."""
 
+    # The table's name inside the database.
     __tablename__ = "properties"
 
+    # e.g. "P-004".
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    # e.g. "3-bed apartment, Clifton Block 5".
     title: Mapped[str] = mapped_column(String(200))
     listing_type: Mapped[str] = mapped_column(String(8))  # sale | rent
     property_type: Mapped[str] = mapped_column(String(32))  # house, apartment, plot, commercial
     city: Mapped[str] = mapped_column(String(64))
     area: Mapped[str] = mapped_column(String(120))
+    # Size in marla and/or square feet (either may be empty).
     size_marla: Mapped[float | None] = mapped_column(nullable=True)
     size_sqft: Mapped[int | None] = mapped_column(Integer, nullable=True)
     bedrooms: Mapped[int | None] = mapped_column(Integer, nullable=True)
     price_pkr: Mapped[int] = mapped_column(BigInteger)  # sale price, or monthly rent
+    # available | sold | rented.
     status: Mapped[str] = mapped_column(String(16), default="available")
     # Amenities the listing actually has. The Claim Checker treats any
     # amenity a reply claims that is not in this list as invented.
     features: Mapped[list[str] | None] = mapped_column(JSON, nullable=True, default=list)
+    # The staff member in charge of this listing.
     agent_id: Mapped[str | None] = mapped_column(ForeignKey("staff_agents.id"), nullable=True)
 
 
 class Lead(Base):
     """A possible customer and the message they sent us."""
 
+    # The table's name inside the database.
     __tablename__ = "leads"
 
+    # e.g. "L-0001".
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
     phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
     email: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # How they reached us: whatsapp, sms, email, web_form, portal, phone.
     channel: Mapped[str] = mapped_column(String(32), default="web_form")
+    # Their enquiry, in their own words (outside content: never trusted).
     message: Mapped[str] = mapped_column(Text)
+    # When the lead arrived (filled in automatically).
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
     # Filled in by the Lead Qualification agent.
     status: Mapped[str] = mapped_column(String(16), default="new")  # new | qualified
+    # Score out of 100.
     score: Mapped[int | None] = mapped_column(Integer, nullable=True)
     tier: Mapped[str | None] = mapped_column(String(8), nullable=True)  # hot | warm | cold
+    # Everything Lead Qualification worked out (facts, score reasons, next action).
     qualification: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    # The staff member who should follow up.
     assigned_agent_id: Mapped[str | None] = mapped_column(ForeignKey("staff_agents.id"), nullable=True)
 
     # --- CRM fields (weeks 7-9), kept up to date by the CRM and Follow-up agent ---
@@ -109,6 +140,7 @@ class Lead(Base):
     # When we last spoke to them. Leads with no contact for a while are "stale".
     last_contact_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     stale: Mapped[bool] = mapped_column(Boolean, default=False)
+    # The planned date for the next follow-up, and staff notes.
     next_follow_up: Mapped[str | None] = mapped_column(String(10), nullable=True)  # ISO date, e.g. 2026-12-10
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     # True once the person replied STOP or asked to unsubscribe. No marketing
@@ -124,19 +156,26 @@ class Lead(Base):
 class Task(Base):
     """One job given to the AI team, and how it went (status, result, error)."""
 
+    # The table's name inside the database.
     __tablename__ = "tasks"
 
+    # e.g. "T-1a2b3c...".
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    # new_enquiry, reply, viewing, crm, collections, social, voice ...
     type: Mapped[str] = mapped_column(String(32))
+    # The task's details, e.g. {"lead_id": "L-0001"}.
     payload: Mapped[dict[str, Any]] = mapped_column(JSON)
     # received | running | awaiting_approval | completed | failed
     status: Mapped[str] = mapped_column(String(20), default="received")
+    # Which AI agent handled it.
     agent: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # True unless the task came from inside the agency (staff or scheduler).
     # Untrusted runs face stricter approval rules.
     untrusted: Mapped[bool] = mapped_column(Boolean, default=True)
+    # What the agent reported back, or the error if it failed.
     result: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # When the task arrived and when it finished.
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
@@ -153,14 +192,19 @@ class AuditEvent(Base):
     shows up straight away.
     """
 
+    # The table's name inside the database.
     __tablename__ = "audit_events"
 
+    # Row number: 1, 2, 3 ... (never reused).
     seq: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    # When it happened, and which task it belongs to.
     created_at: Mapped[datetime] = mapped_column(DateTime)
     task_id: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
     actor: Mapped[str] = mapped_column(String(64))  # orchestrator, lead_qualification, model_client, api ...
+    # What happened, e.g. "lead_scored", and its details.
     event_type: Mapped[str] = mapped_column(String(64))
     payload: Mapped[dict[str, Any]] = mapped_column(JSON)
+    # The previous row's fingerprint, and this row's own fingerprint.
     prev_hash: Mapped[str] = mapped_column(String(64))
     hash: Mapped[str] = mapped_column(String(64), unique=True)
 
@@ -178,26 +222,34 @@ class Approval(Base):
     counts.
     """
 
+    # The table's name inside the database.
     __tablename__ = "approvals"
 
+    # e.g. "A-..."; the task that proposed it, and which agent.
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
     task_id: Mapped[str] = mapped_column(ForeignKey("tasks.id"), index=True)
     agent: Mapped[str] = mapped_column(String(64))
+    # What it wants to do (e.g. send_reply) and the exact details.
     action_type: Mapped[str] = mapped_column(String(64))
     params: Mapped[dict[str, Any]] = mapped_column(JSON)
+    # True if the run read outside content (a customer's message).
     untrusted: Mapped[bool] = mapped_column(Boolean)
+    # The fingerprint that ties a decision to this exact action.
     action_hash: Mapped[str] = mapped_column(String(64))
     rule: Mapped[str] = mapped_column(String(64))  # the rule that held it
     reason: Mapped[str] = mapped_column(Text)
+    # Which roles may decide, e.g. ["admin", "sales_manager"].
     required_roles: Mapped[list[str]] = mapped_column(JSON)
     # pending | approved | rejected | expired | consumed
     status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     expires_at: Mapped[datetime] = mapped_column(DateTime)  # decide before this
+    # Who decided, in which role, when, and any note they wrote.
     decided_by: Mapped[str | None] = mapped_column(ForeignKey("staff_agents.id"), nullable=True)
     decided_role: Mapped[str | None] = mapped_column(String(32), nullable=True)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     decision_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # An approval must be used before this time; consumed_at = when it was used.
     use_by: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # set on approval
     consumed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
@@ -205,15 +257,19 @@ class Approval(Base):
 class ExecutedAction(Base):
     """What the sandbox adapters actually did (messages sent, bookings made...)."""
 
+    # The table's name inside the database.
     __tablename__ = "executed_actions"
 
+    # 1, 2, 3 ... (counted automatically); and the task it belongs to.
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     task_id: Mapped[str] = mapped_column(ForeignKey("tasks.id"), index=True)
     # Unique: one approval can only ever produce one executed action.
     approval_id: Mapped[str | None] = mapped_column(ForeignKey("approvals.id"), nullable=True, unique=True)
+    # Which agent proposed it and what kind of action it was.
     agent: Mapped[str] = mapped_column(String(64))
     action_type: Mapped[str] = mapped_column(String(64))
     adapter: Mapped[str] = mapped_column(String(32))  # messaging, calendar, crm, social, payments, voice
+    # The exact details used, and their fingerprint.
     params: Mapped[dict[str, Any]] = mapped_column(JSON)
     action_hash: Mapped[str] = mapped_column(String(64))
     executed_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
@@ -224,10 +280,13 @@ class ExecutedAction(Base):
 class StaffLogin(Base):
     """Password for the approval queue web page (PBKDF2-SHA256)."""
 
+    # The table's name inside the database.
     __tablename__ = "staff_logins"
 
+    # One login per staff member. The password is stored scrambled, never as plain text.
     staff_id: Mapped[str] = mapped_column(ForeignKey("staff_agents.id"), primary_key=True)
     password_hash: Mapped[str] = mapped_column(String(200))
+    # False = this login is switched off.
     active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
@@ -239,13 +298,17 @@ class KnowledgeChunk(Base):
     with an HNSW index and retrieval runs in the database instead.
     """
 
+    # The table's name inside the database.
     __tablename__ = "knowledge_chunks"
 
+    # e.g. "K-03".
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     kind: Mapped[str] = mapped_column(String(16))  # faq | policy
+    # The question or heading, and the answer text.
     title: Mapped[str] = mapped_column(String(200))
     text: Mapped[str] = mapped_column(Text)
     embedder: Mapped[str | None] = mapped_column(String(64), nullable=True)  # which model embedded it
+    # The list of numbers that stands for the text's meaning (see app/retrieval/embeddings.py).
     embedding: Mapped[list[float] | None] = mapped_column(JSON, nullable=True)
 
 
@@ -259,15 +322,19 @@ class Appointment(Base):
 
     Example: lead L-0002 views flat P-009 with Usman (S-04) at 15:00."""
 
+    # The table's name inside the database.
     __tablename__ = "appointments"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True)  # V-0001, V-0002 ...
+    # Who is viewing, which listing, and which staff member shows it.
     lead_id: Mapped[str] = mapped_column(ForeignKey("leads.id"), index=True)
     property_id: Mapped[str] = mapped_column(ForeignKey("properties.id"))
     staff_id: Mapped[str] = mapped_column(ForeignKey("staff_agents.id"), index=True)
+    # When it starts and ends.
     start: Mapped[datetime] = mapped_column(DateTime)  # naive UTC, like every other time here
     end: Mapped[datetime] = mapped_column(DateTime)
     status: Mapped[str] = mapped_column(String(16), default="booked")  # booked | cancelled | done
+    # When the reminder went out (empty = not yet).
     reminder_sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
@@ -279,13 +346,18 @@ class LedgerEntry(Base):
     refund. Amounts are whole rupees (PKR). Example: INV-2026-114 says the
     tenant of P-004 owes PKR 150,000 rent, due on 5 December."""
 
+    # The table's name inside the database.
     __tablename__ = "ledger_entries"
 
+    # e.g. "INV-2026-114".
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     party: Mapped[str] = mapped_column(String(120), index=True)  # who pays or is paid, e.g. "Tenant P-004"
     contact: Mapped[str | None] = mapped_column(String(64), nullable=True)  # their phone number
+    # rent | commission | deposit | token | refund.
     kind: Mapped[str] = mapped_column(String(16))
+    # The listing it is about (if any).
     property_id: Mapped[str | None] = mapped_column(ForeignKey("properties.id"), nullable=True)
+    # How much, in whole rupees.
     amount_pkr: Mapped[int] = mapped_column(BigInteger)
     due_date: Mapped[str | None] = mapped_column(String(10), nullable=True)  # ISO date
     status: Mapped[str] = mapped_column(String(16), default="due")  # due | paid | refunded
@@ -297,12 +369,14 @@ class LedgerEntry(Base):
 class OutboundMessage(Base):
     """A message the sandbox pretended to send. Nothing leaves the machine."""
 
+    # The table's name inside the database.
     __tablename__ = "outbound_messages"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     action_type: Mapped[str] = mapped_column(String(64))  # send_reply, send_followup ...
     lead_id: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
     party: Mapped[str | None] = mapped_column(String(120), nullable=True)  # for payment reminders
+    # How it was "sent", the text, and when.
     channel: Mapped[str] = mapped_column(String(32))
     text: Mapped[str] = mapped_column(Text)
     sent_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
@@ -311,9 +385,11 @@ class OutboundMessage(Base):
 class SocialPost(Base):
     """A listing post the sandbox pretended to publish."""
 
+    # The table's name inside the database.
     __tablename__ = "social_posts"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    # Which listing, where (facebook, instagram...), the post text, and when.
     property_id: Mapped[str] = mapped_column(ForeignKey("properties.id"))
     platform: Mapped[str] = mapped_column(String(32))
     text: Mapped[str] = mapped_column(Text)
@@ -323,9 +399,11 @@ class SocialPost(Base):
 class Callback(Base):
     """A call the Voice agent handed to a person, waiting for them to call back."""
 
+    # The table's name inside the database.
     __tablename__ = "callbacks"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    # Who to call back, which staff member should call, and what the call was about.
     lead_id: Mapped[str] = mapped_column(ForeignKey("leads.id"), index=True)
     staff_id: Mapped[str] = mapped_column(ForeignKey("staff_agents.id"))
     summary: Mapped[str] = mapped_column(Text)
@@ -350,6 +428,7 @@ class ModelCall(Base):
     The price per million tokens is copied onto the row, so changing the
     price table later never rewrites the cost of old calls."""
 
+    # The table's name inside the database.
     __tablename__ = "cost_ledger"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -360,10 +439,12 @@ class ModelCall(Base):
     purpose: Mapped[str] = mapped_column(String(64))  # what the call was for, e.g. draft_reply
     tier: Mapped[str] = mapped_column(String(8))  # small | large
     provider: Mapped[str] = mapped_column(String(32))  # stub today; a real company later
+    # The exact model name, e.g. "openai/gpt-oss-20b".
     model: Mapped[str] = mapped_column(String(64))
     # Which of the four evaluation configurations was switched on (see
     # app/eval/configs.py), or "custom". Lets weeks 11-12 compare them.
     config: Mapped[str] = mapped_column(String(32))
+    # Tokens (pieces of words) sent to the model and received back.
     input_tokens: Mapped[int] = mapped_column(Integer)
     output_tokens: Mapped[int] = mapped_column(Integer)
     # USD per million tokens at the time of the call; None if the model had no price.

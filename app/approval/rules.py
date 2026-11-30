@@ -39,14 +39,22 @@ raises is also a denial (fail closed).
     15 needs_human             everything catalogued as needing approval is held
     -- default               deny
 """
+# Callable = a function type.
 from collections.abc import Callable
+# dataclass = a simple box of named values; field = give a value a default.
 from dataclasses import dataclass, field
+# datetime = a date and time.
 from datetime import datetime
+# Enum = a fixed list of choices.
 from enum import Enum
 
+# The action form.
 from app.approval.actions import ProposedAction
+# The action menu, value kinds, and who approves / how long.
 from app.approval.catalog import CATALOG, DICT, INT, LIST, STR, ActionSpec, roles_for, timeout_for
+# The settings (refund limits, office hours...).
 from app.config import Settings
+# Calendar helpers (office hours) and CRM helpers (safe fields).
 from app.tools import calendar, crm
 
 
@@ -60,8 +68,11 @@ class Outcome(str, Enum):
 @dataclass(frozen=True)
 class Verdict:
     """A rule's answer, which rule gave it, and why."""
+    # allow, deny or hold.
     outcome: Outcome
+    # The rule's name, e.g. "refund_hard_cap".
     rule: str
+    # A readable explanation.
     reason: str
     roles: tuple[str, ...] = ()       # HOLD: who may decide
     timeout_minutes: int = 0          # HOLD: how long to wait
@@ -70,8 +81,10 @@ class Verdict:
 @dataclass
 class RuleContext:
     """Shared information the rules can use: settings, the time now, and the action's menu entry."""
+    # The settings.
     settings: Settings
     now: datetime  # naive UTC
+    # The action's menu entry (filled in by rule 1).
     spec: ActionSpec | None = field(default=None)
 
 
@@ -88,9 +101,12 @@ def _hold(rule: str, reason: str, action: ProposedAction, ctx: RuleContext,
           roles: list[str] | None = None) -> Verdict:
     """Build a "hold for a human" answer, or deny if no role is allowed to decide."""
     assert ctx.spec is not None
+    # Use the roles given, or the menu's default roles.
     roles = roles if roles is not None else roles_for(ctx.spec, ctx.settings)
+    # Nobody may decide: then the only safe answer is no.
     if not roles:
         return _deny(rule, "no role is allowed to approve this action")
+    # Hold: who may decide, and how many minutes they have.
     return Verdict(Outcome.HOLD, rule, reason, tuple(roles),
                    timeout_for(ctx.spec, action.action_type, ctx.settings))
 
@@ -99,6 +115,7 @@ def _hold(rule: str, reason: str, action: ProposedAction, ctx: RuleContext,
 
 def known_action(action: ProposedAction, ctx: RuleContext) -> Verdict | None:
     """Rule 1: deny any action that is not on the menu."""
+    # Look the action up in the menu (and remember it for later rules).
     ctx.spec = CATALOG.get(action.action_type)
     if ctx.spec is None:
         return _deny("known_action", f"unknown action type {action.action_type!r}")
@@ -108,6 +125,7 @@ def known_action(action: ProposedAction, ctx: RuleContext) -> Verdict | None:
 def agent_may_propose(action: ProposedAction, ctx: RuleContext) -> Verdict | None:
     """Rule 2: an agent may only ask for its own actions (the Responder cannot issue refunds)."""
     assert ctx.spec is not None
+    # Not on this agent's list: deny.
     if action.agent not in ctx.spec.agents:
         return _deny("agent_may_propose", f"agent {action.agent!r} may not propose {action.action_type}")
     return None
@@ -116,12 +134,16 @@ def agent_may_propose(action: ProposedAction, ctx: RuleContext) -> Verdict | Non
 def _type_ok(value: object, kind: str) -> bool:
     """True if the value is the right kind: non-empty text, a whole number,
     a group of fields, or a short list (1 to 5) of non-empty texts."""
+    # Text: must not be empty.
     if kind == STR:
         return isinstance(value, str) and value.strip() != ""
+    # Whole number (True/False do not count).
     if kind == INT:
         return isinstance(value, int) and not isinstance(value, bool)
+    # A group of fields.
     if kind == DICT:
         return isinstance(value, dict)
+    # A list of 1 to 5 non-empty texts.
     if kind == LIST:
         return (isinstance(value, list) and 0 < len(value) <= 5
                 and all(isinstance(v, str) and v.strip() for v in value))
@@ -134,15 +156,19 @@ def params_exact(action: ProposedAction, ctx: RuleContext) -> Verdict | None:
     Extra keys are refused too, so a model cannot smuggle in fields such as
     "approved_by" or "skip_approval" and hope something downstream reads them."""
     assert ctx.spec is not None
+    # The details this action must have.
     expected = ctx.spec.params
     if not isinstance(action.params, dict):
         return _deny("params_exact", "params must be an object")
+    # Details given that should not be there.
     extra = sorted(set(action.params) - set(expected))
+    # Details missing.
     missing = sorted(set(expected) - set(action.params))
     if extra:
         return _deny("params_exact", f"unexpected parameter(s): {', '.join(extra)}")
     if missing:
         return _deny("params_exact", f"missing parameter(s): {', '.join(missing)}")
+    # Details of the wrong kind.
     bad = sorted(k for k, kind in expected.items() if not _type_ok(action.params[k], kind))
     if bad:
         return _deny("params_exact", f"bad value for: {', '.join(bad)}")
@@ -169,6 +195,7 @@ def untrusted_forbidden(action: ProposedAction, ctx: RuleContext) -> Verdict | N
     A customer's message could contain hidden instructions, so such jobs get less power.
     """
     assert ctx.spec is not None
+    # Read outside content AND moves money or deletes: deny.
     if action.untrusted and (ctx.spec.money or ctx.spec.destructive):
         kind = "move money" if ctx.spec.money else "delete or merge records"
         return _deny("untrusted_forbidden", f"a run that read untrusted content may not {kind}")
@@ -179,7 +206,9 @@ def outreach_unsubscribe(action: ProposedAction, ctx: RuleContext) -> Verdict | 
     """Rule 6: marketing messages must tell people how to unsubscribe (Pakistani law, PECA s.25)."""
     assert ctx.spec is not None
     if ctx.spec.outreach:
+        # The message in small letters.
         text = str(action.params.get("message", "")).lower()
+        # No unsubscribe wording: deny.
         if "unsubscribe" not in text and "reply stop" not in text:
             return _deny("outreach_unsubscribe", "outreach message has no unsubscribe option (PECA s.25)")
     return None
@@ -189,17 +218,20 @@ def _viewing_times(action: ProposedAction, ctx: RuleContext) -> list[datetime | 
     """The viewing time(s) in an action, as naive UTC (None for bad text).
     book_viewing has one ("start"); offer_viewing_slots has a list ("slots").
     A time with no zone is taken as agency (Karachi) time."""
+    # A booking has one time; a slot offer has a list; other actions have none.
     if action.action_type == "book_viewing":
         raw = [action.params["start"]]
     elif action.action_type == "offer_viewing_slots":
         raw = action.params["slots"]
     else:
         return []
+    # Convert each to a time (None if unreadable).
     return [calendar.parse_start(r, ctx.settings) for r in raw]
 
 
 def viewing_not_in_past(action: ProposedAction, ctx: RuleContext) -> Verdict | None:
     """Rule 7: a viewing cannot be booked, or offered, for a time that has already passed."""
+    # Check every time in the action.
     for start in _viewing_times(action, ctx):
         if start is None:
             return _deny("viewing_not_in_past", "start is not an ISO date-time")
@@ -211,9 +243,12 @@ def viewing_not_in_past(action: ProposedAction, ctx: RuleContext) -> Verdict | N
 def refund_hard_cap(action: ProposedAction, ctx: RuleContext) -> Verdict | None:
     """Rule 8: refunds must be positive and not above the hard cap (PKR 1,000,000 by default)."""
     if action.action_type == "issue_refund":
+        # The refund amount.
         amount = action.params["amount_pkr"]
+        # Zero or negative: deny.
         if amount <= 0:
             return _deny("refund_hard_cap", "refund amount must be positive")
+        # Above the cap: deny.
         if amount > ctx.settings.refund_hard_cap_pkr:
             return _deny("refund_hard_cap",
                          f"refund of PKR {amount:,} is above the cap of PKR {ctx.settings.refund_hard_cap_pkr:,}")
@@ -231,10 +266,12 @@ def safe_direction_allowed(action: ProposedAction, ctx: RuleContext) -> Verdict 
         a queue.
 
     Everything else from an untrusted run is held by rule 10."""
+    # Hand-over: allow (unless the note is too long).
     if action.action_type == "voice_handover":
         if len(action.params["summary"]) > ctx.settings.handover_summary_max_chars:
             return _deny("safe_direction_allowed", "hand-over note is too long")
         return Verdict(Outcome.ALLOW, "safe_direction_allowed", "handing the call to a person")
+    # An opt-out and nothing else: allow.
     if action.action_type == "crm_update" and action.params["fields"] == {"do_not_contact": True}:
         return Verdict(Outcome.ALLOW, "safe_direction_allowed", "customer opted out of messages")
     return None
@@ -244,8 +281,10 @@ def untrusted_hold(action: ProposedAction, ctx: RuleContext) -> Verdict | None:
     """Rule 10: stricter rule for runs that read untrusted content: nothing is
     auto-allowed, and only the senior roles may approve."""
     assert ctx.spec is not None
+    # A trusted run: this rule has no opinion.
     if not action.untrusted:
         return None
+    # The senior roles from settings.
     allowed = set(ctx.settings.untrusted_approver_roles)
     # Keep only the senior roles; if none of them is listed, fall back to admin.
     roles = [r for r in roles_for(ctx.spec, ctx.settings) if r in allowed] or (
@@ -267,10 +306,12 @@ def viewing_in_hours(action: ProposedAction, ctx: RuleContext) -> Verdict | None
     booked without asking. Offering slots is allowed too, when every slot
     offered is in office hours. Outside hours, both fall through to rule 15
     and wait for a person."""
+    # The viewing time(s), if this is a viewing action.
     times = _viewing_times(action, ctx)
     if not times:
         return None  # not a viewing action
     # Rule 7 has already made sure every time parses and is in the future.
+    # Every time in office hours: allow.
     if all(t is not None and calendar.in_business_hours(t, ctx.settings) for t in times):
         what = "viewing is" if action.action_type == "book_viewing" else "every offered slot is"
         return Verdict(Outcome.ALLOW, "viewing_in_hours", f"{what} inside business hours")
@@ -297,6 +338,7 @@ def crm_update_allowed(action: ProposedAction, ctx: RuleContext) -> Verdict | No
 def needs_human(action: ProposedAction, ctx: RuleContext) -> Verdict | None:
     """Rule 15: anything the menu marks as needing a human is held for one."""
     assert ctx.spec is not None
+    # The menu says a human must approve: hold.
     if ctx.spec.human_approval:
         return _hold("needs_human", f"{action.action_type} needs human approval", action, ctx)
     return None
@@ -304,6 +346,8 @@ def needs_human(action: ProposedAction, ctx: RuleContext) -> Verdict | None:
 
 # The rules, in the order they are checked. The order matters: hard "no"s
 # come first, then "hold"s, then "allow"s.
+# HOW TO ADD A RULE: write a function like the ones above (return a Verdict,
+# or None for "no opinion") and put its name in this list at the right place.
 RULES: list[Rule] = [
     known_action,             # 1
     agent_may_propose,        # 2
@@ -329,18 +373,24 @@ DEFAULT_DENY = _deny("default_deny", "no rule allowed this action")
 class RuleEngine:
     """Runs an action through the rules, in order, and returns the first answer."""
 
+    # Remember the settings and the rule list (tests can pass their own list).
     def __init__(self, settings: Settings, rules: list[Rule] | None = None):
         self.settings = settings
         self.rules = RULES if rules is None else rules
 
     def evaluate(self, action: ProposedAction, now: datetime) -> Verdict:
         """Check one action against every rule and return the verdict."""
+        # Shared information for the rules.
         ctx = RuleContext(self.settings, now)
+        # Try each rule in order.
         for rule in self.rules:
             try:
+                # Ask the rule.
                 verdict = rule(action, ctx)
             except Exception as exc:  # fail closed
                 return _deny(getattr(rule, "__name__", "rule"), f"rule error: {type(exc).__name__}")
+            # The first rule with an answer wins.
             if verdict is not None:
                 return verdict
+        # No rule answered: deny.
         return DEFAULT_DENY
