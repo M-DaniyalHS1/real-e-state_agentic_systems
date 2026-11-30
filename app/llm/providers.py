@@ -137,6 +137,11 @@ class OpenAICompatibleProvider:
         }
         if request.json_output and self.json_mode:
             body["response_format"] = {"type": "json_object"}
+        # The gpt-oss models "think" before answering, and that thinking uses up
+        # the same token allowance as the reply. Asking for "low" effort keeps
+        # the thinking short, so the reply is not cut off and comes back faster.
+        if request.model.startswith("openai/gpt-oss"):
+            body["reasoning_effort"] = "low"
 
         # Step 2: send it, retrying on rate limits and busy servers.
         data = self._with_retries(lambda: self._send("POST", "/chat/completions", body))

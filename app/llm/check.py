@@ -9,7 +9,7 @@ Run it:
     python -m app.llm.check --list     # list the model names the company offers today
 
 Example output with Groq:
-    Provider: groq   small: llama-3.1-8b-instant   large: llama-3.3-70b-versatile
+    Provider: groq   small: openai/gpt-oss-20b   large: openai/gpt-oss-120b
     small  text  OK            (31 in / 2 out tokens, 0.4 s)
     small  json  {'area': 'DHA Phase 6', 'budget_max_pkr': 45000000}   (...)
     large  text  Assalam o Alaikum! ...                                 (...)
