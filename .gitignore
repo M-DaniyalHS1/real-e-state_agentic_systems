@@ -1,3 +1,5 @@
+# Files git should never save: Python caches, virtual environments,
+# local databases and the .env file (which holds secret API keys).
 __pycache__/
 *.pyc
 .pytest_cache/

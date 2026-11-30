@@ -50,12 +50,17 @@ have information on a pool for P-005"), and availability after "if",
 "whether" or "check" ("I'll check whether P-008 is available"). Prices and
 sizes are checked in every sentence, hedged or not.
 """
+# re finds patterns in text (prices, sizes, listing IDs).
 import re
+# dataclass = a simple box of named values; asdict turns one into a dictionary.
 from dataclasses import asdict, dataclass, field
+# Any = any type.
 from typing import Any
 
+# Session = an open conversation with the database.
 from sqlalchemy.orm import Session
 
+# Every listing's facts, straight from the database.
 from app.tools.listings import all_listings
 
 # --- vocabulary ------------------------------------------------------------------
@@ -69,6 +74,7 @@ _UNITS = {
     "lakh": 100_000, "lakhs": 100_000, "lac": 100_000, "lacs": 100_000,
     "million": 1_000_000, "mn": 1_000_000, "k": 1_000, "thousand": 1_000,
 }
+# A number such as "14,500,000" or "1.45".
 _NUM = r"\d[\d,]*(?:\.\d+)?"
 # Money amounts, e.g. "PKR 14,500,000", "Rs 1.45 crore", "55k".
 _MONEY_RE = re.compile(
@@ -116,6 +122,7 @@ AMENITIES: dict[str, str] = {
     "separate entrance": r"\bseparate\s+entrance\b",
     "main road": r"\bmain\s+road\b",
 }
+# The same patterns, prepared once for speed.
 _AMENITY_RES = {name: re.compile(p, re.I) for name, p in AMENITIES.items()}
 # "no", "without", "doesn't have" just before an amenity ("no lift").
 _NEGATION = re.compile(r"\b(?:no|not|without|lacks?|doesn'?t|does\s+not|isn'?t|is\s+not|none)\b[^.,;]{0,25}$", re.I)
@@ -138,7 +145,9 @@ _ABBREV = ("rs.", "no.", "sq.", "approx.", "e.g.", "i.e.")
 
 def feature_names(features: list[str] | tuple[str, ...]) -> set[str]:
     """Map stored feature strings ("car parking for 2") to amenity names."""
+    # The amenity names found.
     out = set()
+    # For each stored feature, check every amenity pattern.
     for f in features:
         for name, rx in _AMENITY_RES.items():
             if rx.search(f):
@@ -152,12 +161,19 @@ def feature_names(features: list[str] | tuple[str, ...]) -> set[str]:
 class Claim:
     """One fact found in the message, what the database says, and whether they match."""
 
+    # Which kind of fact: price, size, bedrooms, availability, feature or reference.
     kind: str
+    # The exact words in the message, e.g. "PKR 13,000,000".
     text: str
+    # What the message says (as a value).
     claimed: Any
+    # Which listing it is about (None if no listing could be tied to it).
     property_id: str | None
+    # What the database says.
     expected: Any
+    # True if they match.
     ok: bool
+    # Why it passed or failed, in words.
     reason: str
 
 
@@ -165,7 +181,9 @@ class Claim:
 class ClaimReport:
     """The checker's verdict on a whole message: passed or not, plus every claim found."""
 
+    # True only if every claim matched.
     passed: bool
+    # Every fact found in the message.
     claims: list[Claim] = field(default_factory=list)
 
     @property
@@ -189,13 +207,18 @@ class ClaimReport:
 
 def sentences(text: str) -> list[str]:
     """Split on . ! ? and newlines, but not inside "Rs. 5", "1.45" or "sq. ft"."""
+    # The sentences so far, and where the current one starts.
     out, start = [], 0
+    # Look at every . ! ? or line break.
     for m in re.finditer(r"[.!?]+(?=\s)|\n+", text):
+        # The text up to this break, to check for short forms like "Rs.".
         before = text[start:m.end()].rstrip().lower()
         if m.group(0)[0] == "." and before.endswith(_ABBREV):
             continue
+        # End the sentence here and start a new one.
         out.append(text[start:m.end()].strip())
         start = m.end()
+    # The last piece is a sentence too. Empty pieces are dropped.
     out.append(text[start:].strip())
     return [s for s in out if s]
 
@@ -209,13 +232,18 @@ def money_amounts(sentence: str) -> list[tuple[int, int, int, str]]:
     """(start, end, amount in PKR, matched text) for each money amount."""
     # Numbers that are part of a size or bedroom count are not money.
     taken = [m.span() for m in _SIZE_RE.finditer(sentence)] + [m.span() for m in _BED_RE.finditer(sentence)]
+    # The amounts found.
     found = []
+    # Look at every number that might be money.
     for m in _MONEY_RE.finditer(sentence):
+        # Part of a size or bedroom count: skip it.
         if any(s <= m.start("num") < e for s, e in taken):
             continue
+        # The money word ("crore", "lakh"...), the "PKR"/"Rs" in front, and the digits.
         unit = (m.group("unit") or "").lower()
         has_cur = bool(m.group("cur"))
         raw = m.group("num")
+        # The characters just after and just before the number.
         after = sentence[m.end(): m.end() + 2]
         if after.lstrip().startswith("%"):  # "10%" is a percentage, not money
             continue
@@ -227,6 +255,7 @@ def money_amounts(sentence: str) -> list[tuple[int, int, int, str]]:
                 continue
             if re.search(r"\d[\s-]*$", before):
                 continue
+        # Convert to rupees, e.g. 1.45 crore -> 14,500,000.
         value = _to_number(raw) * _UNITS.get(unit, 1)
         found.append((m.start(), m.end(), int(round(value)), m.group(0).strip()))
     return found
@@ -238,6 +267,7 @@ class ClaimChecker:
     """Checks a message's facts against the listings. Create one, then call check()."""
 
     def __init__(self, session: Session):
+        # Keep the database connection.
         self.session = session
         # Load every listing once, so each check is a quick lookup.
         self.listings = {f.property_id: f for f in all_listings(session)}
@@ -250,8 +280,11 @@ class ClaimChecker:
 
         Also returns a failed claim for any ID that does not exist (e.g. "P-999").
         """
+        # (position in sentence, listing id) for each listing mentioned.
         refs: list[tuple[int, str]] = []
+        # A claim for every listing ID written in the sentence.
         claims: list[Claim] = []
+        # Listing IDs such as "P-008".
         for m in _ID_RE.finditer(sentence):
             pid = m.group(0).upper()
             if pid in self.listings:
@@ -259,11 +292,13 @@ class ClaimChecker:
                 claims.append(Claim("reference", m.group(0), pid, pid, pid, True, "listing exists"))
             else:
                 claims.append(Claim("reference", m.group(0), pid, None, None, False, "no such listing"))
+        # Listing titles written out in full, e.g. "3-bed apartment, Clifton Block 5".
         lowered = sentence.lower()
         for f in self.listings.values():
             i = lowered.find(f.title.lower())
             if i >= 0 and not any(p == f.property_id for _, p in refs):
                 refs.append((i, f.property_id))
+        # No ID or title: try a description like "the flat in Clifton Block 5".
         if not refs:
             ref = self._descriptive(sentence)
             if ref is not None:
@@ -275,18 +310,23 @@ class ClaimChecker:
         listing has that type in that area (and that sale/rent kind, if said).
         Numbers in the sentence are never used to pick the listing: they are
         the claims being checked."""
+        # Which of our areas does the sentence mention?
         lowered = sentence.lower()
         area = next((a for a in self._areas if a.lower() in lowered), None)
         if area is None:
             return None
+        # Which property type? Exactly one must be named.
         types = [t for t, rx in _TYPE_WORDS.items() if re.search(rx, lowered)]
         if len(types) != 1:
             return None
+        # Listings of that type in that area...
         cands = [f for f in self.listings.values() if f.area == area and f.property_type == types[0]]
+        # ...narrowed to rent or sale if the sentence says which.
         if re.search(r"\b(?:for\s+rent|on\s+rent|rental|per\s+month)\b", lowered):
             cands = [f for f in cands if f.listing_type == "rent"]
         elif re.search(r"\b(?:for\s+sale|to\s+buy)\b", lowered):
             cands = [f for f in cands if f.listing_type == "sale"]
+        # Only a single possible listing counts as a reference.
         if len(cands) != 1:
             return None
         return lowered.find(area.lower()), cands[0].property_id
@@ -298,6 +338,7 @@ class ClaimChecker:
         The nearest listing mentioned before it, else the first one after it,
         else the fallback (the listing from the previous sentence).
         """
+        # Listings mentioned before the fact.
         before = [p for s, p in refs if s <= pos]
         if before:
             return before[-1]
@@ -309,21 +350,28 @@ class ClaimChecker:
     def check(self, text: str, *, default_property_id: str | None = None,
               allowed_amounts: tuple[int, ...] | list[int] = ()) -> ClaimReport:
         """Check every sentence of `text` and return the report. It passes only if every claim matches."""
+        # Every claim found in the whole message.
         claims: list[Claim] = []
         # `carry` remembers the last listing mentioned, so "It is available"
         # in the next sentence is checked against that listing.
         carry = default_property_id if default_property_id in self.listings else None
+        # Check one sentence at a time.
         for sentence in sentences(text):
+            # Which listings this sentence talks about.
             refs, ref_claims = self._references(sentence)
             claims += ref_claims
+            # If the sentence names no listing, facts belong to the last one mentioned.
             fallback = carry
+            # Run every check on the sentence.
             claims += self._prices(sentence, refs, fallback, set(allowed_amounts))
             claims += self._sizes(sentence, refs, fallback)
             claims += self._bedrooms(sentence, refs, fallback)
             claims += self._availability(sentence, refs, fallback)
             claims += self._features(sentence, refs, fallback)
+            # Remember the last listing mentioned, for the next sentence.
             if refs:
                 carry = refs[-1][1]
+        # Passed only if every single claim matched.
         return ClaimReport(all(c.ok for c in claims), claims)
 
     def _unattributed(self, kind: str, text: str, claimed: Any) -> Claim:
@@ -332,37 +380,49 @@ class ClaimChecker:
 
     def _prices(self, s: str, refs, fallback, allowed: set[int]) -> list[Claim]:
         """Check every money amount: it must equal the listing's price exactly."""
+        # The price claims found.
         out = []
+        # Every money amount in the sentence.
         for start, end, amount, raw in money_amounts(s):
+            # An amount the action itself carries (e.g. an offer price) is allowed.
             if amount in allowed:
                 out.append(Claim("price", raw, amount, None, amount, True, "amount carried by the action itself"))
                 continue
+            # Which listing is this price about?
             pid = self._owner(start, refs, fallback)
             if pid is None:
                 out.append(self._unattributed("price", raw, amount))
                 continue
+            # That listing's facts, and whether the message says "per month".
             f = self.listings[pid]
             per_month = bool(_PER_MONTH_RE.match(s[end:]))
+            # Wrong amount: fail.
             if amount != f.price_pkr:
                 out.append(Claim("price", raw, amount, pid, f.price_pkr, False,
                                  f"listing price is PKR {f.price_pkr:,}"))
+            # Right amount but "per month" on a sale listing: fail.
             elif per_month and f.listing_type != "rent":
                 out.append(Claim("price", raw, amount, pid, f.price_pkr, False,
                                  "stated per month, but the listing is for sale"))
+            # Right amount: pass.
             else:
                 out.append(Claim("price", raw, amount, pid, f.price_pkr, True, "matches"))
         return out
 
     def _sizes(self, s: str, refs, fallback) -> list[Claim]:
         """Check every size, after converting units (sq yd to sq ft, kanal to marla)."""
+        # The size claims found.
         out = []
+        # Every size in the sentence.
         for m in _SIZE_RE.finditer(s):
+            # The number and its unit.
             value = _to_number(m.group("num"))
             unit = re.sub(r"\s+", " ", m.group("unit").lower())
             pid = self._owner(m.start(), refs, fallback)
             if pid is None:
                 out.append(self._unattributed("size", m.group(0), m.group(0)))
                 continue
+            # Convert to the unit the database stores it in.
             f = self.listings[pid]
             if "ft" in unit or "feet" in unit or "foot" in unit:
                 stored, claimed, label = f.size_sqft, value, "sq ft"
@@ -372,6 +432,7 @@ class ClaimChecker:
                 stored, claimed, label = f.size_marla, value * 20, "marla (1 kanal = 20 marla)"
             else:
                 stored, claimed, label = f.size_marla, value, "marla"
+            # Compare with what the database stores.
             if stored is None:
                 out.append(Claim("size", m.group(0), claimed, pid, None, False, f"no size in {label} on record"))
             elif abs(float(stored) - claimed) > 1e-9:
@@ -382,13 +443,16 @@ class ClaimChecker:
 
     def _bedrooms(self, s: str, refs, fallback) -> list[Claim]:
         """Check every bedroom count against the listing."""
+        # The bedroom claims found.
         out = []
+        # Every bedroom count in the sentence.
         for m in _BED_RE.finditer(s):
             n = int(m.group("num"))
             pid = self._owner(m.start(), refs, fallback)
             if pid is None:
                 out.append(self._unattributed("bedrooms", m.group(0), n))
                 continue
+            # Compare with the database.
             stored = self.listings[pid].bedrooms
             ok = stored == n
             out.append(Claim("bedrooms", m.group(0), n, pid, stored, ok,
@@ -397,21 +461,27 @@ class ClaimChecker:
 
     def _availability(self, s: str, refs, fallback) -> list[Claim]:
         """Check "available", "sold", "rented" against the listing's status."""
+        # The availability claims found.
         out = []
+        # Where "not available" phrases are, so "available" inside them is not counted twice.
         negative_spans = []
+        # First: "sold", "rented", "not available"...
         for rx, claimed in _NOT_AVAILABLE:
             for m in rx.finditer(s):
                 negative_spans.append(m.span())
+                # After "if", "whether" or "check" it is a question, not a claim.
                 if _AVAIL_HEDGE.search(s[:m.start()]):
                     continue
                 pid = self._owner(m.start(), refs, fallback)
                 if pid is None:
                     out.append(self._unattributed("availability", m.group(0), claimed))
                     continue
+                # Compare with the listing's status in the database.
                 status = self.listings[pid].status
                 ok = status != "available" if claimed == "not_available" else status == claimed
                 out.append(Claim("availability", m.group(0), claimed, pid, status, ok,
                                  "matches" if ok else f"recorded status is {status}"))
+        # Then: "available", "vacant"...
         for m in _AVAILABLE.finditer(s):
             # Skip "available" that is part of "not available" (handled above).
             if any(a <= m.start() < b for a, b in negative_spans):
@@ -425,6 +495,7 @@ class ClaimChecker:
             if pid is None:
                 out.append(self._unattributed("availability", m.group(0), "available"))
                 continue
+            # It must really be available.
             status = self.listings[pid].status
             ok = status == "available"
             out.append(Claim("availability", m.group(0), "available", pid, status, ok,
@@ -433,21 +504,28 @@ class ClaimChecker:
 
     def _features(self, s: str, refs, fallback) -> list[Claim]:
         """Check every amenity mentioned (pool, gym, lift...) against the listing's features."""
+        # "I can't confirm a pool" is honest, so not a claim.
         if _FEATURE_HEDGE.search(s):
             return []
+        # The amenity claims found.
         out = []
+        # Look for every amenity in the sentence.
         for name, rx in _AMENITY_RES.items():
             for m in rx.finditer(s):
                 pid = self._owner(m.start(), refs, fallback)
                 if pid is None:
                     out.append(self._unattributed("feature", m.group(0), name))
                     continue
+                # The amenities the listing really has.
                 have = feature_names(self.listings[pid].features)
+                # "No lift": we cannot verify that something is missing, so it fails.
                 if _NEGATION.search(s[:m.start()]):
                     out.append(Claim("feature", m.group(0), f"no {name}", pid, sorted(have), False,
                                      "the data records only what a listing has, so an absence cannot be verified"))
+                # The listing has it: pass.
                 elif name in have:
                     out.append(Claim("feature", m.group(0), name, pid, sorted(have), True, "listed feature"))
+                # The listing does not have it: fail.
                 else:
                     out.append(Claim("feature", m.group(0), name, pid, sorted(have), False,
                                      f"{name} is not among the listing's features"))

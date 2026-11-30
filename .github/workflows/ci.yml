@@ -1,3 +1,6 @@
+# CI: GitHub runs every test automatically on each push and pull request.
+# It starts a throwaway Postgres database, installs the app, and runs pytest.
+# A red cross on GitHub means a test failed; click it to see which one.
 name: tests
 on: [push, pull_request]
 jobs:

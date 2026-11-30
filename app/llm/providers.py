@@ -20,16 +20,25 @@ Real models sometimes wrap it in ```json fences or add a sentence.
 parse_json_reply() digs the JSON object out. The agents then check every
 value anyway, because model output is never trusted.
 """
+# json turns text into data and back.
 import json
+# re finds patterns in text (e.g. ``` fences).
 import re
+# Callable = a function.
 from collections.abc import Callable
+# Any = any type.
 from typing import Any
 
+# httpx sends requests over the internet.
 import httpx
 
+# The settings (timeouts, retries, temperature...).
 from app.config import Settings
+# A company's fact card.
 from app.llm.presets import Preset
+# Error types and the retry helper.
 from app.llm.retry import ProviderError, RetryableError, call_with_retries
+# The question and answer envelopes.
 from app.llm.types import ModelRequest, ModelResponse
 
 # Added to the system instructions whenever we need structured data back.
@@ -37,8 +46,10 @@ from app.llm.types import ModelRequest, ModelResponse
 JSON_INSTRUCTION = "Reply with one valid json object only: no other text, no code fences."
 
 
+# Dig a JSON object out of an AI reply.
 def parse_json_reply(text: str) -> Any | None:
     """Turn a model's reply into data. Returns None if no JSON can be found."""
+    # Remove spaces at both ends.
     s = text.strip()
     # Step 1: remove ```json ... ``` fences if the model added them.
     fence = re.match(r"^```[a-zA-Z]*\s*(.*?)\s*```$", s, re.DOTALL)
@@ -60,19 +71,23 @@ def parse_json_reply(text: str) -> Any | None:
     return None
 
 
+# Helper: add the "reply in JSON" line when needed.
 def _system_text(request: ModelRequest) -> str:
     """The system instructions, plus the 'reply in JSON' line when data is wanted."""
     return f"{request.system}\n\n{JSON_INSTRUCTION}" if request.json_output else request.system
 
 
+# Helper: shorten long error texts.
 def _short(text: str, limit: int = 300) -> str:
     """Cut a long error message down so logs stay readable."""
     return text if len(text) <= limit else text[:limit] + "..."
 
 
+# The connector for Groq, Gemini, Ollama and similar companies.
 class OpenAICompatibleProvider:
     """Talks to any company that speaks the OpenAI "chat completions" format (Groq, Gemini, Ollama...)."""
 
+    # Set up: name, web address, key, settings, JSON mode, and optional test helpers.
     def __init__(
         self,
         name: str,
@@ -83,6 +98,7 @@ class OpenAICompatibleProvider:
         http: httpx.Client | None = None,
         sleep: Callable[[float], None] | None = None,
     ):
+        # Remember everything (the address without a trailing "/").
         self.name = name
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
@@ -92,36 +108,48 @@ class OpenAICompatibleProvider:
         self.http = http or httpx.Client(timeout=settings.model_timeout_seconds)
         self.sleep = sleep
 
+    # The key is sent as "Bearer <key>" (only if there is one).
     def _headers(self) -> dict[str, str]:
         """The request headers: the API key goes in 'Authorization'."""
         return {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
 
+    # Send one request to the company.
     def _send(self, method: str, path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
         """Send one HTTP request and sort the answer into success, retry, or stop."""
+        # Send it...
         try:
             r = self.http.request(method, f"{self.base_url}{path}", json=body, headers=self._headers())
+        # ...took too long: worth retrying...
         except httpx.TimeoutException as err:
             raise RetryableError(f"{self.name}: no answer in time") from err
+        # ...network trouble: worth retrying.
         except httpx.TransportError as err:
             raise RetryableError(f"{self.name}: network problem ({err.__class__.__name__})") from err
         # 429 = too many requests; 5xx = the company's server had a problem. Both: wait and retry.
         if r.status_code == 429 or r.status_code >= 500:
             raise RetryableError(f"{self.name} answered {r.status_code}", retry_after=_retry_after(r))
+        # 401/403 = wrong key: retrying will not help.
         if r.status_code in (401, 403):
             raise ProviderError(f"{self.name} rejected the API key ({r.status_code}). Check the key in your .env file.")
+        # Any other error: stop with the company's message.
         if r.status_code >= 400:
             raise ProviderError(f"{self.name} answered {r.status_code}: {_short(r.text)}")
+        # Success: return the reply as data.
         return r.json()
 
+    # Helper: run a request with the retry settings.
     def _with_retries(self, fn: Callable[[], dict[str, Any]]) -> dict[str, Any]:
         """Run fn with the retry settings from config."""
+        # Settings: how many retries, first wait, longest wait.
         s = self.settings
         kwargs: dict[str, Any] = {"max_retries": s.model_max_retries, "base_delay": s.model_retry_base_seconds,
                                   "max_wait": s.model_retry_max_wait_seconds}
+        # Tests pass a fake pause.
         if self.sleep is not None:
             kwargs["sleep"] = self.sleep
         return call_with_retries(fn, **kwargs)
 
+    # Ask one question (OpenAI-style).
     def generate(self, request: ModelRequest) -> ModelResponse:
         """Ask the model one question and return its reply."""
         # Step 1: build the message in the shared chat format.
@@ -156,12 +184,14 @@ class OpenAICompatibleProvider:
             data=parse_json_reply(text) if request.json_output else None,
         )
 
+    # List the company's model names.
     def list_models(self) -> list[str]:
         """The model names this company offers right now (used by `python -m app.llm.check --list`)."""
         data = self._with_retries(lambda: self._send("GET", "/models"))
         return sorted(m.get("id", "") for m in data.get("data", []))
 
 
+# Read "retry-after" from the company's answer.
 def _retry_after(r: httpx.Response) -> float | None:
     """Read the 'retry-after' header (seconds to wait), if the company sent one."""
     value = r.headers.get("retry-after")
@@ -175,14 +205,18 @@ def _retry_after(r: httpx.Response) -> float | None:
 # model declines a request on safety grounds, Anthropic re-runs it on another
 # model in the same call. Haiku has no fallback, so it is not listed.
 _FALLBACK_MODELS = ("claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-2", "claude-fable-5-1", "claude-opus-5")
+# The name of that Anthropic feature.
 _FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 
+# The connector for Claude.
 class AnthropicProvider:
     """Talks to Anthropic Claude using the official `anthropic` Python library."""
 
+    # Its name.
     name = "anthropic"
 
+    # Set up the Claude connector (tests pass a fake client).
     def __init__(self, api_key: str | None, settings: Settings, client: Any = None):
         self.settings = settings
         if client is None:
@@ -198,10 +232,13 @@ class AnthropicProvider:
             # itself, waiting longer each time. We tell it how many times.
             client = anthropic.Anthropic(api_key=api_key, max_retries=settings.model_max_retries,
                                          timeout=settings.model_timeout_seconds)
+        # Remember the client.
         self.client = client
 
+    # Ask Claude one question.
     def generate(self, request: ModelRequest) -> ModelResponse:
         """Ask Claude one question and return its reply."""
+        # The Anthropic library (for its error types).
         import anthropic
 
         # Step 1: build the request.
@@ -248,10 +285,15 @@ class AnthropicProvider:
         )
 
 
+# Read a company's API key from the settings.
 def api_key_for(settings: Settings, preset: Preset) -> str | None:
     """The API key for a provider, read from settings (None if it needs none or none is set)."""
+    # This company needs no key (e.g. Ollama).
     if not preset.key_setting:
         return None
+    # Read the setting named on the fact card (e.g. groq_api_key).
     secret = getattr(settings, preset.key_setting, None)
+    # Unwrap the hidden value ("" if not set).
     value = secret.get_secret_value() if secret is not None else ""
+    # Empty means "no key".
     return value or None

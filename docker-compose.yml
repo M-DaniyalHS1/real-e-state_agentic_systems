@@ -1,3 +1,7 @@
+# docker-compose.yml: starts the whole system with one command: docker compose up
+#   db   = a Postgres database (with pgvector, for FAQ search by meaning)
+#   api  = the app itself, built from the Dockerfile, at http://localhost:8000
+# The username/password "gat" are for local development only.
 services:
   db:
     image: pgvector/pgvector:pg16

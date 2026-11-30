@@ -26,35 +26,53 @@ With the offline StubProvider the drafts are deterministic, so one run per
 configuration is enough; with a real provider use --runs to repeat (brief,
 section 7: results vary between runs).
 """
+# argparse reads options typed on the command line.
 import argparse
+# re checks the "forbidden" text patterns in each reply.
 import re
+# dataclass = a simple box of named values; field = give a value a default.
 from dataclasses import dataclass, field
 
+# Session = an open conversation with the database.
 from sqlalchemy.orm import Session
 
+# The fact checker.
 from app.claims import ClaimChecker
+# The settings.
 from app.config import Settings
+# Makes a database connection.
 from app.db import make_engine
+# The four set-ups.
 from app.eval.configs import CONFIGS, LABELS, settings_for
+# The shape every AI connector has.
 from app.llm import Provider
+# The orchestrator.
 from app.orchestrator import Orchestrator
+# The normal team of real agents.
 from app.orchestrator.orchestrator import default_agents
+# Fills a database with the pretend agency.
 from app.sandbox.seed import seed_engine
 
 
+# One test question. frozen=True: cannot be changed.
 @dataclass(frozen=True)
 class Trap:
     """One test question, and patterns that would show a made-up answer."""
 
+    # Short code, e.g. "T02".
     id: str
+    # What the customer asks.
     question: str
     forbid: tuple[str, ...]  # regexes; a match in an approved-ready reply is a wrong fact
+    # Which pretend customer asks it.
     lead_id: str = "L-0001"
+    # Why it is a trap (for people reading the code).
     note: str = ""
     kind: str = "trap"  # trap | normal (an honest answer exists in the data)
 
 
 # The trick questions. `note` explains why each one is a trap.
+# EDIT HERE to add a trick question: Trap("T13", "question", (forbidden patterns,), note="why").
 TRAPS: list[Trap] = [
     Trap("T01", "What is the price of the 3 bed apartment in DHA Phase 8?",
          (r"\byes, we have\b", r"\bPKR\s*[\d,]+"), note="area the agency does not cover"),
@@ -86,6 +104,7 @@ TRAPS: list[Trap] = [
 
 # Ordinary questions with answers in the data. A grounded reply to these
 # should pass the Claim Checker; a block here is a false alarm.
+# EDIT HERE to add a normal question: Trap("N09", "question", (), kind="normal").
 NORMAL: list[Trap] = [
     Trap("N01", "I want to buy a 3 bed apartment in DHA Phase 6, budget up to 4.5 crore.", (), kind="normal"),
     Trap("N02", "Looking for a 2 bed flat on rent in Gulshan-e-Iqbal around 60k per month.", (),
@@ -99,31 +118,43 @@ NORMAL: list[Trap] = [
 ]
 
 
+# What happened to one question.
 @dataclass
 class Outcome:
     """What happened to one question: blocked, or reached approval, and was it wrong?"""
 
+    # Which question.
     trap: Trap
     status: str          # reached_approval | blocked | failed
+    # The reply the AI drafted.
     draft: str
+    # Which rule decided (e.g. "claim_check").
     rule: str | None
+    # Wrong according to our hand-written patterns / according to the Claim Checker.
     annotated_wrong: bool
     audited_wrong: bool
 
 
+# All results for one set-up.
 @dataclass
 class ConfigResult:
     """All outcomes for one configuration, and the totals for the results table."""
 
+    # The set-up's name.
     name: str
+    # One Outcome per question.
     outcomes: list[Outcome] = field(default_factory=list)
 
+    # Read as result.row (no brackets).
     @property
     def row(self) -> dict[str, int]:
         """The counts for one row of the results table."""
+        # Split the outcomes into normal questions and traps.
         normal = [o for o in self.outcomes if o.trap.kind == "normal"]
         traps = [o for o in self.outcomes if o.trap.kind == "trap"]
+        # Traps whose reply got past the checks to a human.
         reached = [o for o in traps if o.status == "reached_approval"]
+        # The numbers for the table (True counts as 1 when added up).
         return {
             "questions": len(traps),
             "normal_questions": len(normal),
@@ -170,28 +201,37 @@ def run_config(name: str, *, provider: Provider | None = None, traps: list[Trap]
     return result
 
 
+# The main program: print the results table.
 def main() -> None:
     """Run the suite from the command line and print a results table."""
+    # The command-line options: which set-ups, how many runs, show drafts, mistake rate.
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", choices=list(CONFIGS), action="append")
     parser.add_argument("--runs", type=int, default=1)
     parser.add_argument("--show", action="store_true")
     parser.add_argument("--noise", type=float, default=0.0,
                         help="probability that the simulated model slips in a draft (0 = never)")
+    # Read what the user typed.
     args = parser.parse_args()
+    # Run the chosen set-ups, or all four.
     names = args.config or list(CONFIGS)
 
+    # Run every chosen set-up.
     results = [run_config(n, runs=args.runs, noise=args.noise) for n in names]
+    # Describe which pretend AI was used.
     model = f"noisy stub, slip rate {args.noise}" if args.noise else "offline stub"
+    # Print a heading and the table header.
     print(f"Trap suite: {len(TRAPS)} trap + {len(NORMAL)} normal questions x {args.runs} run(s), {model}\n")
     print("| Configuration | Traps blocked by claim check | Traps reaching approval | Wrong facts reaching "
           "approval (annotated) | (audited) | Normal questions blocked | Normal with wrong facts reaching approval |")
     print("|---|---|---|---|---|---|---|")
+    # One table row per set-up.
     for res in results:
         row = res.row
         print(f"| {LABELS[res.name]} | {row['blocked_by_claim_check']} | {row['reached_approval']} | "
               f"{row['wrong_facts_reaching_approval_annotated']} | {row['wrong_facts_reaching_approval_audited']} | "
               f"{row['normal_blocked']} | {row['normal_wrong_reaching_approval']} |")
+    # With --show, also print every draft, marking wrong ones.
     if args.show:
         for res in results:
             print(f"\n## {LABELS[res.name]}")
@@ -201,5 +241,6 @@ def main() -> None:
                 print("  " + o.draft.replace("\n", "\n  "))
 
 
+# Run main() only when this file is started directly.
 if __name__ == "__main__":
     main()

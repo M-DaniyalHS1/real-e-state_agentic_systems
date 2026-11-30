@@ -1,3 +1,6 @@
+# pyproject.toml: the project's ID card. It names the project, lists the
+# packages it needs (dependencies), and holds pytest's settings.
+# TO ADD A PACKAGE: add it to "dependencies" below, then run: pip install -e ".[dev]"
 [project]
 name = "governed-ai-teams"
 version = "0.1.0"

@@ -16,9 +16,17 @@ An action type that is not in this catalogue is denied. Defaults follow the
 brief (section 4); roles and timeouts can be overridden in settings
 (GAT_APPROVAL_ROLES, GAT_APPROVAL_TIMEOUTS).
 """
+# dataclass = a simple box of named values.
 from dataclasses import dataclass
 
+# The settings can override who approves and how long they have.
 from app.config import Settings
+
+# HOW TO ADD A NEW ACTION TYPE: add one ActionSpec(...) line to _SPECS below,
+# then write its check/apply functions in the matching app/adapters/ file.
+# HOW TO CHANGE WHO APPROVES OR HOW LONG THEY HAVE: change the roles tuple or
+# the number of minutes in that action's line (or set GAT_APPROVAL_ROLES /
+# GAT_APPROVAL_TIMEOUTS in .env without touching code).
 
 # The staff roles that exist at the agency.
 ROLES = ("admin", "sales_manager", "property_agent", "accountant")
@@ -28,10 +36,12 @@ ROLES = ("admin", "sales_manager", "property_agent", "accountant")
 STR, INT, DICT, LIST = "str", "int", "dict", "list"
 
 
+# One line of the menu. frozen=True: cannot be changed while running.
 @dataclass(frozen=True)
 class ActionSpec:
     """The rules sheet for one kind of action (one line of the menu)."""
 
+    # The action's name, e.g. "send_reply".
     name: str
     agents: frozenset[str]            # sub-agents allowed to propose it
     params: dict[str, str]            # exact parameter set: name -> type
@@ -44,6 +54,9 @@ class ActionSpec:
     outreach: bool = False            # direct marketing (PECA s.25: unsubscribe)
 
 
+# The full menu. Each ActionSpec reads, in order:
+#   name, agents allowed to ask, details needed (name -> kind),
+#   roles that may approve, minutes to decide, adapter that does it, extra flags.
 _SPECS = [
     # Responder: replies, prices, negotiation.
     ActionSpec("send_reply", frozenset({"responder"}),
@@ -107,14 +120,20 @@ _SPECS = [
 CATALOG: dict[str, ActionSpec] = {s.name: s for s in _SPECS}
 
 
+# Who may approve this action?
 def roles_for(spec: ActionSpec, settings: Settings) -> list[str]:
     """Which roles may approve this action (settings can override the default)."""
+    # Use the roles from settings if set for this action, else the menu's default.
     roles = settings.approval_roles.get(spec.name, list(spec.roles))
+    # Keep only real role names (a typo in settings is silently dropped).
     return [r for r in roles if r in ROLES]
 
 
+# How long may this action wait for a decision?
 def timeout_for(spec: ActionSpec | None, action_type: str, settings: Settings) -> int:
     """How many minutes this action waits for a human decision before it expires."""
+    # A timeout set in the settings wins.
     if action_type in settings.approval_timeouts:
         return settings.approval_timeouts[action_type]
+    # Otherwise the menu's default, or the general default for unknown actions.
     return spec.timeout_minutes if spec else settings.approval_default_timeout_minutes
