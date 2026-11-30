@@ -2,6 +2,8 @@
 
 Final Year Project, Team AbstractMinds, BS Computer Science, IMCS, University of Sindh.
 
+**New here? Read the [project guide](docs/PROJECT_GUIDE.md) first.**
+
 A multi-agent AI system for a real estate agency. An Orchestrator takes each task and
 delegates it to specialist sub-agents. Language models understand and draft; they never
 decide what is permitted. Every step is written to a tamper-evident audit log.
@@ -32,8 +34,10 @@ Done so far:
 
 ## Layout
 
-New to the code? Start with [docs/CODE_TOUR.md](docs/CODE_TOUR.md), a beginner-friendly walk
-through one enquiry's path through the files. Every file also opens with a short plain-English
+New to the project? Start with [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md): the architecture in
+one picture, how an enquiry flows, what to read first, what every folder and file does, and how
+to run it on Windows. Then [docs/CODE_TOUR.md](docs/CODE_TOUR.md) walks one enquiry's path
+through the files in more detail. Every file also opens with a short plain-English
 note on what it does and why.
 
 ```
