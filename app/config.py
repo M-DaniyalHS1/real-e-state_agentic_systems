@@ -11,8 +11,13 @@ file in the project folder works too.
 """
 from functools import lru_cache
 
-from pydantic import AliasChoices, Field, SecretStr, model_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+# Quote marks that sometimes end up around a pasted API key: straight quotes,
+# backticks, and the "curly" quotes that Word, WhatsApp or a web page put in.
+_KEY_QUOTES = "\"'`\u201c\u201d\u2018\u2019"
 
 
 class Settings(BaseSettings):
@@ -212,6 +217,29 @@ class Settings(BaseSettings):
     # estimate "human time" in the weekly report.
     review_minutes_per_approval: float = 2.0
     minutes_per_callback: float = 5.0
+
+    @field_validator("groq_api_key", "gemini_api_key", "anthropic_api_key", "model_api_key", mode="before")
+    @classmethod
+    def _clean_api_key(cls, value):
+        """Remove stray spaces and quote marks around an API key copied into .env."""
+        # Keys pasted into .env often pick up extra characters, for example
+        #   GAT_GROQ_API_KEY= "gsk_abc123"   (a space, then quotes)
+        # or a hidden tab / Windows line ending at the end. The AI company sees
+        # those characters as part of the key and answers "401 wrong key".
+        # Step 1: only text needs cleaning (None or an already-secret value is left alone).
+        if not isinstance(value, str):
+            return value
+        # Step 2: peel spaces, tabs, line endings and quote marks (straight,
+        # curly from Word/WhatsApp, and backticks) off both ends. Repeat until
+        # nothing changes, so a mix like ' "key" ' is fully cleaned.
+        cleaned = value
+        while True:
+            peeled = cleaned.strip().strip(_KEY_QUOTES)
+            if peeled == cleaned:
+                break
+            cleaned = peeled
+        # Step 3: an empty result means "no key", same as leaving the line out.
+        return cleaned or None
 
     @model_validator(mode="after")
     def _fill_model_names(self) -> "Settings":
