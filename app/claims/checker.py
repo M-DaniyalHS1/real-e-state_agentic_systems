@@ -167,7 +167,9 @@ _YOUR_BUDGET_BEFORE = re.compile(
 # "the available listings", "available house listings": "available" used to describe a
 # group of listings, naming none of them. Not a claim about any one listing.
 _AVAILABLE_GROUP_AFTER = re.compile(
-    r"^\s+(?:\w+\s+){0,2}?(?:listings?|options?|propert(?:y|ies)|units?|homes?|houses?|flats?|apartments?|plots?)\b",
+    # Up to two describing words in between ("3-bedroom", "office"), hyphens of any kind allowed.
+    r"^\s+(?:[\w\-\u2010-\u2015]+\s+){0,2}?(?:listings?|options?|propert(?:y|ies)|units?|homes?|houses?|"
+    r"flats?|apartments?|plots?|spaces?|offices?|shops?)\b",
     re.I)
 # Words that state a price ("costs", "priced at", "is available at"). A sentence with
 # these is a price claim, even if it also mentions the customer's budget.

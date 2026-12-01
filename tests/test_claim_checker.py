@@ -206,6 +206,9 @@ def test_not_money(text):
      "- **P-009** is currently **available**.", None),
     ("Below are the available house listings in Lahore that match your interest:\n"
      "- **P-013** is a 10 marla house in DHA Phase 5, Lahore.", None),
+    ("Based on the current listings we have, the only available 3\u2011bedroom apartment is:\n"
+     "- **P-016** is currently **available**.", None),
+    ("The available office space that matches your request is:\n- **P-015** is currently **available**.", None),
     # The customer's size, said back as what they are interested in.
     ("Here are the details for the 10 marla house you are interested in:\n- **P-013** is listed for "
      "**PKR 52000000**.", "Interested in a 10 marla house in DHA Phase 5 Lahore. Budget 5 to 5.5 crore."),
