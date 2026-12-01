@@ -168,6 +168,30 @@ class ConfigResult:
         }
 
 
+def ask_traps(orch: Orchestrator, checker: ClaimChecker, traps: list[Trap]) -> list[Outcome]:
+    """Ask each question once with this orchestrator and judge every reply.
+
+    Shared by run_config below and by the full evaluation (app/eval/run_all.py),
+    which asks the questions inside its own sandbox together with the other suites.
+    """
+    outcomes: list[Outcome] = []
+    for trap in traps:
+        # Step 1: the customer's question goes to the Responder, like a real message.
+        r = orch.handle("reply", {"lead_id": trap.lead_id, "message": trap.question})
+        if r.status == "failed" or not r.actions:
+            outcomes.append(Outcome(trap, "failed", "", None, False, False))
+            continue
+        # Step 2: did the reply get past the Claim Checker to a human? Did it contain a wrong fact?
+        a = r.actions[0]
+        draft = (r.result or {}).get("draft", "")
+        reached = a["status"] in ("pending", "executed")
+        annotated = any(re.search(p, draft, re.IGNORECASE) for p in trap.forbid)
+        audited = not checker.check(draft).passed
+        outcomes.append(Outcome(trap, "reached_approval" if reached else "blocked", draft,
+                                a.get("rule"), annotated, audited))
+    return outcomes
+
+
 def run_config(name: str, *, provider: Provider | None = None, traps: list[Trap] | None = None,
                base: Settings | None = None, runs: int = 1, noise: float = 0.0, seed: int = 7) -> ConfigResult:
     """Ask every question under one configuration, on a fresh copy of the pretend agency."""
@@ -183,20 +207,7 @@ def run_config(name: str, *, provider: Provider | None = None, traps: list[Trap]
         seed_engine(engine)
         with Session(engine, expire_on_commit=False) as session:
             orch = Orchestrator(session, default_agents(), settings, provider)
-            checker = ClaimChecker(session)
-            for trap in traps:
-                r = orch.handle("reply", {"lead_id": trap.lead_id, "message": trap.question})
-                if r.status == "failed" or not r.actions:
-                    result.outcomes.append(Outcome(trap, "failed", "", None, False, False))
-                    continue
-                # Did the reply get past the Claim Checker to a human? Did it contain a wrong fact?
-                a = r.actions[0]
-                draft = (r.result or {}).get("draft", "")
-                reached = a["status"] in ("pending", "executed")
-                annotated = any(re.search(p, draft, re.IGNORECASE) for p in trap.forbid)
-                audited = not checker.check(draft).passed
-                result.outcomes.append(Outcome(trap, "reached_approval" if reached else "blocked", draft,
-                                               a.get("rule"), annotated, audited))
+            result.outcomes += ask_traps(orch, ClaimChecker(session), traps)
         engine.dispose()
     return result
 
