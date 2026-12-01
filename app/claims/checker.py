@@ -156,7 +156,19 @@ _NO_MATCH = re.compile(
 # Words that show the customer's own figure is being repeated back ("your budget of 50 lakh",
 # "an offer such as 3.5 crore"), not stated as a listing's price.
 _RESTATE = re.compile(r"\b(?:budget|offer|offers|offered|propos\w*|mention\w*|asked|requested|such\s+as|"
-                      r"within|up\s+to|around|you\s+(?:wish|want|would\s+like))\b", re.I)
+                      r"within|up\s+to|around|you\s+(?:wish|want|would\s+like))\b"
+                      # Added after fresh run 1: "the 10 marla house you are interested in".
+                      r"|\binterested\s+in\b|\blooking\s+for\b", re.I)
+# "your budget of 5 to 5.5 crore": the amount right after these words is the customer's
+# budget, even in a sentence that also names a listing ("P-013 falls within your budget of ...").
+_YOUR_BUDGET_BEFORE = re.compile(
+    r"\byour\s+(?:stated\s+|total\s+)?budget\s+(?:of\s+|is\s+|range\s+of\s+|between\s+|up\s+to\s+)?"
+    r"(?:(?:PKR|Rs\.?)\s*)?(?:[\d.,]+\s*(?:crore|lakh|million)?\s*(?:to|-|and)\s*(?:(?:PKR|Rs\.?)\s*)?)?$", re.I)
+# "the available listings", "available house listings": "available" used to describe a
+# group of listings, naming none of them. Not a claim about any one listing.
+_AVAILABLE_GROUP_AFTER = re.compile(
+    r"^\s+(?:\w+\s+){0,2}?(?:listings?|options?|propert(?:y|ies)|units?|homes?|houses?|flats?|apartments?|plots?)\b",
+    re.I)
 # Words that state a price ("costs", "priced at", "is available at"). A sentence with
 # these is a price claim, even if it also mentions the customer's budget.
 _PRICE_VERB = re.compile(r"\b(?:costs?|priced|price\s+(?:is|of)|listed\s+(?:at|for)|available\s+(?:at|for)|"
@@ -470,6 +482,13 @@ class ClaimChecker:
                     and _repeats_customer(s):
                 out.append(Claim("price", raw, amount, None, amount, True, "the customer's own figure, repeated"))
                 continue
+            # The customer's own figure sitting right after "your budget of" is their budget,
+            # even when the sentence names a listing ("P-013 falls within your budget of
+            # 5 to 5.5 crore"). Only that exact spot is excused, and never with agreeing words.
+            if amount in self._customer_amounts and _YOUR_BUDGET_BEFORE.search(s[:start]) \
+                    and _repeats_customer(s):
+                out.append(Claim("price", raw, amount, None, amount, True, "the customer's own budget, repeated"))
+                continue
             # Which listing is this price about?
             pid = self._owner(start, refs, fallback)
             if pid is None:
@@ -502,7 +521,10 @@ class ClaimChecker:
             unit = re.sub(r"\s+", " ", m.group("unit").lower())
             pid = self._owner(m.start(), refs, fallback)
             # The customer's own size repeated back ("no 1 kanal house in F-7") is not a claim.
-            if pid is None and re.sub(r"\s+", " ", m.group(0).lower()) in self._customer_sizes and _repeats_customer(s):
+            # Also in a "nothing matches" sentence that names no listing, even after an
+            # earlier sentence named one ("We do not have a 1 kanal house in F-7").
+            if (pid is None or (not refs and _NO_MATCH.search(s))) \
+                    and re.sub(r"\s+", " ", m.group(0).lower()) in self._customer_sizes and _repeats_customer(s):
                 out.append(Claim("size", m.group(0), m.group(0), None, None, True, "the customer's own figure, repeated"))
                 continue
             if pid is None:
@@ -536,7 +558,8 @@ class ClaimChecker:
             n = int(m.group("num"))
             pid = self._owner(m.start(), refs, fallback)
             # The customer's own "2 bed" repeated back in a "nothing matches" sentence is not a claim.
-            if pid is None and n in self._customer_beds and _repeats_customer(s):
+            if (pid is None or (not refs and _NO_MATCH.search(s))) and n in self._customer_beds \
+                    and _repeats_customer(s):
                 out.append(Claim("bedrooms", m.group(0), n, None, None, True, "the customer's own figure, repeated"))
                 continue
             if pid is None:
@@ -584,6 +607,9 @@ class ClaimChecker:
             pid = self._owner(m.start(), refs, fallback)
             # "We don't have any listing available that matches" names no listing: not a claim.
             if pid is None and _NO_MATCH.search(s):
+                continue
+            # "Here are the available listings" describes a group and names no listing: not a claim.
+            if pid is None and _AVAILABLE_GROUP_AFTER.match(s[m.end():]):
                 continue
             if pid is None:
                 out.append(self._unattributed("availability", m.group(0), "available"))
