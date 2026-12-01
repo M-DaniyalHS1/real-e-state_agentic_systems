@@ -15,14 +15,22 @@ Checks before any message goes (any failure stops it):
     PKR 175,000 is stopped.
   * viewing slot offers and reminders are written from templates in
     app/tools/calendar.py, so their wording is never the AI's.
+  * email: when real email is switched on (GAT_EMAIL_PROVIDER=gmail in
+    .env), an email message must have a safe address to go to and the
+    Gmail settings must be complete. See email_sender.py.
+
+Real email: with GAT_EMAIL_PROVIDER=gmail, a message whose channel is
+"email" is saved as before AND really sent through Gmail, as the very last
+step. If Gmail refuses, the whole action is undone and refused. With the
+default (sandbox), nothing leaves the computer.
 """
 # timedelta = a length of time.
 from datetime import timedelta
 # Any = any type.
 from typing import Any
 
-# Env = the adapter's toolbox (database, settings, current time).
-from app.adapters import Env
+# Env = the adapter's toolbox; AdapterError = "the outside world said no".
+from app.adapters import AdapterError, Env, email_sender
 # Finds every money amount written in a text ("PKR 150,000", "1.5 lakh"...).
 from app.claims.checker import money_amounts
 # The tables used here.
@@ -67,8 +75,29 @@ def _record(env: Env, action_type: str, channel: str, text: str, lead: Lead | No
             lead.stage = "contacted"
     # Save.
     env.session.flush()
-    # Report the message id and channel.
-    return {"message_id": msg.id, "channel": channel}
+    # The receipt: the message id and channel.
+    result = {"message_id": msg.id, "channel": channel}
+    # Real email switched on and this message goes by email? Really send it now,
+    # as the LAST step, so nothing after it can fail and leave a half-done action.
+    if channel == "email" and email_sender.enabled(env.settings):
+        try:
+            # Send it through Gmail and add the receipt (where it went, subject).
+            result.update(email_sender.send(env.settings, lead.email if lead else None, action_type, text))
+        except email_sender.EmailError as exc:
+            # Gmail said no: refuse the action (the executor then undoes the saved row).
+            raise AdapterError(str(exc)) from None
+    # Report what happened.
+    return result
+
+
+# Helper: is there a problem with sending by email right now?
+def _email_problem(env: Env, channel: str, lead: Lead) -> str | None:
+    """With real email on, check the email can really go (asked before anyone approves)."""
+    # Only matters for email, and only when real email is on.
+    if channel != "email" or not email_sender.enabled(env.settings):
+        return None
+    # Ask the email sender: settings complete? safe address?
+    return email_sender.check(env.settings, lead.email)
 
 
 # --- replies and follow-ups (text written by an agent, already claim-checked) ---
@@ -76,13 +105,15 @@ def _record(env: Env, action_type: str, channel: str, text: str, lead: Lead | No
 # Can a reply go out?
 def check_reply(env: Env, p: dict[str, Any]) -> str | None:
     """A reply or price offer may go to any active lead."""
+    lead = _active_lead(env, p["lead_id"])
     # The lead must be active.
-    if _active_lead(env, p["lead_id"]) is None:
+    if lead is None:
         return f"lead {p['lead_id']} does not exist or is no longer active"
     # If a listing is mentioned (price offers), it must exist.
     if "property_id" in p and env.session.get(Property, str(p["property_id"]).upper()) is None:
         return f"listing {p['property_id']} does not exist"
-    return None
+    # By real email: there must be somewhere safe to send it.
+    return _email_problem(env, p.get("channel") or lead.channel, lead)
 
 
 # Send the reply.
@@ -106,7 +137,8 @@ def check_followup(env: Env, p: dict[str, Any]) -> str | None:
     # Must have a phone or email to send to.
     if not (lead.phone or lead.email):
         return f"lead {lead.id} has no phone or email"
-    return None
+    # By real email: there must be somewhere safe to send it.
+    return _email_problem(env, p["channel"], lead)
 
 
 # Send the follow-up.
@@ -151,9 +183,13 @@ def send_payment_reminder(env: Env, p: dict[str, Any]) -> dict[str, Any]:
 # Can these viewing times be offered?
 def check_slot_offer(env: Env, p: dict[str, Any]) -> str | None:
     """Every offered slot must be real, in the future and still free."""
+    lead = _active_lead(env, p["lead_id"])
     # The lead must be active.
-    if _active_lead(env, p["lead_id"]) is None:
+    if lead is None:
         return f"lead {p['lead_id']} does not exist or is no longer active"
+    # By real email: there must be somewhere safe to send it.
+    if problem := _email_problem(env, p["channel"], lead):
+        return problem
     # The channel must be one we know.
     if p["channel"] not in CHANNELS:
         return f"unknown channel {p['channel']!r}"
@@ -199,13 +235,15 @@ def check_viewing_reminder(env: Env, p: dict[str, Any]) -> str | None:
     # Too late to remind.
     if appt.start <= env.now:
         return f"viewing {appt.id} has already started"
+    lead = _active_lead(env, appt.lead_id)
     # The lead must be active.
-    if _active_lead(env, appt.lead_id) is None:
+    if lead is None:
         return f"lead {appt.lead_id} is no longer active"
     # Known channel.
     if p["channel"] not in CHANNELS:
         return f"unknown channel {p['channel']!r}"
-    return None
+    # By real email: there must be somewhere safe to send it.
+    return _email_problem(env, p["channel"], lead)
 
 
 # Send the reminder, using the fixed template.

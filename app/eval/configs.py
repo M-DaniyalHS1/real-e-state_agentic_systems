@@ -42,4 +42,6 @@ def settings_for(name: str, base: Settings | None = None) -> Settings:
     base = base or Settings()
     # Make a copy and overwrite only the three switches. The original
     # settings are left untouched, so one experiment cannot affect another.
-    return base.model_copy(update=CONFIGS[name])
+    # Email is always kept in the sandbox here: an evaluation sends hundreds of
+    # pretend messages and must never send real emails, even if .env has Gmail on.
+    return base.model_copy(update={**CONFIGS[name], "email_provider": "sandbox"})

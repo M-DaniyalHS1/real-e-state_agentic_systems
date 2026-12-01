@@ -46,7 +46,8 @@ app/
   agents/         sub-agents: lead_qualification, responder, appointment, crm_followup,
                   content, collections, voice, kpi_report; scripted.py is the "fully tricked"
                   test agent
-  adapters/       sandbox calendar, messaging, CRM, social, payments, voice (executor only)
+  adapters/       sandbox calendar, messaging, CRM, social, payments, voice (executor only);
+                  email_sender.py really sends email through Gmail when switched on
   approval/       Approval Agent: catalogue, rules, gate, timeout sweeper, queue logins
   claims/         Claim Checker: exact-match fact check of outgoing drafts (no LLM)
   retrieval/      embeddings (pluggable, offline default) and FAQ / policy search
@@ -530,6 +531,24 @@ python -m app.demo --sqlite --replies
 
 Code: `app/llm/presets.py` (provider table), `app/llm/providers.py` (connectors),
 `app/llm/retry.py` (waiting and retrying), `app/llm/check.py` (connection test).
+
+## Real email (Gmail)
+
+Off by default. With `GAT_EMAIL_PROVIDER=gmail` in `.env`, every approved message whose
+channel is `email` is also **really sent** through a Gmail account, using a Google
+**App Password** over encrypted SMTP (`smtp.gmail.com:465`). WhatsApp and SMS stay pretend.
+Step-by-step setup in plain words: **[docs/GMAIL_SETUP.md](docs/GMAIL_SETUP.md)**.
+
+- **Same safety as before.** Sending is the last step of the messaging adapter, so the
+  Claim Checker and the approval gate have already said yes. If Gmail refuses, the action is
+  undone and refused (`adapter_refused`).
+- **Stopped before approval** (`adapter_check`): incomplete email settings, a customer with
+  no email address, or a made-up sandbox address such as `tariq@example.com`.
+- **Demo safety switch:** `GAT_EMAIL_TEST_RECIPIENT=you@gmail.com` sends every email to that
+  one inbox, with a line saying who it was meant for.
+- **Check the setup:** `python -m app.email_check` (add `--send` for one test email).
+- **Selling it:** point `GAT_EMAIL_ADDRESS` / `GAT_EMAIL_PASSWORD` (and, if not Google,
+  `GAT_EMAIL_SMTP_HOST` / `GAT_EMAIL_SMTP_PORT`) at the company's own domain email.
 
 ## Evaluation
 

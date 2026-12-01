@@ -132,7 +132,8 @@ def main() -> None:
     seed_engine(engine)
     with Session(engine, expire_on_commit=False) as session:
         # Step 2: play every customer and print one line each, then the summary.
-        res = run_leads(Orchestrator(session, default_agents(), Settings()), session)
+        # (email_provider="sandbox": a test run never sends real emails, even if .env has Gmail on.)
+        res = run_leads(Orchestrator(session, default_agents(), Settings(email_provider="sandbox")), session)
         for x in res.leads:
             print(f"{x.lead_id}: first response {x.first_response_s}s, reply {x.reply_status}, "
                   f"viewing {x.listing or '-'} {'booked' if x.viewing_booked else ''}")

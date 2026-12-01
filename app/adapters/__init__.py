@@ -26,6 +26,8 @@ import it; tests/test_adapters.py fails if one does.
     calendar.py   book_viewing
     messaging.py  send_reply, negotiate_price, send_followup, send_payment_reminder,
                   offer_viewing_slots, send_viewing_reminder
+                  (email_sender.py really sends the email ones through Gmail when
+                  GAT_EMAIL_PROVIDER=gmail; see docs/GMAIL_SETUP.md)
     crm.py        crm_update, crm_delete, crm_merge
     social.py     publish_post
     payments.py   issue_refund
