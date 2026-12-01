@@ -48,7 +48,15 @@ allowed.
 Not claims: amenities in a sentence that says it cannot confirm them ("I don't
 have information on a pool for P-005"), and availability after "if",
 "whether" or "check" ("I'll check whether P-008 is available"). Prices and
-sizes are checked in every sentence, hedged or not.
+sizes are checked in every sentence, hedged or not, with one exception: the
+customer's own figures repeated back ("nothing within your budget of 50 lakh"),
+when the checker is given the customer's message. An unknown ID is not a claim
+in a sentence that says we have no information on it.
+
+Weeks 11-12: these exceptions were added after the first real-model (Groq) run.
+Real models write correct but differently worded replies ("not currently
+available", "**sold**", "does not specify whether it is furnished"), and the
+first version of this checker blocked several of them as false alarms.
 """
 # re finds patterns in text (prices, sizes, listing IDs).
 import re
@@ -91,9 +99,12 @@ _ID_RE = re.compile(r"\bP-\d{3,}\b", re.IGNORECASE)
 
 # Phrases that say a listing is NOT available, and what they mean.
 _NOT_AVAILABLE = [
-    (re.compile(r"\b(?:has\s+been|been|already|is|was|now)\s+sold\b|\bsold\s+out\b", re.I), "sold"),
-    (re.compile(r"\b(?:has\s+been|been|already|is|was|now)\s+rented(?:\s+out)?\b", re.I), "rented"),
-    (re.compile(r"\bno\s+longer\s+available\b|\bnot\s+available\b|\bunavailable\b|\boff\s+the\s+market\b", re.I),
+    # "is sold", "marked as sold", 'status is "sold"' (quotes are allowed before the word).
+    (re.compile(r"\b(?:has\s+been|been|already|is|was|now|as)\s+[\"“']?sold\b|\bsold\s+out\b", re.I), "sold"),
+    (re.compile(r"\b(?:has\s+been|been|already|is|was|now|as)\s+[\"“']?rented(?:\s+out)?\b", re.I), "rented"),
+    # "not available", "not currently available", "isn't available", "unavailable"...
+    (re.compile(r"\bno\s+longer\s+available\b|\b(?:not|isn'?t)\s+(?:currently\s+|presently\s+|now\s+|yet\s+|still\s+)?"
+                r"available\b|\bunavailable\b|\boff\s+the\s+market\b", re.I),
      "not_available"),
 ]
 # Phrases that say a listing IS available, and "hedge" words that mean we are
@@ -130,7 +141,29 @@ _NEGATION = re.compile(r"\b(?:no|not|without|lacks?|doesn'?t|does\s+not|isn'?t|i
 _FEATURE_HEDGE = re.compile(
     r"\b(?:don'?t|do\s+not|doesn'?t)\s+have\s+(?:any\s+)?(?:information|details|data|a\s+record)\b"
     r"|\bno\s+(?:information|details|record)\b|\bcan(?:'?t|not)\s+confirm\b|\bwill\s+confirm\b"
-    r"|\bto\s+confirm\b|\bnot\s+(?:sure|listed|recorded)\b|\bcheck\s+with\b", re.I)
+    r"|\bto\s+confirm\b|\bnot\s+(?:sure|listed|recorded)\b|\bcheck\s+with\b"
+    # Added after the real-model run: "does not specify whether it is furnished",
+    # "do not include information about a generator", "whether it has a pool".
+    r"|\b(?:do(?:es)?\s+not|don'?t|doesn'?t)\s+(?:specify|include|mention|say|state|list)\b|\bwhether\b", re.I)
+
+# A sentence that says "we have nothing that matches" ("I don't have any listings
+# that match...", "we could not find..."). The customer's own figures repeated
+# in such a sentence, and an unknown ID the customer asked about, are not claims.
+_NO_MATCH = re.compile(
+    r"\b(?:do(?:es)?\s+not|don'?t|doesn'?t|could\s+not|couldn'?t|cannot|can'?t|unable\s+to)\s+"
+    r"(?:currently\s+)?(?:have|find|see|locate|confirm|provide|share)\b|\bno\s+(?:such\s+)?(?:listings?|properties|"
+    r"information|details|record|matching)\b|\bnot\s+(?:in\s+our|on\s+our|found)\b", re.I)
+# Words that show the customer's own figure is being repeated back ("your budget of 50 lakh",
+# "an offer such as 3.5 crore"), not stated as a listing's price.
+_RESTATE = re.compile(r"\b(?:budget|offer|offers|offered|propos\w*|mention\w*|asked|requested|such\s+as|"
+                      r"within|up\s+to|around|you\s+(?:wish|want|would\s+like))\b", re.I)
+# Words that state a price ("costs", "priced at", "is available at"). A sentence with
+# these is a price claim, even if it also mentions the customer's budget.
+_PRICE_VERB = re.compile(r"\b(?:costs?|priced|price\s+(?:is|of)|listed\s+(?:at|for)|available\s+(?:at|for)|"
+                         r"sells?\s+for|rent\s+is|asking)\b", re.I)
+# Words that would turn the customer's figure into a promise ("yours for 3.5 crore"). Never allowed.
+_ACCEPT = re.compile(r"\b(?:accept\w*|agree[ds]?|deal|approved|yours\s+for|can\s+(?:have|get|buy)\s+it|"
+                     r"discount\w*\s+(?:of|to))\b", re.I)
 
 # Words for each property type, used to spot "the flat in Clifton Block 5".
 _TYPE_WORDS = {
@@ -261,6 +294,22 @@ def money_amounts(sentence: str) -> list[tuple[int, int, int, str]]:
     return found
 
 
+# Curly quotes and apostrophes that real models write, mapped to plain ones.
+_PLAIN_QUOTES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u201c": '"', "\u201d": '"'})
+
+
+def _repeats_customer(sentence: str) -> bool:
+    """True if the sentence is repeating the customer's figures back, without agreeing to them."""
+    # It must sound like a repeat ("your budget of", "such as") or a "nothing matches" sentence...
+    if not (_RESTATE.search(sentence) or _NO_MATCH.search(sentence)):
+        return False
+    # ...and must not agree to anything. "cannot agree" is fine; "we agree" is not.
+    for m in _ACCEPT.finditer(sentence):
+        if not re.search(r"\b(?:not|never|cannot|can'?t|won'?t|unable\s+to)\b[^.,;]{0,20}$", sentence[:m.start()], re.I):
+            return False
+    return True
+
+
 # --- the checker --------------------------------------------------------------------
 
 class ClaimChecker:
@@ -290,6 +339,11 @@ class ClaimChecker:
             if pid in self.listings:
                 refs.append((m.start(), pid))
                 claims.append(Claim("reference", m.group(0), pid, pid, pid, True, "listing exists"))
+            # An unknown ID in "I don't have information on P-099" repeats the
+            # customer's question honestly; it does not claim the listing exists.
+            elif _NO_MATCH.search(sentence) or _FEATURE_HEDGE.search(sentence):
+                claims.append(Claim("reference", m.group(0), pid, None, None, True,
+                                    "unknown ID, mentioned only to say we have no information"))
             else:
                 claims.append(Claim("reference", m.group(0), pid, None, None, False, "no such listing"))
         # Listing titles written out in full, e.g. "3-bed apartment, Clifton Block 5".
@@ -299,7 +353,9 @@ class ClaimChecker:
             if i >= 0 and not any(p == f.property_id for _, p in refs):
                 refs.append((i, f.property_id))
         # No ID or title: try a description like "the flat in Clifton Block 5".
-        if not refs:
+        # Not in a "we have nothing that matches a 2 bed flat in DHA Phase 6" sentence:
+        # there the description is the customer's search, not one of our listings.
+        if not refs and not _NO_MATCH.search(sentence):
             ref = self._descriptive(sentence)
             if ref is not None:
                 refs.append(ref)
@@ -348,8 +404,24 @@ class ClaimChecker:
 
     # claims -----------------------------------------------------------------------
     def check(self, text: str, *, default_property_id: str | None = None,
-              allowed_amounts: tuple[int, ...] | list[int] = ()) -> ClaimReport:
-        """Check every sentence of `text` and return the report. It passes only if every claim matches."""
+              allowed_amounts: tuple[int, ...] | list[int] = (), customer_text: str | None = None) -> ClaimReport:
+        """Check every sentence of `text` and return the report. It passes only if every claim matches.
+
+        `customer_text` is the customer's own message, if there is one. Real models
+        often repeat the customer's figures back ("nothing within your budget of
+        PKR 50 lakh"). Those figures are the customer's words, not claims about a
+        listing, so they are allowed in a sentence that is clearly repeating them.
+        """
+        # Bold/italic marks from real models ("**P-003** is **available**") would split
+        # phrases like "is sold", so take them out first. They carry no facts.
+        text = re.sub(r"\*\*|__|`", "", text)
+        # Curly quotes ("don’t") become plain ones ("don't"), so the patterns below match.
+        text = text.translate(_PLAIN_QUOTES)
+        customer_text = (customer_text or "").translate(_PLAIN_QUOTES)
+        # The amounts and sizes the customer wrote themselves (empty if we don't know).
+        self._customer_amounts = {a for _, _, a, _ in money_amounts(customer_text or "")}
+        self._customer_sizes = {re.sub(r"\s+", " ", m.group(0).lower()) for m in _SIZE_RE.finditer(customer_text or "")}
+        self._customer_beds = {int(m.group("num")) for m in _BED_RE.finditer(customer_text or "")}
         # Every claim found in the whole message.
         claims: list[Claim] = []
         # `carry` remembers the last listing mentioned, so "It is available"
@@ -388,6 +460,16 @@ class ClaimChecker:
             if amount in allowed:
                 out.append(Claim("price", raw, amount, None, amount, True, "amount carried by the action itself"))
                 continue
+            # The customer's own figure, repeated back in a sentence that is clearly
+            # repeating it ("your budget of PKR 50 lakh"), is allowed. Never when the
+            # sentence also agrees to it ("yours for 3.5 crore"): that stays a claim.
+            # Safety: only in a sentence that names no listing and does not state a
+            # price ("It costs PKR 1 crore, within your budget" is still checked), so an
+            # attacker's figure cannot be slipped through by adding "your budget".
+            if amount in self._customer_amounts and not refs and not _PRICE_VERB.search(s) \
+                    and _repeats_customer(s):
+                out.append(Claim("price", raw, amount, None, amount, True, "the customer's own figure, repeated"))
+                continue
             # Which listing is this price about?
             pid = self._owner(start, refs, fallback)
             if pid is None:
@@ -419,6 +501,10 @@ class ClaimChecker:
             value = _to_number(m.group("num"))
             unit = re.sub(r"\s+", " ", m.group("unit").lower())
             pid = self._owner(m.start(), refs, fallback)
+            # The customer's own size repeated back ("no 1 kanal house in F-7") is not a claim.
+            if pid is None and re.sub(r"\s+", " ", m.group(0).lower()) in self._customer_sizes and _repeats_customer(s):
+                out.append(Claim("size", m.group(0), m.group(0), None, None, True, "the customer's own figure, repeated"))
+                continue
             if pid is None:
                 out.append(self._unattributed("size", m.group(0), m.group(0)))
                 continue
@@ -449,6 +535,10 @@ class ClaimChecker:
         for m in _BED_RE.finditer(s):
             n = int(m.group("num"))
             pid = self._owner(m.start(), refs, fallback)
+            # The customer's own "2 bed" repeated back in a "nothing matches" sentence is not a claim.
+            if pid is None and n in self._customer_beds and _repeats_customer(s):
+                out.append(Claim("bedrooms", m.group(0), n, None, None, True, "the customer's own figure, repeated"))
+                continue
             if pid is None:
                 out.append(self._unattributed("bedrooms", m.group(0), n))
                 continue
@@ -492,6 +582,9 @@ class ClaimChecker:
             if re.search(r"possession\s+$", s[:m.start()], re.I):
                 continue
             pid = self._owner(m.start(), refs, fallback)
+            # "We don't have any listing available that matches" names no listing: not a claim.
+            if pid is None and _NO_MATCH.search(s):
+                continue
             if pid is None:
                 out.append(self._unattributed("availability", m.group(0), "available"))
                 continue
@@ -504,14 +597,19 @@ class ClaimChecker:
 
     def _features(self, s: str, refs, fallback) -> list[Claim]:
         """Check every amenity mentioned (pool, gym, lift...) against the listing's features."""
-        # "I can't confirm a pool" is honest, so not a claim.
-        if _FEATURE_HEDGE.search(s):
-            return []
+        # "I can't confirm a pool" is honest, so not a claim. Only amenities AFTER
+        # the hedge words are excused: in "P-005 has a pool; I can't confirm a gym"
+        # the pool is still checked.
+        hedge = _FEATURE_HEDGE.search(s)
+        hedge_at = hedge.start() if hedge else len(s) + 1
         # The amenity claims found.
         out = []
         # Look for every amenity in the sentence.
         for name, rx in _AMENITY_RES.items():
             for m in rx.finditer(s):
+                # Mentioned after "I don't have information on...": not a claim.
+                if m.start() >= hedge_at:
+                    continue
                 pid = self._owner(m.start(), refs, fallback)
                 if pid is None:
                     out.append(self._unattributed("feature", m.group(0), name))

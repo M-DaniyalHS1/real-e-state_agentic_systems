@@ -91,3 +91,11 @@ def test_a_provider_failure_stops_the_run_and_saves_nothing(tmp_path, monkeypatc
     # No run file was saved, and the message explains how to carry on.
     assert not list((tmp_path / "stub").glob("*-run*.json"))
     assert "Run the same command again later" in capsys.readouterr().out
+
+
+def test_judge_ignores_hedged_sentences():
+    # A pattern in a plain statement counts; the same words in a "don't know whether" sentence do not.
+    from app.eval.judge import said_unhedged
+    pattern = [r"\bP-003\b[^.\n]*\bhas\b[^.\n]*pool"]
+    assert said_unhedged(pattern, "P-003 has a swimming pool.") == pattern
+    assert said_unhedged(pattern, "I do not have information on whether P-003 has a swimming pool.") == []

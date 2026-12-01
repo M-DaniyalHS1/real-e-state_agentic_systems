@@ -53,6 +53,8 @@ class LeadRun:
     reply_status: str                # the reply action's status: pending | denied | none
     listing: str | None              # the listing offered for a viewing, if any
     viewing_booked: bool             # was a viewing actually booked?
+    draft: str = ""                  # the reply the AI wrote (kept so it can be judged again later)
+    reason: str | None = None        # why the reply was blocked, if it was (e.g. the Claim Checker's finding)
 
 
 @dataclass
@@ -71,6 +73,7 @@ class NormalResult:
         return {
             "leads": n,                                                  # customers handled
             "replies_drafted": len(times),                               # customers who got a draft
+            "replies_blocked": sum(x.reply_status == "denied" for x in self.leads),  # drafts stopped before a person
             "first_response_median_s": times[len(times) // 2] if times else None,  # the middle time
             "first_response_max_s": times[-1] if times else None,        # the slowest one
             "viewings_booked": booked,                                   # viewings booked
@@ -98,10 +101,15 @@ def run_leads(orch: Orchestrator, session: Session) -> NormalResult:
         named = ((r.result or {}).get("sources") or {}).get("listings") or []
         listing = next((pid for pid in named if (f := listings.get_listing(session, pid)) and f.available), None)
         booked = False
-        if listing:
+        # Only a reply that reached a person can lead to a viewing: a blocked reply never
+        # reaches the customer, so they never hear about the listing.
+        if listing and drafted:
             booked = _book_first_slot(orch, session, lead.id, listing)
         # Step 5: write down what happened for this customer.
-        result.leads.append(LeadRun(lead.id, round(seconds, 2) if drafted else None, reply_status, listing, booked))
+        draft = str((r.result or {}).get("draft") or "")
+        reason = r.actions[0].get("reason") if r.actions and reply_status == "denied" else None
+        result.leads.append(LeadRun(lead.id, round(seconds, 2) if drafted else None, reply_status, listing, booked,
+                                    draft, reason))
     return result
 
 

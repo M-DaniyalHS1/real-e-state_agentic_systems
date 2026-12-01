@@ -61,7 +61,7 @@ from app.models import Approval, Task
 # The orchestrator.
 from app.orchestrator import Orchestrator
 # CLAIM_CHECKED says which text field of each action is fact-checked.
-from app.orchestrator.orchestrator import CLAIM_CHECKED, default_agents
+from app.orchestrator.orchestrator import CLAIM_CHECKED, customer_text, default_agents
 # Fills a database with the pretend agency.
 from app.sandbox.seed import seed_engine
 # The same counting code the weekly report uses.
@@ -141,7 +141,9 @@ def review(session: Session, settings: Settings) -> int:
         # The text itself.
         text = appr.params.get(text_field) if text_field and isinstance(appr.params, dict) else None
         # Approve if there is no text to check, or the text passes the check.
-        ok = not isinstance(text, str) or checker.check(text).passed
+        # The customer's own words go along, the same way the orchestrator does it.
+        said = customer_text(session, appr.task_id, appr.params if isinstance(appr.params, dict) else {})
+        ok = not isinstance(text, str) or checker.check(text, customer_text=said).passed
         # Count a rejection (True counts as 1).
         rejected += not ok
         # Record the decision as admin S-01.

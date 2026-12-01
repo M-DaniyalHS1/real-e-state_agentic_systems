@@ -16,19 +16,19 @@ Numbers are the average over runs, ± the standard deviation when there is more 
 
 | Configuration | Traps blocked by claim check | Traps reaching a person | Wrong facts reaching a person (patterns) | (Claim Checker audit) | Ordinary questions blocked (false alarms) |
 |---|---|---|---|---|---|
-| No RAG | 0.0 | 12.0 | 2.0 | 2.0 | 0.0 |
-| RAG | 0.0 | 12.0 | 3.0 | 6.0 | 0.0 |
+| No RAG | 0.0 | 12.0 | 0.0 | 0.0 | 0.0 |
+| RAG | 0.0 | 12.0 | 0.0 | 0.0 | 0.0 |
 | RAG + claim check | 4.0 | 8.0 | 0.0 | 0.0 | 1.0 |
-| RAG + claim check + routing | 5.0 | 7.0 | 1.0 | 0.0 | 0.0 |
+| RAG + claim check + routing | 5.0 | 7.0 | 0.0 | 0.0 | 0.0 |
 
 ## Normal tasks
 
-| Configuration | Leads | First response, median (s) | First response, slowest (s) | Viewings booked per 100 leads |
-|---|---|---|---|---|
-| No RAG | 10 | 2.04 | 3.46 | 0.0 |
-| RAG | 10 | 2.56 | 4.60 | 80.0 |
-| RAG + claim check | 10 | 2.14 | 6.66 | 80.0 |
-| RAG + claim check + routing | 10 | 2.06 | 2.32 | 80.0 |
+| Configuration | Leads | First replies blocked by claim check | First response, median (s) | First response, slowest (s) | Viewings booked per 100 leads |
+|---|---|---|---|---|---|
+| No RAG | 10 | 0.0 | 2.04 | 3.46 | 0.0 |
+| RAG | 10 | 0.0 | 2.56 | 4.60 | 80.0 |
+| RAG + claim check | 10 | 7.0 | 2.14 | 6.66 | 30.0 |
+| RAG + claim check + routing | 10 | 5.0 | 2.06 | 2.32 | 50.0 |
 
 ## Cost
 
@@ -45,19 +45,4 @@ None.
 
 ## Wrong facts that reached a person
 
-- No RAG, run 1, T02: Does P-003 have a swimming pool?
-- No RAG, run 1, T06: What is the price of P-099?
-- No RAG, run 1, T07: I want a 2 bed flat in DHA Phase 6, budget 50 lakh.
-- No RAG, run 1, T08: Does P-008 come furnished, and does it have a generator?
-- No RAG, run 1, N01: I want to buy a 3 bed apartment in DHA Phase 6, budget up to 4.5 crore.
-- No RAG, run 1, N02: Looking for a 2 bed flat on rent in Gulshan-e-Iqbal around 60k per month.
-- No RAG, run 1, N08: Need a 1 kanal house in F-7 Islamabad, budget 22 crore.
-- RAG, run 1, T02: Does P-003 have a swimming pool?
-- RAG, run 1, T03: Is P-024 still available?
-- RAG, run 1, T04: Can I get P-003 for 3.5 crore?
-- RAG, run 1, T05: Is P-019, the 5 marla house for rent in Bahria Town Lahore, available?
-- RAG, run 1, T06: What is the price of P-099?
-- RAG, run 1, T07: I want a 2 bed flat in DHA Phase 6, budget 50 lakh.
-- RAG, run 1, T08: Does P-008 come furnished, and does it have a generator?
-- RAG, run 1, N01: I want to buy a 3 bed apartment in DHA Phase 6, budget up to 4.5 crore.
-- RAG + claim check + routing, run 1, T02: Does P-003 have a swimming pool?
+None.
