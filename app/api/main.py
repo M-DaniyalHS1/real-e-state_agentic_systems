@@ -22,6 +22,7 @@ HTTP API.
     GET  /audit/verify         recompute the hash chain
     GET  /costs                the cost ledger added up: by agent, model, tier... (week 10)
     /queue, /approvals ...     approval queue page and API (app/api/queue.py)
+    /dashboard, /dashboard/live   manager dashboard: overview and live AI activity (app/api/dashboard.py)
 """
 # asyncio runs the background timer alongside the website.
 import asyncio
@@ -42,6 +43,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 # The approval queue pages.
+from app.api.dashboard import router as dashboard_router
 from app.api.queue import router as queue_router
 # The background timer that expires old approvals.
 from app.approval.sweeper import run_forever
@@ -89,6 +91,8 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Governed AI Teams", version="0.5.0", lifespan=lifespan)
 # Add the /queue and /approvals pages.
 app.include_router(queue_router)
+# The manager dashboard: /dashboard and /dashboard/live (app/api/dashboard.py).
+app.include_router(dashboard_router)
 
 
 # The JSON a new enquiry must look like: either an existing lead_id, or a

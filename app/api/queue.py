@@ -255,9 +255,22 @@ def _minutes_left(a: Approval) -> str:
     return f"{mins // 60} h {mins % 60} min left" if mins >= 60 else f"{mins} min left"
 
 
+# Pages that may be opened straight after signing in. Anything else goes to the queue,
+# so a link from another website cannot send people somewhere unexpected.
+NEXT_PAGES = ("/queue", "/dashboard", "/dashboard/live")
+
+
+def _safe_next(next_page: str | None) -> str:
+    """Where to go after signing in: one of NEXT_PAGES, otherwise the queue."""
+    return next_page if next_page in NEXT_PAGES else "/queue"
+
+
 # The sign-in page: pick a staff member and type the password.
 @router.get("/queue/login", response_class=HTMLResponse)
-def login_page(error: str | None = None, session: Session = Depends(get_session)) -> HTMLResponse:
+def login_page(error: str | None = None, session: Session = Depends(get_session),
+               next: str | None = None) -> HTMLResponse:
+    # Where to go after signing in (only our own pages are allowed, see _safe_next).
+    after = _safe_next(next)
     # Every staff member, for the drop-down list.
     staff = session.execute(select(StaffAgent).order_by(StaffAgent.id)).scalars()
     options = "".join(f'<option value="{_e(s.id)}">{_e(s.name)}, {_e(ROLE_LABELS.get(s.role, s.role))}'
@@ -267,6 +280,7 @@ def login_page(error: str | None = None, session: Session = Depends(get_session)
     return _page("Approval queue sign in", f"""
 <h1>Approval queue</h1><p class="meta">Sign in as a staff member to review held actions.</p>{err}
 <form class="card" method="post" action="/queue/login">
+<input type="hidden" name="next" value="{_e(after)}">
 <label for="staff_id">Staff member</label><select id="staff_id" name="staff_id">{options}</select>
 <label for="password">Password</label><input id="password" name="password" type="password" required>
 <p><button class="approve" type="submit">Sign in</button></p></form>""", 401 if error else 200)
@@ -280,9 +294,9 @@ async def login_submit(request: Request, session: Session = Depends(get_session)
     form = _form(await request.body())
     staff = auth.authenticate(session, form.get("staff_id", ""), form.get("password", ""))
     if staff is None:
-        return login_page("Wrong staff member or password.", session)
-    # Go to the queue, storing the login pass in a cookie that scripts cannot read.
-    resp = RedirectResponse("/queue", status_code=303)
+        return login_page("Wrong staff member or password.", session, form.get("next"))
+    # Go to the queue (or the page they came from), storing the login pass in a cookie that scripts cannot read.
+    resp = RedirectResponse(_safe_next(form.get("next")), status_code=303)
     resp.set_cookie(COOKIE, auth.make_token(staff.id, settings), httponly=True, samesite="strict",
                     max_age=settings.session_hours * 3600)
     return resp
@@ -355,7 +369,8 @@ def queue_page(request: Request, msg: str | None = None, err: str | None = None,
     return _page("Approval queue", f"""
 <header><div><h1>Approval queue</h1><div class="meta">{_e(staff.name)} ·
 {_e(ROLE_LABELS.get(staff.role, staff.role))} · {len(pending)} waiting</div></div>
-<form method="post" action="/queue/logout"><button>Sign out</button></form></header>
+<div style="display:flex;gap:12px;align-items:center"><a href="/dashboard">Dashboard</a>
+<form method="post" action="/queue/logout"><button>Sign out</button></form></div></header>
 {flash}<h2>Waiting for {_e(ROLE_LABELS.get(staff.role, staff.role).lower())}</h2>{cards}
 <h2>Recent decisions</h2>{history}""")
 

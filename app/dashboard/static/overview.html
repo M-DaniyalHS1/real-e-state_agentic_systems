@@ -1,0 +1,53 @@
+<!--
+  The middle part of the Overview page. The boxes start empty ("…") and
+  overview.js fills them with the numbers from /dashboard/api/overview,
+  then refreshes them every 15 seconds.
+-->
+
+<!-- A big button when something is waiting for a person's OK. -->
+<a class="cta" id="cta" href="/queue" hidden></a>
+
+<!-- Part 1: the business numbers. -->
+<section aria-labelledby="biz-title">
+  <h2 class="section-title" id="biz-title">Your business, last 7 days</h2>
+  <div class="tiles">
+    <div class="tile"><span class="tile-label">New enquiries</span><span class="tile-value" id="t-leads">…</span><span class="tile-note" id="t-leads-note"></span></div>
+    <div class="tile"><span class="tile-label">Viewings booked by AI</span><span class="tile-value" id="t-viewings">…</span><span class="tile-note" id="t-viewings-note"></span></div>
+    <div class="tile"><span class="tile-label">Money still due</span><span class="tile-value" id="t-dues">…</span><span class="tile-note" id="t-dues-note"></span></div>
+    <div class="tile"><span class="tile-label">Waiting for your OK</span><span class="tile-value" id="t-pending">…</span><span class="tile-note" id="t-pending-note"></span></div>
+  </div>
+</section>
+
+<div class="two-col">
+  <!-- Hot / warm / cold enquiries as bars. -->
+  <section class="card" aria-labelledby="leads-title">
+    <div class="card-head"><h2 id="leads-title">New buyers and tenants</h2><span class="muted" id="leads-total"></span></div>
+    <div id="lead-bars" class="bars"></div>
+    <p class="muted small">The AI sorts every enquiry by budget, area and how soon they want to move.</p>
+  </section>
+  <!-- The next viewings in the calendar. -->
+  <section class="card" aria-labelledby="view-title">
+    <div class="card-head"><h2 id="view-title">Next property viewings</h2></div>
+    <ul id="viewings" class="list"></ul>
+  </section>
+</div>
+
+<!-- Part 2: how the AI team is doing. -->
+<section aria-labelledby="ai-title">
+  <div class="section-head">
+    <h2 class="section-title" id="ai-title">How your AI team is doing</h2>
+    <a href="/dashboard/live">Watch it work live</a>
+  </div>
+  <div class="tiles" id="ai-tiles"></div>
+</section>
+
+<!-- Part 3: one row per AI assistant. -->
+<section class="card" aria-labelledby="team-title">
+  <div class="card-head"><h2 id="team-title">Your AI assistants</h2></div>
+  <div class="table-box">
+    <table>
+      <thead><tr><th scope="col">Assistant</th><th scope="col">What it does</th><th scope="col">Jobs this week</th><th scope="col">Status</th></tr></thead>
+      <tbody id="agents"></tbody>
+    </table>
+  </div>
+</section>
