@@ -253,7 +253,7 @@ def test_api_drafts_a_reply_and_the_queue_shows_its_check(client):
     assert "P-009" in body["result"]["draft"]
     client.post("/queue/login", data={"staff_id": "S-02", "password": "demo1234"}, follow_redirects=False)
     page = client.get("/queue").text
-    assert "claim check:" in page and "match the data" in page
+    assert "Facts checked:" in page and "match your listings" in page
 
 
 def test_api_reply_needs_a_lead_or_message(client):

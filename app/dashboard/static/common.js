@@ -1,6 +1,7 @@
 /*
-  Helpers shared by both dashboard pages:
+  Helpers shared by the dashboard, Approvals and sign-in pages:
     * the light / dark switch;
+    * server times shown in the reader's own clock;
     * el(): builds page elements SAFELY (text is always plain text, never HTML,
       so a customer's message can never inject code into the page);
     * getData(): asks the server for JSON, and shows a friendly error if it fails;
@@ -19,6 +20,19 @@
     document.documentElement.setAttribute("data-theme", next);
     // Remember it for next time (may fail in private browsing; that is fine).
     try { localStorage.setItem("gat-theme", next); } catch (e) {}
+  });
+})();
+
+// ---- Times written by the server, shown in the reader's own clock ----------------
+// The server writes <time data-local datetime="2026-12-02T06:00:00Z">; here it becomes "Wed 2 Dec, 11:00 AM".
+(function () {
+  document.querySelectorAll("time[data-local]").forEach(function (node) {
+    // Read the time; if it cannot be read, leave the text as it is.
+    var when = new Date(node.getAttribute("datetime"));
+    if (isNaN(when.getTime())) return;
+    // Day and clock, in the reader's language and time zone.
+    node.textContent = when.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }) +
+      ", " + when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   });
 })();
 

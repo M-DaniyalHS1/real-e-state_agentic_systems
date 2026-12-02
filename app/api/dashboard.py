@@ -22,10 +22,6 @@ FastAPI would show docstrings on the /docs page.)
 """
 # html.escape makes text safe to put inside a web page.
 import html
-# re checks that a colour looks like "#0D7A57".
-import re
-# Path finds files on disk (our HTML, CSS and JavaScript).
-from pathlib import Path
 # Any = any type.
 from typing import Any
 
@@ -36,12 +32,14 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 # Session = an open conversation with the database.
 from sqlalchemy.orm import Session
 
-# The sign-in cookie, "who is signed in?", the settings helper and the role names, shared with the queue page.
-from app.api.queue import COOKIE, ROLE_LABELS, _staff_from, settings_dep
+# The sign-in cookie, "who is signed in?", the settings helper and the approvals list, shared with the queue page.
+from app.api.queue import COOKIE, _staff_from, queue_for, settings_dep
 # The settings.
 from app.config import Settings
 # The numbers and live steps.
 from app.dashboard import data
+# The shared frame (side menu, top bar) and the folder with the page files.
+from app.dashboard.frame import STATIC, render_frame
 # Gives each request a database session.
 from app.db import get_session
 # A staff member (the person signed in).
@@ -49,21 +47,12 @@ from app.models import StaffAgent
 
 router = APIRouter()  # main.py adds these pages to the web app
 
-# The folder with the page files (HTML, CSS, JavaScript).
-STATIC = Path(__file__).resolve().parent.parent / "dashboard" / "static"
 # The only files /dashboard/static/ will hand out, with their kind (so nothing else on disk can be read).
 FILES = {"dashboard.css": "text/css", "common.js": "text/javascript",
          "overview.js": "text/javascript", "live.js": "text/javascript"}
-# The two pages: their title, which menu item is lit, their middle part and their script.
+# The two pages: their title, their middle part and their script.
 PAGES = {"overview": ("Overview", "overview.html", "overview.js"),
          "live": ("Live activity", "live.html", "live.js")}
-# A colour must look like "#0D7A57" (anything else could break the page, so it is ignored).
-HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
-
-
-def _colour(value: str, fallback: str) -> str:
-    """The colour from the settings if it is a proper hex code, otherwise the default."""
-    return value if HEX.match(value or "") else fallback
 
 
 def viewer(request: Request, session: Session, settings: Settings) -> StaffAgent | None:
@@ -71,45 +60,29 @@ def viewer(request: Request, session: Session, settings: Settings) -> StaffAgent
     return _staff_from(request.cookies.get(COOKIE), session, settings)
 
 
-def _render(page: str, staff: StaffAgent, settings: Settings) -> HTMLResponse:
+def _render(page: str, staff: StaffAgent, session: Session, settings: Settings) -> HTMLResponse:
     """Build one dashboard page: the shared frame (menu, header) plus the page's middle part."""
     # Which page: its title, its middle part and its script.
     title, body_file, script = PAGES[page]
-    # Read the shared frame and the middle part from disk.
-    frame = (STATIC / "page.html").read_text(encoding="utf-8")
+    # The middle part is our own HTML file (the numbers are filled in later by its script).
     body = (STATIC / body_file).read_text(encoding="utf-8")
-    # The values to fill in. Every text is escaped, so a name cannot inject HTML.
-    values = {
-        "{{TITLE}}": html.escape(title),
-        "{{AGENCY}}": html.escape(settings.dashboard_agency_name),
-        "{{STAFF}}": html.escape(staff.name),
-        "{{ROLE}}": html.escape(ROLE_LABELS.get(staff.role, staff.role)),
-        "{{ACCENT}}": _colour(settings.dashboard_accent, "#0D7A57"),
-        "{{ACCENT_DARK}}": _colour(settings.dashboard_accent_dark, "#3CCF95"),
-        "{{SCRIPT}}": script,
-        # Light up the menu item for this page.
-        "{{OVERVIEW_ACTIVE}}": 'aria-current="page"' if page == "overview" else "",
-        "{{LIVE_ACTIVE}}": 'aria-current="page"' if page == "live" else "",
-    }
-    # Put the middle part into the frame first, then fill in every value.
-    out = frame.replace("{{BODY}}", body)
-    for key, value in values.items():
-        out = out.replace(key, value)
-    return HTMLResponse(out)
+    # How many approvals wait for this person, for the orange number on the menu.
+    pending = len(queue_for(session, staff.role))
+    return render_frame(title=title, body=body, staff=staff, settings=settings, active=page,
+                        script=script, pending=pending)
 
 
-def _no_access(staff: StaffAgent, settings: Settings) -> HTMLResponse:
-    """A short page for staff whose role may not see the dashboard."""
+def _no_access(staff: StaffAgent, session: Session, settings: Settings) -> HTMLResponse:
+    """A short page, in the same design, for staff whose role may not see the dashboard."""
     # Which roles are allowed, in words.
     allowed = data.roles_text(settings.dashboard_roles)
-    return HTMLResponse(
-        f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>No access</title>
-<meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="font-family:system-ui,sans-serif;max-width:560px;margin:64px auto;padding:0 16px">
-<h1>The dashboard is for {html.escape(allowed)}</h1>
-<p>You are signed in as {html.escape(staff.name)} ({html.escape(ROLE_LABELS.get(staff.role, staff.role))}).
-You can still decide the actions waiting for you in the <a href="/queue">approval queue</a>.</p>
-</body></html>""", status_code=403)
+    # A friendly card that points to the approval queue instead.
+    body = (f'<section class="card"><h2>The dashboard is for {html.escape(allowed)}</h2>'
+            f'<p class="muted">It shows money totals, so only some roles can open it. You can still '
+            f'decide the actions waiting for you in the <a href="/queue">approval queue</a>.</p></section>')
+    return render_frame(title="No access", body=body, staff=staff, settings=settings, active="",
+                        eyebrow=data.ROLE_LABELS.get(staff.role, staff.role),
+                        pending=len(queue_for(session, staff.role)), status=403)
 
 
 def _page(page: str, request: Request, session: Session, settings: Settings):
@@ -121,8 +94,8 @@ def _page(page: str, request: Request, session: Session, settings: Settings):
         return RedirectResponse(f"/queue/login?next={back}", status_code=303)
     # Signed in, but this role may not see money totals.
     if staff.role not in settings.dashboard_roles:
-        return _no_access(staff, settings)
-    return _render(page, staff, settings)
+        return _no_access(staff, session, settings)
+    return _render(page, staff, session, settings)
 
 
 # For the JSON data: the signed-in staff member, or a 401/403 error.

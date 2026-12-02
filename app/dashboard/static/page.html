@@ -2,10 +2,10 @@
 <!--
   The shared frame of every dashboard page: the side menu, the top bar with
   the light/dark switch, and a slot for the page's own content
-  (overview.html or live.html).
+  (the Overview, Live activity or Approvals content).
 
   Words in double curly brackets (for example the agency name and the
-  staff name) are filled in by app/api/dashboard.py before the page is sent.
+  staff name) are filled in by app/dashboard/frame.py before the page is sent.
   Everything else is plain HTML.
 -->
 <html lang="en" style="--accent-light: {{ACCENT}}; --accent-dark: {{ACCENT_DARK}};">
@@ -39,15 +39,15 @@
       <span><strong>{{AGENCY}}</strong><small>AI office assistant</small></span>
     </div>
     <nav aria-label="Main">
-      <a href="/dashboard" {{OVERVIEW_ACTIVE}}>
+      <a href="/dashboard" {{OVERVIEW_ACTIVE}} {{MANAGER_ONLY}}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
         Overview</a>
-      <a href="/dashboard/live" {{LIVE_ACTIVE}}>
+      <a href="/dashboard/live" {{LIVE_ACTIVE}} {{MANAGER_ONLY}}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
         Live activity <span class="dot live-dot" aria-hidden="true"></span></a>
-      <a href="/queue">
+      <a href="/queue" {{QUEUE_ACTIVE}}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-        Approvals <span class="count" id="nav-pending" hidden></span></a>
+        Approvals <span class="count" id="nav-pending" {{PENDING_HIDDEN}}>{{PENDING}}</span></a>
     </nav>
     <div class="who">
       <strong>{{STAFF}}</strong><small>{{ROLE}}</small>
@@ -59,7 +59,7 @@
   <main class="main">
     <header class="top">
       <div>
-        <p class="eyebrow" id="updated">Loading…</p>
+        <p class="eyebrow" id="updated">{{EYEBROW}}</p>
         <h1>{{TITLE}}</h1>
       </div>
       <!-- The light / dark switch. common.js makes it work. -->
@@ -77,6 +77,6 @@
 </div>
 <!-- Shared helpers (light/dark switch, number formats), then this page's own script. -->
 <script src="/dashboard/static/common.js"></script>
-<script src="/dashboard/static/{{SCRIPT}}"></script>
+{{SCRIPT}}
 </body>
 </html>

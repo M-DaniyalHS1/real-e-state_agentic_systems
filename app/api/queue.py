@@ -4,8 +4,10 @@ What it does: a sales manager signs in at http://localhost:8000/queue and
 sees every action waiting for their role, for example "send_reply to lead
 L-0001: Assalam o Alaikum Kamran, P-003 is available at ...". Each card
 shows what will be sent, why it was held, and whether the facts passed the
-Claim Checker. They click Approve or Reject. The same things can be done
-through a JSON API (for apps rather than people).
+Claim Checker. They click Approve or Reject. The page uses the same design
+as the dashboard (side menu, light and dark themes); its look lives in
+app/dashboard/approvals_view.py. The same things can be done through a
+JSON API (for apps rather than people).
 
 Safety points:
   * people only see actions their role is allowed to decide;
@@ -34,12 +36,6 @@ only to the exact action shown. Cookie sessions also need a CSRF token.
 """
 # hmac.compare_digest compares two secret codes safely.
 import hmac
-# html.escape makes text safe to show on a web page.
-import html
-# json turns data into text (to show an action's details).
-import json
-# timedelta = a length of time.
-from datetime import timedelta
 # Any = any type.
 from typing import Any
 # parse_qs reads a submitted form; quote makes text safe inside a web address.
@@ -64,6 +60,12 @@ from app.approval.gate import GateRefusal
 from app.approval.service import decide
 # The settings.
 from app.config import Settings, get_settings
+# How the Approvals and sign-in pages look (cards, table, sign-in form).
+from app.dashboard import approvals_view as view
+# Plain-English action names, e.g. "send_reply" -> "reply to the customer".
+from app.dashboard.data import action_name
+# The shared dashboard frame (side menu, top bar, light/dark switch).
+from app.dashboard.frame import render_frame
 # Gives each request a database session.
 from app.db import get_session
 # The tables used here, and the clock.
@@ -199,60 +201,9 @@ def api_decide(approval_id: str, body: DecisionIn, staff: StaffAgent = Depends(a
 
 # --- web page ----------------------------------------------------------------------
 
-# The page's look (colours, spacing), with a dark mode.
-_CSS = """
-:root{--bg:#f6f7f9;--card:#fff;--ink:#1b1f24;--muted:#5d6670;--line:#dde1e6;--accent:#1f5fbf;
---ok:#1d7a46;--bad:#b42318;--warn:#9a6700}
-@media (prefers-color-scheme:dark){:root{--bg:#121417;--card:#1b1e23;--ink:#e8eaed;--muted:#a0a7b0;
---line:#2d3239;--accent:#7aa7ff;--ok:#5cc98a;--bad:#ff8a80;--warn:#e3b341}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);
-font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-main{max-width:880px;margin:0 auto;padding:24px 16px}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-h1{font-size:20px;margin:0}h2{font-size:16px;margin:28px 0 8px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin:12px 0}
-.meta{color:var(--muted);font-size:13px}.tag{display:inline-block;font-size:12px;padding:1px 8px;
-border-radius:999px;border:1px solid var(--line);margin-right:6px}.tag.warn{color:var(--warn);border-color:var(--warn)}
-pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;overflow:auto;
-white-space:pre-wrap;word-break:break-word;font-size:13px}
-form.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}input,select{font:inherit;padding:8px;
-border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
-input[name=note]{flex:1;min-width:160px}button{font:inherit;padding:8px 14px;border-radius:6px;
-border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-button.approve{background:var(--ok);border-color:var(--ok);color:#fff}button.reject{color:var(--bad);border-color:var(--bad)}
-.msg{padding:10px 12px;border-radius:6px;border:1px solid var(--line);background:var(--card)}
-.msg.err{border-color:var(--bad);color:var(--bad)}label{display:block;margin:12px 0 4px}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:6px;border-bottom:1px solid var(--line)}
-.scroll{overflow-x:auto}
-"""
-
-
-def _page(title: str, body: str, status: int = 200) -> HTMLResponse:
-    """Wrap some HTML in a full web page."""
-    return HTMLResponse(f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)}</title>
-<style>{_CSS}</style></head><body><main>{body}</main></body></html>""", status_code=status)
-
-
 def _form(raw: bytes) -> dict[str, str]:
     """Read the fields of a submitted web form."""
     return {k: v[0] for k, v in parse_qs(raw.decode("utf-8", "replace"), keep_blank_values=True).items()}
-
-
-def _e(v: Any) -> str:
-    """Make text safe to put in a web page (so a message cannot inject HTML or scripts)."""
-    return html.escape(str(v), quote=True)
-
-
-def _minutes_left(a: Approval) -> str:
-    """Time left to decide, e.g. "25 min left" or "2 h 5 min left"."""
-    # Time left until it expires.
-    left = a.expires_at - utcnow()
-    if left <= timedelta(0):
-        return "expired"
-    # Whole minutes left.
-    mins = int(left.total_seconds() // 60)
-    return f"{mins // 60} h {mins % 60} min left" if mins >= 60 else f"{mins} min left"
 
 
 # Pages that may be opened straight after signing in. Anything else goes to the queue,
@@ -265,25 +216,16 @@ def _safe_next(next_page: str | None) -> str:
     return next_page if next_page in NEXT_PAGES else "/queue"
 
 
-# The sign-in page: pick a staff member and type the password.
+# The sign-in page: pick a staff member and type the password (in the dashboard's design).
 @router.get("/queue/login", response_class=HTMLResponse)
 def login_page(error: str | None = None, session: Session = Depends(get_session),
-               next: str | None = None) -> HTMLResponse:
+               next: str | None = None, settings: Settings = Depends(settings_dep)) -> HTMLResponse:
     # Where to go after signing in (only our own pages are allowed, see _safe_next).
     after = _safe_next(next)
     # Every staff member, for the drop-down list.
-    staff = session.execute(select(StaffAgent).order_by(StaffAgent.id)).scalars()
-    options = "".join(f'<option value="{_e(s.id)}">{_e(s.name)}, {_e(ROLE_LABELS.get(s.role, s.role))}'
-                      f' ({_e(s.city)})</option>' for s in staff)
-    # An error message to show, if any.
-    err = f'<p class="msg err">{_e(error)}</p>' if error else ""
-    return _page("Approval queue sign in", f"""
-<h1>Approval queue</h1><p class="meta">Sign in as a staff member to review held actions.</p>{err}
-<form class="card" method="post" action="/queue/login">
-<input type="hidden" name="next" value="{_e(after)}">
-<label for="staff_id">Staff member</label><select id="staff_id" name="staff_id">{options}</select>
-<label for="password">Password</label><input id="password" name="password" type="password" required>
-<p><button class="approve" type="submit">Sign in</button></p></form>""", 401 if error else 200)
+    staff = list(session.execute(select(StaffAgent).order_by(StaffAgent.id)).scalars())
+    # Build the page; after a wrong password the answer is 401 ("not signed in").
+    return HTMLResponse(view.login_html(settings, staff, after, error), status_code=401 if error else 200)
 
 
 # Sign-in form sent: check the password, then store the login pass in a cookie.
@@ -294,7 +236,7 @@ async def login_submit(request: Request, session: Session = Depends(get_session)
     form = _form(await request.body())
     staff = auth.authenticate(session, form.get("staff_id", ""), form.get("password", ""))
     if staff is None:
-        return login_page("Wrong staff member or password.", session, form.get("next"))
+        return login_page("Wrong staff member or password.", session, form.get("next"), settings)
     # Go to the queue (or the page they came from), storing the login pass in a cookie that scripts cannot read.
     resp = RedirectResponse(_safe_next(form.get("next")), status_code=303)
     resp.set_cookie(COOKIE, auth.make_token(staff.id, settings), httponly=True, samesite="strict",
@@ -320,30 +262,7 @@ def claim_check_for(session: Session, a: Approval) -> Any:
     return None
 
 
-def _card(a: Approval, csrf: str, claim: Any = None) -> str:
-    """The HTML card for one held action, with its details and the Approve / Reject buttons."""
-    # Small labels at the top of the card: agent, rule, claim check, untrusted.
-    badges = f'<span class="tag">{_e(a.agent)}</span><span class="tag">rule: {_e(a.rule)}</span>'
-    if isinstance(claim, dict) and claim.get("passed"):
-        badges += f'<span class="tag">claim check: {_e(claim.get("checked", 0))} fact(s) match the data</span>'
-    elif claim == "skipped":
-        badges += '<span class="tag warn">claim check off: facts not verified</span>'
-    if a.untrusted:
-        badges += '<span class="tag warn">read untrusted content</span>'
-    return f"""<div class="card"><div><strong>{_e(a.action_type)}</strong>
-<span class="meta"> · {_e(a.id)} · task {_e(a.task_id)} · {_e(_minutes_left(a))}</span></div>
-<p>{badges}</p><p class="meta">{_e(a.reason)}</p>
-<pre>{_e(json.dumps(a.params, indent=2, ensure_ascii=False))}</pre>
-<p class="meta">Action hash {_e(a.action_hash[:16])}… Your decision applies to exactly this action.</p>
-<form class="row" method="post" action="/queue/{_e(a.id)}">
-<input type="hidden" name="action_hash" value="{_e(a.action_hash)}">
-<input type="hidden" name="csrf" value="{_e(csrf)}">
-<input name="note" placeholder="Note (optional)" aria-label="Note">
-<button class="approve" name="decision" value="approve">Approve</button>
-<button class="reject" name="decision" value="reject">Reject</button></form></div>"""
-
-
-# The queue page: cards for everything waiting for your role, then recent decisions.
+# The Approvals page: a card for everything waiting for your role, then recent decisions.
 @router.get("/queue", response_class=HTMLResponse)
 def queue_page(request: Request, msg: str | None = None, err: str | None = None,
                session: Session = Depends(get_session), settings: Settings = Depends(settings_dep)):
@@ -354,25 +273,19 @@ def queue_page(request: Request, msg: str | None = None, err: str | None = None,
         return RedirectResponse("/queue/login", status_code=303)
     # The CSRF code each form must send back.
     csrf = auth.csrf_token(token, settings)
-    # The cards for everything waiting.
+    # The cards for everything waiting (or an "All clear" box).
     pending = queue_for(session, staff.role)
-    cards = "".join(_card(a, csrf, claim_check_for(session, a)) for a in pending) or '<p class="meta">Nothing is waiting for your role.</p>'
-    # One table row per recent decision.
-    rows = "".join(
-        f"<tr><td>{_e(a.id)}</td><td>{_e(a.action_type)}</td><td>{_e(a.status)}</td>"
-        f"<td>{_e(a.decided_by or '')}</td><td>{_e(a.created_at.strftime('%Y-%m-%d %H:%M'))}</td></tr>"
-        for a in recent_for(session, staff.role))
-    history = (f'<div class="scroll"><table><tr><th>Approval</th><th>Action</th><th>Status</th><th>By</th>'
-               f'<th>Created (UTC)</th></tr>{rows}</table></div>') if rows else '<p class="meta">None yet.</p>'
-    # A success or error message from the last click.
-    flash = (f'<p class="msg">{_e(msg)}</p>' if msg else "") + (f'<p class="msg err">{_e(err)}</p>' if err else "")
-    return _page("Approval queue", f"""
-<header><div><h1>Approval queue</h1><div class="meta">{_e(staff.name)} ·
-{_e(ROLE_LABELS.get(staff.role, staff.role))} · {len(pending)} waiting</div></div>
-<div style="display:flex;gap:12px;align-items:center"><a href="/dashboard">Dashboard</a>
-<form method="post" action="/queue/logout"><button>Sign out</button></form></div></header>
-{flash}<h2>Waiting for {_e(ROLE_LABELS.get(staff.role, staff.role).lower())}</h2>{cards}
-<h2>Recent decisions</h2>{history}""")
+    cards = "".join(view.card(session, a, csrf, claim_check_for(session, a)) for a in pending) \
+        or view.empty_queue(staff.role)
+    # The recent decisions table, and the message from the last click.
+    history = view.history(session, recent_for(session, staff.role))
+    body = view.queue_body(cards, len(pending), history, view.flash(msg, err))
+    # The small grey line above the title, e.g. "Sales manager · 2 waiting".
+    role = ROLE_LABELS.get(staff.role, staff.role)
+    eyebrow = f"{role} · {len(pending)} waiting" if pending else f"{role} · nothing waiting"
+    # Put it all inside the dashboard frame (menu, light/dark switch).
+    return render_frame(title="Approvals", body=body, staff=staff, settings=settings, active="queue",
+                        eyebrow=eyebrow, pending=len(pending))
 
 
 # A click on Approve or Reject: check the login and CSRF code, record the decision, go back to the queue.
@@ -397,11 +310,15 @@ async def queue_decide(approval_id: str, request: Request, session: Session = De
         appr, result = decide(session, settings, approval_id, staff.id, choice == "approve",
                               form.get("action_hash", ""), form.get("note") or None)
     except GateRefusal as r:
-        return RedirectResponse(f"/queue?err={quote(f'{approval_id}: {r.reason}')}", status_code=303)
-    # Build the message shown at the top of the queue, e.g. "A-12 approved, action executed."
-    outcome = appr.status
-    if result is not None:
-        entry = next((x for x in result.actions if x.get("approval_id") == appr.id), None)
-        if entry:
-            outcome = f"{appr.status}, action {entry['status']}"
-    return RedirectResponse(f"/queue?msg={quote(f'{appr.id} {outcome}.')}", status_code=303)
+        return RedirectResponse(f"/queue?err={quote(f'Your decision was not saved: {r.reason}')}", status_code=303)
+    # The message shown at the top of the page, in plain words, e.g.
+    # "Approved and done: reply to the customer." or "Rejected: refund. Nothing was sent."
+    what = action_name(appr.action_type)
+    if appr.status == "rejected":
+        text = f"Rejected: {what}. Nothing was sent."
+    else:
+        # Did the action run straight away?
+        entry = next((x for x in (result.actions if result else []) if x.get("approval_id") == appr.id), None)
+        ran = entry is not None and entry.get("status") == "executed"
+        text = f"Approved and done: {what}." if ran else f"Approved: {what}."
+    return RedirectResponse(f"/queue?msg={quote(text)}", status_code=303)

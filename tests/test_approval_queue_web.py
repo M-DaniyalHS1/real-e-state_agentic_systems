@@ -97,7 +97,8 @@ def test_approve_from_the_page_runs_the_action(client, held, session):
     r = client.post(f"/queue/{appr.id}", data={**form_for(page, appr.id), "decision": "approve"},
                     follow_redirects=False)
     assert r.status_code == 303 and "msg=" in r.headers["location"]
-    assert "consumed" in client.get(r.headers["location"]).text
+    # The page says so in plain words.
+    assert "Approved and done: reply to the customer." in client.get(r.headers["location"]).text
     session.expire_all()
     assert session.get(Approval, appr.id).status == "consumed"
     assert session.execute(select(ExecutedAction).where(ExecutedAction.approval_id == appr.id)).first()
