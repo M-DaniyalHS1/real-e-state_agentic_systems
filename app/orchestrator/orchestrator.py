@@ -239,10 +239,12 @@ class Orchestrator:
         # The listing this text is about, if named, and any offer amount.
         pid = params.get("property_id")
         offer = params.get("offer_pkr")
-        # Check every fact in the text against the database.
+        # Check every fact in the text against the database. The customer's own
+        # message goes along, so their figures repeated back are not counted as claims.
         report = ClaimChecker(self.session).check(
             text, default_property_id=pid if isinstance(pid, str) else None,
-            allowed_amounts=[offer] if isinstance(offer, int) and not isinstance(offer, bool) else [])
+            allowed_amounts=[offer] if isinstance(offer, int) and not isinstance(offer, bool) else [],
+            customer_text=customer_text(self.session, action.task_id, params))
         # Diary: passed or failed, with details.
         self.audit.append("claim_checker", "claim_check_passed" if report.passed else "claim_check_failed", {
             "action_type": action.action_type, "summary": report.summary(), **report.as_dict()}, action.task_id)
@@ -394,6 +396,26 @@ class Orchestrator:
 
 
 # The normal team. TO ADD AN AGENT: import it below and add it to this list.
+def customer_text(session: Session, task_id: str | None, params: dict[str, Any]) -> str | None:
+    """The customer's own words behind a reply: the task's message, else the lead's enquiry.
+
+    Used by the Claim Checker, so a reply may repeat the customer's own budget
+    ("nothing within your budget of 50 lakh") without that counting as a made-up price.
+    """
+    # Late import: models are already imported above, Lead only needed here.
+    from app.models import Lead
+
+    # Step 1: the message that came with the task (e.g. a question about P-003).
+    task = session.get(Task, task_id) if task_id else None
+    payload = task.payload if task is not None and isinstance(task.payload, dict) else {}
+    if isinstance(payload.get("message"), str):
+        return payload["message"]
+    # Step 2: otherwise the lead's original enquiry, if the action names a lead.
+    lead_id = params.get("lead_id")
+    lead = session.get(Lead, lead_id) if isinstance(lead_id, str) else None
+    return lead.message if lead is not None and isinstance(lead.message, str) else None
+
+
 def default_agents() -> list[SubAgent]:
     """The real agents, one per task type:
 

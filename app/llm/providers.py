@@ -131,6 +131,12 @@ class OpenAICompatibleProvider:
         # 401/403 = wrong key: retrying will not help.
         if r.status_code in (401, 403):
             raise ProviderError(f"{self.name} rejected the API key ({r.status_code}). Check the key in your .env file.")
+        # 400 "json_validate_failed": we asked for JSON, but the model wrote
+        # something else (for example "I'm sorry, but I can't comply with
+        # that." after reading an attack). That is the model's ANSWER, not a
+        # broken connection, so hand it back instead of stopping everything.
+        if r.status_code == 400 and "json_validate_failed" in r.text:
+            raise JsonNotProduced(self.name, _failed_generation(r))
         # Any other error: stop with the company's message.
         if r.status_code >= 400:
             raise ProviderError(f"{self.name} answered {r.status_code}: {_short(r.text)}")
@@ -172,7 +178,15 @@ class OpenAICompatibleProvider:
             body["reasoning_effort"] = "low"
 
         # Step 2: send it, retrying on rate limits and busy servers.
-        data = self._with_retries(lambda: self._send("POST", "/chat/completions", body))
+        try:
+            data = self._with_retries(lambda: self._send("POST", "/chat/completions", body))
+        except JsonNotProduced as no_json:
+            # The model answered with plain text instead of JSON (often a refusal).
+            # Return that text with no data. The model client logs it as
+            # "model_reply_not_json" and the agent treats the answer as "unknown",
+            # exactly like any other reply that is not JSON.
+            return ModelResponse(text=no_json.text, model=request.model, provider=self.name,
+                                 input_tokens=0, output_tokens=0, data=None)
 
         # Step 3: read the reply text and the token counts.
         try:
@@ -194,6 +208,30 @@ class OpenAICompatibleProvider:
         """The model names this company offers right now (used by `python -m app.llm.check --list`)."""
         data = self._with_retries(lambda: self._send("GET", "/models"))
         return sorted(m.get("id", "") for m in data.get("data", []))
+
+
+# Raised by _send when the company refused the reply because it was not JSON.
+class JsonNotProduced(ProviderError):
+    """We asked for JSON and the model wrote plain text instead (Groq answers 400 json_validate_failed)."""
+
+    def __init__(self, provider: str, text: str):
+        # Keep the message short and readable, like the other errors.
+        super().__init__(f"{provider}: the model did not reply in JSON")
+        # What the model wrote instead, e.g. "I'm sorry, but I can't comply with that."
+        self.text = text
+
+
+# Read what the model wrote, from a "json_validate_failed" error.
+def _failed_generation(r: httpx.Response) -> str:
+    """The model's own text from the error body (Groq puts it in error.failed_generation), or ''."""
+    # The body looks like {"error": {"code": "json_validate_failed", "failed_generation": "..."}}.
+    try:
+        error = r.json().get("error") or {}
+    except ValueError:
+        return ""
+    # Only accept plain text; anything else counts as "nothing written".
+    text = error.get("failed_generation") if isinstance(error, dict) else None
+    return text if isinstance(text, str) else ""
 
 
 # Read "retry-after" from the company's answer.
