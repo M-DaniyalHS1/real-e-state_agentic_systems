@@ -438,9 +438,16 @@ manager, password `demo1234` in the sandbox).
   keep the page open and run `python -m app.demo --approvals --replies --agents` against
   the same database.
 
-The dashboard only reads; decisions still go through `/queue`. Code: `app/dashboard/data.py`
-(numbers and plain-English steps), `app/api/dashboard.py` (pages), `app/dashboard/static/`
-(HTML, CSS, JavaScript). Settings: `GAT_DASHBOARD_AGENCY_NAME`, `GAT_DASHBOARD_ACCENT`,
+- **Approvals** (`/queue`): one card per held action, in plain English (who asks, for which
+  customer, the exact words, facts checked or not, why it waits, time left), with Approve and
+  Reject. Every role uses it; property agents and accountants see only this menu item.
+  The sign-in page uses the same design.
+
+The dashboard pages only read; decisions go through `/queue`, with the same checks as
+before (role, CSRF code, action fingerprint). Code: `app/dashboard/data.py`
+(numbers and plain-English steps), `app/api/dashboard.py` (pages), `app/dashboard/frame.py`
+(the shared menu and top bar), `app/dashboard/approvals_view.py` (Approvals and sign-in look),
+`app/dashboard/static/` (HTML, CSS, JavaScript). Settings: `GAT_DASHBOARD_AGENCY_NAME`, `GAT_DASHBOARD_ACCENT`,
 `GAT_DASHBOARD_ACCENT_DARK` (brand colours as `#RRGGBB`), `GAT_DASHBOARD_ROLES`.
 
 ## Cost and reporting

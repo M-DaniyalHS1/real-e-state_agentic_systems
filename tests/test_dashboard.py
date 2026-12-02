@@ -188,3 +188,57 @@ def test_only_listed_files_are_served(client):
     # ...but nothing else (not the HTML templates, not other files on disk).
     assert client.get("/dashboard/static/page.html").status_code == 404
     assert client.get("/dashboard/static/..%2F..%2Fconfig.py").status_code == 404
+
+
+# --- the Approvals and sign-in pages in the same design ---------------------------------
+
+def test_approvals_page_uses_the_dashboard_design(client, held):
+    sign_in(client)
+    r = client.get("/queue")
+    # Same frame as the dashboard: title, light/dark switch, Approvals lit up in the menu.
+    assert r.status_code == 200 and "<h1>Approvals</h1>" in r.text and 'id="theme-toggle"' in r.text
+    assert '<a href="/queue" aria-current="page">' in r.text and "{{" not in r.text
+    # Plain English: who asks, what it is, and the two buttons (sales manager sees the reply and the post).
+    assert "Reply Writer asks for your OK" in r.text and "Social media post" in r.text
+    assert 'value="approve">Approve</button>' in r.text and 'value="reject">Reject</button>' in r.text
+    # The menu shows how many are waiting.
+    assert "2 waiting" in r.text
+
+
+def test_property_agent_sees_approvals_but_not_dashboard_links(client, held):
+    # S-03 is a property agent: the Overview and Live links are hidden in the menu.
+    sign_in(client, staff_id="S-03")
+    page = client.get("/queue").text
+    assert 'href="/dashboard"  hidden>' in page and 'href="/dashboard/live"  hidden>' in page
+
+
+def test_reject_says_nothing_was_sent(client, held):
+    sign_in(client)
+    appr = held[1].actions[0]["approval_id"]
+    page = client.get("/queue").text
+    block = page[page.index(f'action="/queue/{appr}"'):]
+    import re
+    form = {k: re.search(rf'name="{k}" value="([0-9a-f]+)"', block).group(1) for k in ("action_hash", "csrf")}
+    r = client.post(f"/queue/{appr}", data={**form, "decision": "reject"}, follow_redirects=False)
+    assert "Rejected: social media post. Nothing was sent." in client.get(r.headers["location"]).text
+
+
+def test_curly_brackets_in_a_message_are_shown_as_they_are(client, session, settings):
+    # A customer message with "{{TITLE}}" in it must not be swapped for the page title.
+    from app.agents.scripted import stand_in_agents
+    from app.orchestrator import Orchestrator
+    from conftest import PARAMS
+
+    odd = {**PARAMS["send_reply"], "message": "Hello {{TITLE}} <b>x</b>"}
+    run_action(Orchestrator(session, stand_in_agents(), settings), "send_reply", odd)
+    sign_in(client)
+    page = client.get("/queue").text
+    # The brackets are written as HTML codes (the browser shows "{{TITLE}}"), and the page title stays put.
+    assert "Hello &#123;&#123;TITLE&#125;&#125; &lt;b&gt;x&lt;/b&gt;" in page and "{{" not in page
+
+
+def test_sign_in_page_uses_the_dashboard_design(client):
+    r = client.get("/queue/login?next=/dashboard")
+    # Brand, light/dark switch, the dashboard's style sheet, and the page to come back to.
+    assert "Sandbox Estates" in r.text and 'id="theme-toggle"' in r.text and "dashboard.css" in r.text
+    assert 'name="next" value="/dashboard"' in r.text and "{{" not in r.text
