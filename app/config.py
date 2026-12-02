@@ -122,6 +122,16 @@ class Settings(BaseSettings):
     demo_password: str = "demo1234"
     session_hours: int = 8
 
+    # --- Dashboard (http://localhost:8000/dashboard) ------------------------
+    # The agency name shown at the top of the dashboard's side menu.
+    dashboard_agency_name: str = "Sandbox Estates"
+    # The brand colour for the light theme and for the dark theme (hex codes).
+    # To sell the dashboard to another agency, change these to their logo colour.
+    dashboard_accent: str = "#0D7A57"
+    dashboard_accent_dark: str = "#3CCF95"
+    # Which staff roles may open the dashboard (it shows money and business totals).
+    dashboard_roles: list[str] = ["admin", "sales_manager"]
+
     # --- Grounded replies (weeks 5-6) ----------------------------------------
     # The four evaluation configurations of the brief are combinations of
     # these flags (see app/eval/configs.py):

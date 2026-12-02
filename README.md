@@ -421,6 +421,27 @@ New sandbox data: two booked viewings (`appointments.json`), a small ledger of r
 commission, deposits and a token payment (`ledger.json`), a "last contacted" time on every
 lead, and one duplicate lead (L-0010, same phone as L-0006).
 
+## Dashboard
+
+A manager dashboard at `http://localhost:8000/dashboard`, in light and dark themes (switch
+in the top right; the choice is remembered). Sign in with the queue login (admin or sales
+manager, password `demo1234` in the sandbox).
+
+- **Overview** (`/dashboard`): new enquiries (hot / warm / cold), next viewings, money due,
+  items waiting for approval, and how the AI team is doing: jobs handled, wrong facts
+  stopped by the Claim Checker, actions sent to people, AI cost per useful result, and
+  whether the audit chain is intact. Refreshes every 15 seconds.
+- **Live activity** (`/dashboard/live`): the newest tasks, each step in plain English as it
+  happens (received, handed to an agent, fact check, safety rules, waiting for a person,
+  done or stopped). Built from the audit log, refreshed every 3 seconds. To watch it,
+  keep the page open and run `python -m app.demo --approvals --replies --agents` against
+  the same database.
+
+The dashboard only reads; decisions still go through `/queue`. Code: `app/dashboard/data.py`
+(numbers and plain-English steps), `app/api/dashboard.py` (pages), `app/dashboard/static/`
+(HTML, CSS, JavaScript). Settings: `GAT_DASHBOARD_AGENCY_NAME`, `GAT_DASHBOARD_ACCENT`,
+`GAT_DASHBOARD_ACCENT_DARK` (brand colours as `#RRGGBB`), `GAT_DASHBOARD_ROLES`.
+
 ## Cost and reporting
 
 Week 10. Two parts: the cost ledger, and the KPI and Cost Report agent.

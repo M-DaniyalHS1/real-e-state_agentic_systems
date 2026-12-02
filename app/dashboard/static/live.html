@@ -1,0 +1,39 @@
+<!--
+  The middle part of the Live activity page. live.js asks the server for
+  the newest tasks every 3 seconds and draws them here. New steps fade in,
+  so you can watch the AI team work: message in -> AI Manager -> agent ->
+  fact check -> safety rules -> your OK -> done.
+-->
+
+<p class="lead-text">Every customer message moves through these steps. Nothing is sent without a fact check, and risky things wait for a person's OK.</p>
+
+<!-- The big panel: one task, every step in order. -->
+<section class="card focus" aria-labelledby="focus-title">
+  <div class="focus-head">
+    <span class="avatar" id="focus-avatar" aria-hidden="true">·</span>
+    <div class="focus-who">
+      <h2 id="focus-title">Waiting for the first message…</h2>
+      <p class="muted small" id="focus-meta"></p>
+    </div>
+    <span class="pill" id="focus-status" hidden></span>
+  </div>
+  <!-- What the customer wrote (shown as plain text). -->
+  <p class="quote" id="focus-message" hidden></p>
+  <!-- The steps, left to right (top to bottom on a phone). -->
+  <ol class="flow" id="flow" aria-live="polite"></ol>
+  <!-- Shown before anything has happened. -->
+  <p class="empty" id="flow-empty">Nothing has happened yet. Send an enquiry (or run <code>python -m app.demo --approvals --replies --agents</code>) and watch it appear here.</p>
+</section>
+
+<div class="two-col">
+  <!-- Agents with something in progress. -->
+  <section class="card" aria-labelledby="busy-title">
+    <div class="card-head"><h2 id="busy-title">Busy right now</h2></div>
+    <ul class="list" id="busy"></ul>
+  </section>
+  <!-- The newest tasks; click one to see its steps above. -->
+  <section class="card" aria-labelledby="recent-title">
+    <div class="card-head"><h2 id="recent-title">Latest activity</h2><span class="muted small">Click one to see its steps</span></div>
+    <ul class="list" id="recent"></ul>
+  </section>
+</div>
