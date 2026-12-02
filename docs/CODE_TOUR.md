@@ -233,6 +233,10 @@ messages to `outbound_messages`, `crm.py` updates, merges and deletes leads,
 `social.py` writes `social_posts`, `payments.py` adds refunds to the ledger,
 and `voice.py` writes callbacks for staff.
 
+One adapter can be made real: with `GAT_EMAIL_PROVIDER=gmail` in `.env`,
+`messaging.py` hands every approved email to `email_sender.py`, which really
+sends it through Gmail as the very last step (setup: `docs/GMAIL_SETUP.md`).
+
 ## Part 4: what did it cost? (week 10)
 
 Every time an agent asks the AI model something, the agency pays for it

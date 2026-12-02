@@ -23,6 +23,13 @@ from app.sandbox.seed import seed_engine
 POSTGRES_URL = os.environ.get("GAT_TEST_POSTGRES_URL")
 
 
+@pytest.fixture(autouse=True)
+def no_real_email(monkeypatch):
+    """Tests never send real email, even if your .env has GAT_EMAIL_PROVIDER=gmail.
+    (A setting given in the environment wins over the .env file.)"""
+    monkeypatch.setenv("GAT_EMAIL_PROVIDER", "sandbox")
+
+
 @pytest.fixture
 def settings() -> Settings:
     return Settings(model_provider="stub")

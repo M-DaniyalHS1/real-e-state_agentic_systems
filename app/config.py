@@ -223,7 +223,36 @@ class Settings(BaseSettings):
     review_minutes_per_approval: float = 2.0
     minutes_per_callback: float = 5.0
 
-    @field_validator("groq_api_key", "gemini_api_key", "anthropic_api_key", "model_api_key", mode="before")
+    # --- Real email (Gmail) ---------------------------------------------------
+    # Where emails go. "sandbox" (the default) = nothing leaves the computer;
+    # every email is only saved in the outbound_messages table, as before.
+    # "gmail" = emails whose channel is "email" are REALLY sent through your
+    # Gmail account, after the approval gate and the Claim Checker said yes.
+    # Step-by-step setup in plain words: docs/GMAIL_SETUP.md.
+    email_provider: str = "sandbox"
+    # The Gmail address the emails are sent from, e.g. sandbox.estates.demo@gmail.com.
+    email_address: str = ""
+    # That account's 16-letter Google "App Password" (NOT your normal Gmail
+    # password). SECRET: only ever in .env, never in code or chat.
+    # GAT_GMAIL_APP_PASSWORD works as a name too.
+    email_password: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("GAT_EMAIL_PASSWORD", "GAT_GMAIL_APP_PASSWORD"))
+    # The name customers see next to the address, e.g. "Sandbox Estates <...@gmail.com>".
+    email_from_name: str = "Sandbox Estates"
+    # DEMO SAFETY SWITCH (recommended): if set, EVERY real email goes to this
+    # one inbox instead of the customer, with a line saying who it was meant
+    # for. Put your own address here for the FYP demo. Leave empty only when
+    # the customers' addresses are real and you want them to get the emails.
+    email_test_recipient: str = ""
+    # Gmail's sending server. For the company later, change these to their
+    # own mail server (e.g. Google Workspace on their domain uses the same ones).
+    email_smtp_host: str = "smtp.gmail.com"
+    email_smtp_port: int = 465
+    # Seconds to wait for Gmail before giving up on one email.
+    email_timeout_seconds: float = 20.0
+
+    @field_validator("groq_api_key", "gemini_api_key", "anthropic_api_key", "model_api_key", "email_password",
+                     mode="before")
     @classmethod
     def _clean_api_key(cls, value):
         """Remove stray spaces and quote marks around an API key copied into .env."""
