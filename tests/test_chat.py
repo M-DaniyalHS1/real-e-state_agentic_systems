@@ -1,0 +1,308 @@
+"""In plain words: tests for the customer chat page (/chat) and the English / Roman Urdu replies.
+
+They check that:
+  * the language detector tells English from Roman Urdu;
+  * a Roman Urdu message gets a Roman Urdu reply, and an English one an English reply;
+  * the Claim Checker understands Roman Urdu ("available nahi", "sold ho chuka hai");
+  * a chat message goes through the agents, waits for a manager, and appears
+    in the chat only after approval, marked as approved;
+  * a rejected reply never reaches the customer;
+  * one customer can never see another customer's chat;
+  * too-long messages and too many messages are refused, and the page is safe.
+"""
+# FastAPI's pretend browser, for calling the web app inside a test.
+from fastapi.testclient import TestClient
+# pytest = the test runner (fixtures are the shared set-ups).
+import pytest
+# select builds database questions; sessionmaker gives each web request its own session.
+from sqlalchemy import select
+from sqlalchemy.orm import sessionmaker
+
+# The language detector.
+from app import language
+# The web app.
+from app.api import main as api
+# The settings helper the pages use (tests swap in their own settings).
+from app.api.queue import settings_dep
+# A manager's decision on the Approvals page.
+from app.approval.service import decide
+# The chat steps.
+from app.chat import service
+# The Claim Checker.
+from app.claims.checker import ClaimChecker
+# The settings.
+from app.config import Settings
+# Gives each request a database session (swapped for the test database).
+from app.db import get_session
+# The tables we look at.
+from app.models import Approval, ChatMessage, Lead, Task
+
+
+@pytest.fixture
+def client(engine, settings):
+    """A pretend browser talking to the app, using the test database and settings."""
+    # Each request gets its own session on the test database.
+    SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
+
+    def override():
+        with SessionLocal() as s:
+            yield s
+
+    # Swap in the test database and settings, then hand out the pretend browser.
+    api.app.dependency_overrides[get_session] = override
+    api.app.dependency_overrides[settings_dep] = lambda: settings
+    yield TestClient(api.app)
+    # Put everything back afterwards.
+    api.app.dependency_overrides.clear()
+
+
+def chat_approvals(session):
+    """The approvals waiting for chat replies, oldest first."""
+    rows = session.execute(select(Approval).where(Approval.status == "pending").order_by(Approval.created_at))
+    return [a for a in rows.scalars() if a.params.get("channel") == "web_chat"]
+
+
+def approve_all(session, settings, approve=True):
+    """Decide every waiting chat reply as the sales manager (S-02), like pressing the button."""
+    for appr in chat_approvals(session):
+        decide(session, settings, appr.id, "S-02", approve, appr.action_hash)
+
+
+# --- the language detector -----------------------------------------------------------
+
+@pytest.mark.parametrize("text", [
+    "DHA mein 3 bedroom, budget 2 crore",
+    "P-008 ki qeemat kya hai?",
+    "Clifton mein rent par flat chahiye",
+    "Salam, koi ghar hai Gulshan mein?",
+    "Kya P-008 abhi available hai",
+])
+def test_roman_urdu_is_detected(text):
+    assert language.detect(text) == language.ROMAN_URDU
+
+
+@pytest.mark.parametrize("text", [
+    "Is P-008 still available?",
+    "I want to buy a 3 bed apartment in DHA Phase 6, budget up to 4.5 crore.",
+    "Is there parking or a lift in P-005?",  # "or" alone is not enough to count as Urdu
+    "A house on the main road please",       # nor is "main"
+    "",
+    None,
+])
+def test_english_is_detected(text):
+    assert language.detect(text) == language.ENGLISH
+
+
+def test_model_instructions_name_the_language():
+    # The AI model is told plainly which language to write in.
+    assert "Roman Urdu" in language.instruction(language.ROMAN_URDU)
+    assert "English" in language.instruction(language.ENGLISH)
+
+
+# --- the Claim Checker reads Roman Urdu ---------------------------------------------
+
+@pytest.mark.parametrize("text, passes", [
+    # P-008 is available at PKR 14,500,000.
+    ("P-008, 2-bed flat, available hai, qeemat PKR 14,500,000.", True),
+    ("P-008 available hai, qeemat PKR 13,000,000.", False),           # wrong price
+    ("P-008 abhi available nahi hai.", False),                         # it IS available
+    # P-024 is sold, P-019 is rented.
+    ("P-024 ab available nahi: ye sold ho chuka hai.", True),
+    ("P-024 available hai.", False),
+    ("P-019 rent par ja chuka hai.", True),
+    # Honest "I don't know" about an amenity is not a claim; a made-up pool is.
+    ("Mere paas maloomat nahi ke P-008 mein swimming pool hai ya nahi; Hina confirm karenge.", True),
+    ("P-008 mein swimming pool hai.", False),
+    # "No listing is available" names no listing: not a claim.
+    ("Abhi koi listing available nahi hai.", True),
+    # "mahana" = per month: a rent listing passes, a sale listing does not.
+    ("P-004 ki qeemat PKR 150,000 mahana hai.", True),
+    ("P-008 ki qeemat PKR 14,500,000 mahana hai.", False),
+])
+def test_claim_checker_understands_roman_urdu(session, text, passes):
+    assert ClaimChecker(session).check(text).passed is passes
+
+
+# --- the Responder answers in the customer's language -------------------------------
+
+def test_roman_urdu_question_gets_roman_urdu_reply(orchestrator):
+    result = orchestrator.handle("reply", {"message": "Kya P-008 abhi available hai? Lift hai?", "name": "Bilal"})
+    draft = result.result["draft"]
+    # Written in Roman Urdu, with the facts exactly as in the data...
+    assert result.result["language"] == language.ROMAN_URDU
+    assert "available hai" in draft and "PKR 14,500,000" in draft
+    assert "Ye jawab hamare AI assistant ne likha hai" in draft
+    # ...and it passed the Claim Checker, so it waits for a manager.
+    assert result.status == "awaiting_approval"
+
+
+def test_english_question_gets_english_reply(orchestrator):
+    result = orchestrator.handle("reply", {"message": "Is P-008 still available?", "name": "Sara"})
+    assert result.result["language"] == language.ENGLISH
+    assert "is available at PKR 14,500,000" in result.result["draft"]
+
+
+def test_roman_urdu_reply_for_a_sold_listing_passes_the_check(orchestrator):
+    # P-024 is sold: the reply must say so, and the checker must agree.
+    result = orchestrator.handle("reply", {"message": "P-024 ki qeemat kya hai?", "name": "Bilal"})
+    assert "sold ho chuka hai" in result.result["draft"]
+    assert result.status == "awaiting_approval"
+
+
+def test_the_language_can_be_given(orchestrator):
+    # The chat sends the language it detected; the Responder uses it as given.
+    result = orchestrator.handle("reply", {"message": "P-008?", "name": "Bilal", "language": "roman_urdu"})
+    assert result.result["language"] == language.ROMAN_URDU
+
+
+# --- the chat page, start to finish --------------------------------------------------
+
+def test_chat_page_opens_without_sign_in(client):
+    page = client.get("/chat")
+    assert page.status_code == 200
+    # The assistant's name (agency name + "Assistant" by default) and the example questions.
+    assert "Sandbox Estates Assistant" in page.text
+    assert "DHA mein 3 bedroom, budget 2 crore" in page.text
+    # Its CSS and JavaScript load; nothing else on disk can be read.
+    assert client.get("/chat/static/chat.js").status_code == 200
+    assert client.get("/chat/static/chat.css").status_code == 200
+    assert client.get("/chat/static/../service.py").status_code == 404
+
+
+def test_first_visit_shows_an_empty_chat(client):
+    assert client.get("/chat/api/messages").json() == {"messages": [], "pending": False, "language": "english"}
+
+
+def test_message_waits_for_a_manager_then_appears_approved(client, engine, settings):
+    # The customer writes in Roman Urdu.
+    sent = client.post("/chat/api/messages", json={"text": "Kya P-008 abhi available hai?", "name": "Ahmed Khan"})
+    assert sent.status_code == 200
+    data = sent.json()
+    # Their message shows, with "waiting for approval" in Roman Urdu under it.
+    assert data["messages"][0] == {"from": "customer", "id": data["messages"][0]["id"],
+                                   "text": "Kya P-008 abhi available hai?", "at": data["messages"][0]["at"]}
+    assert data["messages"][1]["state"] == "waiting"
+    assert "manager ki approval" in data["messages"][1]["text"]
+    assert data["pending"] is True and data["language"] == language.ROMAN_URDU
+
+    with sessionmaker(bind=engine, expire_on_commit=False)() as s:
+        # The agents really ran: a lead from the chat, a Lead Qualification task and a Responder task.
+        msg = s.execute(select(ChatMessage)).scalar_one()
+        lead = s.get(Lead, msg.lead_id)
+        assert lead.name == "Ahmed Khan" and lead.channel == "web_chat"
+        assert {t.type for t in s.execute(select(Task)).scalars()} >= {"new_enquiry", "reply"}
+        # The reply waits on the Approvals page; nothing has been shown to the customer yet.
+        assert len(chat_approvals(s)) == 1
+        # The sales manager approves it.
+        approve_all(s, settings)
+
+    # Now the reply shows in the chat, marked as approved by the manager, and checking stops.
+    data = client.get("/chat/api/messages").json()
+    reply = data["messages"][1]
+    assert reply["state"] == "sent"
+    assert "P-008" in reply["text"] and "available hai" in reply["text"]
+    assert reply["approved"] == "Sales manager ne approve kiya"
+    assert data["pending"] is False
+
+
+def test_english_chat_gets_english_status_and_note(client, engine, settings):
+    client.post("/chat/api/messages", json={"text": "Is P-008 still available?"})
+    assert "waiting for a manager" in client.get("/chat/api/messages").json()["messages"][1]["text"]
+    with sessionmaker(bind=engine, expire_on_commit=False)() as s:
+        approve_all(s, settings)
+    reply = client.get("/chat/api/messages").json()["messages"][1]
+    assert reply["approved"] == "Approved by sales manager"
+    assert "is available at PKR 14,500,000" in reply["text"]
+
+
+def test_second_message_reuses_the_same_lead(client, engine):
+    client.post("/chat/api/messages", json={"text": "Salam, Clifton mein flat chahiye", "name": "Sana"})
+    client.post("/chat/api/messages", json={"text": "P-005 ki qeemat kya hai?"})
+    with sessionmaker(bind=engine, expire_on_commit=False)() as s:
+        rows = s.execute(select(ChatMessage).order_by(ChatMessage.id)).scalars().all()
+        # Both messages belong to the same customer, and Lead Qualification ran only once.
+        assert len(rows) == 2 and rows[0].lead_id == rows[1].lead_id
+        assert len([t for t in s.execute(select(Task)).scalars() if t.type == "new_enquiry"]) == 1
+
+
+def test_rejected_reply_never_reaches_the_customer(client, engine, settings):
+    client.post("/chat/api/messages", json={"text": "Is P-008 still available?"})
+    with sessionmaker(bind=engine, expire_on_commit=False)() as s:
+        approve_all(s, settings, approve=False)
+    reply = client.get("/chat/api/messages").json()["messages"][1]
+    # Only "our team will get back to you", never the rejected text.
+    assert reply == {"from": "assistant", "state": "held", "text": "Our team will get back to you directly.",
+                     "for": reply["for"]}
+
+
+def test_agents_failing_shows_held_not_waiting_forever(client, engine, settings, monkeypatch):
+    # The AI team crashes (e.g. the model company is down).
+    def boom(*args, **kwargs):
+        raise RuntimeError("model down")
+    monkeypatch.setattr(service.Orchestrator, "handle", boom)
+    data = client.post("/chat/api/messages", json={"text": "Is P-008 still available?"}).json()
+    assert data["messages"][1]["state"] == "held" and data["pending"] is False
+
+
+def test_customers_cannot_see_each_others_chats(client, engine, settings):
+    client.post("/chat/api/messages", json={"text": "My private question about P-008"})
+    # A second browser (no cookie) sees an empty chat.
+    other = TestClient(api.app)
+    assert other.get("/chat/api/messages").json()["messages"] == []
+    # A made-up or edited cookie is ignored.
+    conversation = client.cookies.get("gat_chat").split(".")[0]
+    other.cookies.set("gat_chat", conversation + ".forged")
+    assert other.get("/chat/api/messages").json()["messages"] == []
+    assert service.read_cookie(conversation + ".forged", settings) is None
+    assert service.read_cookie(service.make_cookie(conversation, settings), settings) == conversation
+
+
+def test_new_chat_forgets_the_old_one(client):
+    client.post("/chat/api/messages", json={"text": "Is P-008 still available?"})
+    client.post("/chat/api/new")
+    assert client.get("/chat/api/messages").json()["messages"] == []
+
+
+def test_limits_protect_the_ai_allowance(engine):
+    # Small limits for this test: 20 characters, 2 messages per chat.
+    small = Settings(model_provider="stub", chat_max_message_chars=20, chat_max_messages=2)
+    SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
+
+    def override():
+        with SessionLocal() as s:
+            yield s
+
+    api.app.dependency_overrides[get_session] = override
+    api.app.dependency_overrides[settings_dep] = lambda: small
+    try:
+        c = TestClient(api.app)
+        # Too long, or empty: refused.
+        assert c.post("/chat/api/messages", json={"text": "x" * 21}).status_code == 422
+        assert c.post("/chat/api/messages", json={"text": "   "}).status_code == 422
+        # Two messages are fine; the third in the same chat is refused.
+        assert c.post("/chat/api/messages", json={"text": "P-008?"}).status_code == 200
+        assert c.post("/chat/api/messages", json={"text": "P-005?"}).status_code == 200
+        assert c.post("/chat/api/messages", json={"text": "P-003?"}).status_code == 429
+    finally:
+        api.app.dependency_overrides.clear()
+
+
+def test_page_is_safe_from_odd_settings(engine):
+    # An agency or assistant name with HTML in it shows as text, never as a tag.
+    odd = Settings(model_provider="stub", chat_assistant_name="<script>alert(1)</script>",
+                   dashboard_accent="red;}</style>")
+    api.app.dependency_overrides[settings_dep] = lambda: odd
+    try:
+        page = TestClient(api.app).get("/chat").text
+        assert "<script>alert(1)</script>" not in page
+        assert "&lt;script&gt;" in page
+        # A bad colour falls back to the default brand green.
+        assert "red;}" not in page and "#0D7A57" in page
+    finally:
+        api.app.dependency_overrides.clear()
+
+
+def test_approvals_page_names_the_website_chat(client, engine):
+    # The manager sees where the reply will go: "website chat".
+    from app.dashboard.approvals_view import CHANNELS
+    assert CHANNELS["web_chat"] == "website chat"

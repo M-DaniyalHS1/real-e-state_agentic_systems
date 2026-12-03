@@ -450,6 +450,34 @@ before (role, CSRF code, action fingerprint). Code: `app/dashboard/data.py`
 `app/dashboard/static/` (HTML, CSS, JavaScript). Settings: `GAT_DASHBOARD_AGENCY_NAME`, `GAT_DASHBOARD_ACCENT`,
 `GAT_DASHBOARD_ACCENT_DARK` (brand colours as `#RRGGBB`), `GAT_DASHBOARD_ROLES`.
 
+## Customer chat page
+
+A WhatsApp-style chat for the agency's website at `http://localhost:8000/chat` (public, no
+sign-in), in the same light and dark themes as the dashboard.
+
+1. The customer types a message, e.g. "DHA mein 3 bedroom, budget 2 crore".
+2. It enters the system like any other channel (`web_chat`): on the first message the Lead
+   Qualification agent creates and scores the lead; every message goes to the Responder.
+   The steps show on the dashboard's **Live activity** page. Meanwhile the chat shows a
+   small "agents are working" line.
+3. The draft is claim-checked and held on the **Approvals** page. Once a manager approves
+   it, it appears in the chat with "Approved by sales manager" ("Sales manager ne approve
+   kiya" in Roman Urdu). A rejected, expired or blocked reply never appears; the customer
+   sees "Our team will get back to you directly".
+
+**Language.** The assistant answers in the customer's language: English or Roman Urdu
+(Urdu in English letters). `app/language.py` detects it with a word list (no model), the
+Responder adds a "write in Roman Urdu" line to the model's instructions, and the Claim
+Checker also reads Roman Urdu phrases ("available nahi", "sold ho chuka hai", "maloomat
+nahi"). English prompts are unchanged, so earlier evaluation results stay comparable.
+
+**Safety.** Each chat is tied to a random code in a signed, httponly cookie, so a customer
+only sees their own chat; POST takes JSON only; messages are shown as plain text; message
+length and messages per chat are limited. Code: `app/chat/service.py` (steps),
+`app/api/chat.py` (pages), `app/chat/static/` (HTML, CSS, JavaScript), table
+`chat_messages`. Settings: `GAT_CHAT_ASSISTANT_NAME` (default "<agency> Assistant"),
+`GAT_CHAT_MAX_MESSAGE_CHARS` (1000), `GAT_CHAT_MAX_MESSAGES` (40).
+
 ## Cost and reporting
 
 Week 10. Two parts: the cost ledger, and the KPI and Cost Report agent.

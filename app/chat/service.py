@@ -1,0 +1,240 @@
+"""The customer chat, step by step: a message comes in, agents work, a manager approves, the reply shows.
+
+What it does, for a customer who types "DHA mein 3 bedroom, budget 2 crore":
+  1. save()   stores the message and spots its language (Roman Urdu here).
+  2. run()    hands it to the AI team, exactly like a message from any other
+              channel (WhatsApp, the web form...):
+                - first message only: the Lead Qualification agent creates the
+                  customer's lead, scores it and picks a staff member;
+                - every message: the Responder agent drafts a reply in the
+                  customer's language, the Claim Checker checks its facts, and
+                  the approval gate holds it for a manager.
+              Every step shows on the dashboard's Live activity page.
+  3. history() reads the chat back for the page. A reply appears only once a
+              manager has approved it on the Approvals page (and the system
+              has sent it); until then the page shows a short status line.
+
+Safety points:
+  * a chat is identified by a random code in a signed browser cookie, so one
+    customer can never read another customer's chat;
+  * a customer's message is untrusted data for the agents (they never follow
+    instructions inside it), and the page shows it as plain text;
+  * nothing reaches the customer without the Claim Checker AND a manager's OK.
+"""
+# hashlib + hmac make a tamper-proof signature for the chat cookie.
+import hashlib
+import hmac
+# logging writes a note in the server window if the agents fail.
+import logging
+# secrets makes random codes that nobody can guess.
+import secrets
+# Any = any type.
+from typing import Any
+
+# select builds database questions.
+from sqlalchemy import select
+# Session = an open conversation with the database.
+from sqlalchemy.orm import Session
+
+# English / Roman Urdu detection.
+from app import language
+# The settings.
+from app.config import Settings
+# Staff roles in plain words ("sales_manager" -> "Sales manager").
+from app.dashboard.data import ROLE_LABELS
+# The tables we read and write.
+from app.models import Approval, ChatMessage, ExecutedAction, StaffAgent, Task
+# The AI Manager (orchestrator) and the normal team of agents.
+from app.orchestrator import Orchestrator
+from app.orchestrator.orchestrator import default_agents
+
+# Notes for the server window.
+log = logging.getLogger(__name__)
+
+# The channel name used for every chat message (shown on the Approvals page as "website chat").
+CHANNEL = "web_chat"
+# Written in task_id when the agents could not run at all (so the page stops waiting).
+NO_TASK = "none"
+
+# The short status lines under a message, in both languages.
+# EDIT HERE to change what the customer sees while they wait.
+STATUS_TEXT = {
+    # The agents are still reading the message and writing a reply.
+    "working": {language.ENGLISH: "Our AI agents are working on your message…",
+                language.ROMAN_URDU: "Agents aap ke message par kaam kar rahe hain…"},
+    # The reply is written and checked, and waits for a manager's OK.
+    "waiting": {language.ENGLISH: "Your reply is ready and waiting for a manager's approval…",
+                language.ROMAN_URDU: "Jawab tayyar hai, manager ki approval ka intezar hai…"},
+    # The reply was stopped (failed the fact check, rejected, timed out, or an error).
+    "held": {language.ENGLISH: "Our team will get back to you directly.",
+             language.ROMAN_URDU: "Hamari team aap se khud rabta karegi."},
+}
+
+
+class ChatLimit(Exception):
+    """The customer has sent too many messages in this chat (stops misuse of the AI)."""
+
+
+# --- the chat cookie ---------------------------------------------------------------
+
+def new_conversation_id() -> str:
+    """A fresh random chat code, e.g. "C-3f9a0c..." (24 random letters and digits)."""
+    return "C-" + secrets.token_hex(12)
+
+
+def _signature(conversation_id: str, settings: Settings) -> str:
+    """The secret signature of a chat code (made with the system's secret key)."""
+    # "chat:" keeps these signatures different from the staff login ones.
+    return hmac.new(settings.secret_key.encode("utf-8"), f"chat:{conversation_id}".encode("utf-8"),
+                    hashlib.sha256).hexdigest()
+
+
+def make_cookie(conversation_id: str, settings: Settings) -> str:
+    """The cookie value: the chat code plus its signature, e.g. "C-3f9a....<64 letters>"."""
+    return f"{conversation_id}.{_signature(conversation_id, settings)}"
+
+
+def read_cookie(value: str | None, settings: Settings) -> str | None:
+    """The chat code from a cookie, or None if there is no cookie or it was tampered with."""
+    # No cookie, or not in the "code.signature" shape: no chat yet.
+    if not value or "." not in value:
+        return None
+    # Split it at the last dot.
+    conversation_id, signature = value.rsplit(".", 1)
+    # The signature must match exactly (compare_digest is safe against timing tricks).
+    if not conversation_id.startswith("C-") or not hmac.compare_digest(signature, _signature(conversation_id, settings)):
+        return None
+    return conversation_id
+
+
+# --- 1. save the message -------------------------------------------------------------
+
+def _messages(session: Session, conversation_id: str) -> list[ChatMessage]:
+    """All the customer's messages in one chat, oldest first."""
+    return list(session.execute(
+        select(ChatMessage).where(ChatMessage.conversation_id == conversation_id).order_by(ChatMessage.id)
+    ).scalars())
+
+
+def save(session: Session, settings: Settings, conversation_id: str, text: str) -> ChatMessage:
+    """Store what the customer typed (and its language). Raises ChatLimit if the chat is too long."""
+    # Earlier messages in this chat.
+    earlier = _messages(session, conversation_id)
+    # Too many already: refuse (protects the AI model's allowance).
+    if len(earlier) >= settings.chat_max_messages:
+        raise ChatLimit(f"this chat has reached {settings.chat_max_messages} messages")
+    # The customer's lead, if an earlier message already created one.
+    lead_id = next((m.lead_id for m in reversed(earlier) if m.lead_id), None)
+    # Save the new message with its language.
+    msg = ChatMessage(conversation_id=conversation_id, lead_id=lead_id, text=text,
+                      language=language.detect(text))
+    session.add(msg)
+    session.commit()
+    return msg
+
+
+# --- 2. run the agents ---------------------------------------------------------------
+
+def run(session: Session, settings: Settings, msg: ChatMessage, name: str | None = None) -> None:
+    """Hand the message to the AI team, like a message from any other channel.
+
+    First message of a chat: the Lead Qualification agent creates and scores
+    the lead. Every message: the Responder drafts the reply, which is fact
+    checked and then held for a manager. The task id is saved on the message,
+    so history() can follow the reply.
+    """
+    # The AI Manager with the normal team of agents.
+    orch = Orchestrator(session, default_agents(), settings)
+    try:
+        # No lead yet (first message): Lead Qualification creates one and scores it.
+        if msg.lead_id is None:
+            enquiry = {"message": msg.text, "channel": CHANNEL}
+            # The customer's name, if they gave one in the chat window.
+            if name:
+                enquiry["name"] = name
+            result = orch.handle("new_enquiry", enquiry)
+            # The new lead's id (L-0011...), if the agent managed to create it.
+            msg.lead_id = (result.result or {}).get("lead_id")
+        # The Responder drafts the answer, in the customer's language.
+        payload = {"message": msg.text, "channel": CHANNEL, "language": msg.language}
+        # With a lead: reply to that lead. Without (rare): the Responder creates the lead itself.
+        if msg.lead_id:
+            payload["lead_id"] = msg.lead_id
+        elif name:
+            payload["name"] = name
+        reply = orch.handle("reply", payload)
+        # Remember which task holds the reply, and the lead (if the Responder created it).
+        msg.task_id = reply.task_id
+        msg.lead_id = msg.lead_id or (reply.result or {}).get("lead_id")
+    except Exception:  # an unexpected error (e.g. the AI company is down)
+        # Note it in the server window, undo any half-saved work...
+        log.exception("chat message %s: the agents could not run", msg.id)
+        session.rollback()
+        # ...and mark the message, so the page tells the customer the team will reply instead.
+        msg = session.merge(msg)
+        msg.task_id = NO_TASK
+    # Save the link between the message and its reply.
+    session.commit()
+
+
+# --- 3. read the chat back -----------------------------------------------------------
+
+def _approved_by(session: Session, approval_id: str | None) -> str | None:
+    """The role of the manager who approved a reply, e.g. "Sales manager" (or None)."""
+    # No approval (should not happen for chat replies, which are always held): no name.
+    appr = session.get(Approval, approval_id) if approval_id else None
+    staff = session.get(StaffAgent, appr.decided_by) if appr is not None and appr.decided_by else None
+    # Show the role, not the person's name: the customer does not need staff names.
+    return ROLE_LABELS.get(staff.role, "Manager") if staff is not None else None
+
+
+def _reply(session: Session, msg: ChatMessage) -> dict[str, Any]:
+    """The assistant's side for one customer message: a status line, or the approved reply."""
+    # The language to talk to the customer in (the one they wrote this message in).
+    lang = msg.language if msg.language in language.LANGUAGES else language.ENGLISH
+
+    def status(state: str) -> dict[str, Any]:
+        """A status line ("agents are working", "waiting for approval", "our team will reply")."""
+        return {"from": "assistant", "state": state, "text": STATUS_TEXT[state][lang], "for": msg.id}
+
+    # The agents have not finished starting yet.
+    if msg.task_id is None:
+        return status("working")
+    # The agents could not run at all.
+    task = session.get(Task, msg.task_id) if msg.task_id != NO_TASK else None
+    if task is None or task.status == "failed":
+        return status("held")
+    # Still running, or the draft waits in the approval queue.
+    if task.status in ("received", "running"):
+        return status("working")
+    if task.status == "awaiting_approval":
+        return status("waiting")
+    # Finished: was the reply sent? Look for the executed send_reply action.
+    action = next((a for a in (task.result or {}).get("actions", [])
+                   if a.get("action_type") == "send_reply" and a.get("status") == "executed"), None)
+    done = session.get(ExecutedAction, action["executed_id"]) if action and action.get("executed_id") else None
+    # Not sent (fact check failed, rejected, or nobody decided in time).
+    if done is None:
+        return status("held")
+    # Sent: the exact text the manager approved, and who approved it.
+    role = _approved_by(session, done.approval_id) or "Manager"
+    note = f"{role} ne approve kiya" if lang == language.ROMAN_URDU else f"Approved by {role.lower()}"
+    return {"from": "assistant", "state": "sent", "text": str(done.params.get("message", "")),
+            "approved": note, "at": done.executed_at.isoformat() + "Z", "for": msg.id}
+
+
+def history(session: Session, conversation_id: str | None) -> dict[str, Any]:
+    """The whole chat for the page: each customer message followed by the assistant's side."""
+    # No chat yet (first visit): nothing to show.
+    rows = _messages(session, conversation_id) if conversation_id else []
+    # Build the list: customer message, then its reply (or status line).
+    items: list[dict[str, Any]] = []
+    for msg in rows:
+        items.append({"from": "customer", "id": msg.id, "text": msg.text,
+                      "at": msg.created_at.isoformat() + "Z"})
+        items.append(_reply(session, msg))
+    # Is anything still in progress? Then the page checks again in a few seconds.
+    pending = any(i["from"] == "assistant" and i["state"] in ("working", "waiting") for i in items)
+    # The language of the latest message, so the page can word its own hints to match.
+    lang = rows[-1].language if rows else language.ENGLISH
+    return {"messages": items, "pending": pending, "language": lang}

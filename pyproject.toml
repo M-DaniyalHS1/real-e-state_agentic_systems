@@ -31,6 +31,7 @@ include = ["app*"]
 [tool.setuptools.package-data]
 "app.sandbox" = ["data/*.json"]
 "app.dashboard" = ["static/*"]  # the dashboard's HTML, CSS and JavaScript
+"app.chat" = ["static/*"]  # the customer chat page's HTML, CSS and JavaScript
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

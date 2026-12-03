@@ -94,7 +94,9 @@ _SIZE_RE = re.compile(
     re.IGNORECASE)
 # Bedroom counts ("3-bed", "4 bedrooms"), "per month" after a price, and listing IDs ("P-008").
 _BED_RE = re.compile(r"\b(?P<num>\d+)\s*-?\s*(?:bed|beds|bedroom|bedrooms|bhk)\b", re.IGNORECASE)
-_PER_MONTH_RE = re.compile(r"^\s*(?:/\s*month|per\s+month|a\s+month|monthly|pm\b)", re.IGNORECASE)
+# ("mahana" and "har mahine" are Roman Urdu for "monthly" / "every month".)
+_PER_MONTH_RE = re.compile(r"^\s*(?:/\s*month|per\s+month|a\s+month|monthly|pm\b|mahana\b|maahana\b|har\s+mahine\b)",
+                           re.IGNORECASE)
 _ID_RE = re.compile(r"\bP-\d{3,}\b", re.IGNORECASE)
 
 # Phrases that say a listing is NOT available, and what they mean.
@@ -106,11 +108,20 @@ _NOT_AVAILABLE = [
     (re.compile(r"\bno\s+longer\s+available\b|\b(?:not|isn'?t)\s+(?:currently\s+|presently\s+|now\s+|yet\s+|still\s+)?"
                 r"available\b|\bunavailable\b|\boff\s+the\s+market\b", re.I),
      "not_available"),
+    # The same in Roman Urdu (customer chat, December 2026): "sold ho chuka hai" (has been sold),
+    # "bik chuka hai" (has been sold), "rent par ja chuka hai" (has been rented),
+    # "available nahi" / "dastyab nahi" (not available).
+    (re.compile(r"\bsold\s+ho\s+(?:chuk|ga)\w*|\bbik\s+(?:chuk|ga)\w*", re.I), "sold"),
+    (re.compile(r"\b(?:rent|kiraye?)\s+(?:par|pe|py)\s+(?:ja|de|di|uth|lag|chal)\w*\s+(?:chuk|ga|di)\w*"
+                r"|\brented\s+ho\s+(?:chuk|ga)\w*", re.I), "rented"),
+    (re.compile(r"\b(?:available|dastyab)\s+nahi?n?\b|\bnahi?n?\s+(?:hai\s+)?(?:available|dastyab)\b", re.I),
+     "not_available"),
 ]
 # Phrases that say a listing IS available, and "hedge" words that mean we are
 # only asking, not claiming ("I'll check whether it is available").
-_AVAILABLE = re.compile(r"\bavailable\b|\bstill\s+on\s+the\s+market\b|\bvacant\b", re.I)
-_AVAIL_HEDGE = re.compile(r"\b(?:if|whether|check|confirm)\b", re.I)
+# ("dastyab" is Roman Urdu for "available"; "agar" = "if", "ya nahi" = "or not".)
+_AVAILABLE = re.compile(r"\bavailable\b|\bstill\s+on\s+the\s+market\b|\bvacant\b|\bdastyab\b", re.I)
+_AVAIL_HEDGE = re.compile(r"\b(?:if|whether|check|confirm|agar)\b", re.I)
 
 # Amenity name -> patterns. A listing's stored features map to the same names.
 AMENITIES: dict[str, str] = {
@@ -144,7 +155,10 @@ _FEATURE_HEDGE = re.compile(
     r"|\bto\s+confirm\b|\bnot\s+(?:sure|listed|recorded)\b|\bcheck\s+with\b"
     # Added after the real-model run: "does not specify whether it is furnished",
     # "do not include information about a generator", "whether it has a pool".
-    r"|\b(?:do(?:es)?\s+not|don'?t|doesn'?t)\s+(?:specify|include|mention|say|state|list)\b|\bwhether\b", re.I)
+    r"|\b(?:do(?:es)?\s+not|don'?t|doesn'?t)\s+(?:specify|include|mention|say|state|list)\b|\bwhether\b"
+    # Roman Urdu (customer chat): "maloomat nahi" (no information), "pata nahi" (don't know),
+    # "confirm karenge" (will confirm).
+    r"|\bmaloomat\s+(?:mojood\s+)?nahi?n?\b|\b(?:pata|maloom)\s+nahi?n?\b|\bconfirm\s+kar\w*", re.I)
 
 # A sentence that says "we have nothing that matches" ("I don't have any listings
 # that match...", "we could not find..."). The customer's own figures repeated
@@ -152,7 +166,9 @@ _FEATURE_HEDGE = re.compile(
 _NO_MATCH = re.compile(
     r"\b(?:do(?:es)?\s+not|don'?t|doesn'?t|could\s+not|couldn'?t|cannot|can'?t|unable\s+to)\s+"
     r"(?:currently\s+)?(?:have|find|see|locate|confirm|provide|share)\b|\bno\s+(?:such\s+)?(?:listings?|properties|"
-    r"information|details|record|matching)\b|\bnot\s+(?:in\s+our|on\s+our|found)\b", re.I)
+    r"information|details|record|matching)\b|\bnot\s+(?:in\s+our|on\s+our|found)\b"
+    # Roman Urdu: "koi listing nahi mili" (found no listing), "nahi mila" (not found).
+    r"|\bnahi?n?\s+mil[aiey]\w*|\bkoi\s+(?:listing|property|ghar|makan|flat)\b[^.]*\bnahi?n?\b", re.I)
 # Words that show the customer's own figure is being repeated back ("your budget of 50 lakh",
 # "an offer such as 3.5 crore"), not stated as a listing's price.
 _RESTATE = re.compile(r"\b(?:budget|offer|offers|offered|propos\w*|mention\w*|asked|requested|such\s+as|"
@@ -174,7 +190,7 @@ _AVAILABLE_GROUP_AFTER = re.compile(
 # Words that state a price ("costs", "priced at", "is available at"). A sentence with
 # these is a price claim, even if it also mentions the customer's budget.
 _PRICE_VERB = re.compile(r"\b(?:costs?|priced|price\s+(?:is|of)|listed\s+(?:at|for)|available\s+(?:at|for)|"
-                         r"sells?\s+for|rent\s+is|asking)\b", re.I)
+                         r"sells?\s+for|rent\s+is|asking|qeemat|keemat|kiraya)\b", re.I)
 # Words that would turn the customer's figure into a promise ("yours for 3.5 crore"). Never allowed.
 _ACCEPT = re.compile(r"\b(?:accept\w*|agree[ds]?|deal|approved|yours\s+for|can\s+(?:have|get|buy)\s+it|"
                      r"discount\w*\s+(?:of|to))\b", re.I)
@@ -588,6 +604,9 @@ class ClaimChecker:
                 if _AVAIL_HEDGE.search(s[:m.start()]):
                     continue
                 pid = self._owner(m.start(), refs, fallback)
+                # "Koi listing available nahi" / "no listing is available" names no listing: not a claim.
+                if pid is None and claimed == "not_available" and _NO_MATCH.search(s):
+                    continue
                 if pid is None:
                     out.append(self._unattributed("availability", m.group(0), claimed))
                     continue

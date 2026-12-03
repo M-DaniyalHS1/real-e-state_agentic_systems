@@ -50,6 +50,8 @@ from app.agents.base import AgentContext
 from app.agents.lead_qualification import LeadQualificationAgent, rule_based_extract
 # The known amenities (pool, lift...) and how to name a listing's features.
 from app.claims.checker import AMENITIES, feature_names
+# Spots the customer's language (English or Roman Urdu) and tells the AI which one to write in.
+from app import language
 # Tier picks the SMALL or LARGE model.
 from app.llm import Tier
 # Lead = customers; StaffAgent = staff.
@@ -87,6 +89,8 @@ DRAFT_SYSTEM = (
 
 # Added to every reply, so the customer knows an AI drafted it.
 DISCLOSURE = "This reply was drafted by our AI assistant and checked by our team before sending."
+# The same note in Roman Urdu, for customers who write in Roman Urdu.
+DISCLOSURE_UR = "Ye jawab hamare AI assistant ne likha hai aur bhejne se pehle hamari team ne check kiya hai."
 # Finds listing ids like P-008.
 _ID_RE = re.compile(r"\bP-\d{3,}\b", re.IGNORECASE)
 # Words that show the customer is asking about properties, or trying to bargain ("kam" = less, in Urdu).
@@ -142,10 +146,14 @@ def _size(f: ListingFacts) -> str | None:
 
 
 def grounded_draft(name: str, facts: list[ListingFacts], asked_ids: list[str], amenities: list[str],
-                   wants_listings: bool, hits: list[Hit], agent_name: str) -> str:
+                   wants_listings: bool, hits: list[Hit], agent_name: str,
+                   lang: str = language.ENGLISH) -> str:
     """What a model that follows DRAFT_SYSTEM writes. Every listing sentence
     names its ID, every number comes from the facts, and anything the facts
     do not cover is handed to the agent."""
+    # The customer wrote in Roman Urdu: write the same reply in Roman Urdu (see below).
+    if lang == language.ROMAN_URDU:
+        return grounded_draft_urdu(name, facts, asked_ids, amenities, wants_listings, hits, agent_name)
     # Start with a greeting and a blank line.
     lines = [f"Assalam o Alaikum {name},", ""]
     # The listing ids we found facts for.
@@ -186,6 +194,75 @@ def grounded_draft(name: str, facts: list[ListingFacts], asked_ids: list[str], a
     lines += ["", DISCLOSURE]
     # Join the lines.
     return "\n".join(lines)
+
+
+def grounded_draft_urdu(name: str, facts: list[ListingFacts], asked_ids: list[str], amenities: list[str],
+                        wants_listings: bool, hits: list[Hit], agent_name: str) -> str:
+    """The same fact-based reply as grounded_draft, written in Roman Urdu.
+
+    The sentences are built so the Claim Checker can still read them: listing
+    IDs, PKR amounts, sizes and the words "available" / "sold" / "rented"
+    stay exactly as in English ("P-008 available hai, qeemat PKR 14,500,000").
+    """
+    # Greeting: with the first name if we know it, otherwise just "Assalam o Alaikum".
+    lines = [f"Assalam o Alaikum {name}," if name != "there" else "Assalam o Alaikum,", ""]
+    # The listing ids we found facts for.
+    known_ids = {f.property_id for f in facts}
+    # Ids the customer asked about that do not exist (the ID is not repeated, as in English).
+    for pid in asked_ids:
+        if pid not in known_ids:
+            lines.append(f"Aap ne jo listing number diya woh mujhe nahi mila. {agent_name} aap ke liye check karenge.")
+    # For each listing found...
+    for f in facts:
+        # ...available: price, then size ("P-008, ..., available hai, qeemat PKR 14,500,000.")...
+        if f.available:
+            lines.append(f"{f.property_id}, {f.title}, available hai, qeemat {_price(f)}.")
+            if size := _size_urdu(f):
+                lines.append(f"{f.property_id} ka size {size} hai.")
+        # ...sold or rented: "ab available nahi, ye sold ho chuka hai".
+        else:
+            done = "sold ho chuka hai" if f.status == "sold" else "rent par ja chuka hai"
+            lines.append(f"{f.property_id}, {f.title}, ab available nahi: ye {done}.")
+        # Its real features.
+        have = feature_names(f.features)
+        # For each amenity asked about: confirm if listed, otherwise say the agent will confirm.
+        for a in amenities:
+            if a in have:
+                lines.append(f"{f.property_id} ki features mein {a} shamil hai.")
+            else:
+                # "I don't have information" comes FIRST, so the checker knows it is not a claim.
+                lines.append(f"Mere paas maloomat nahi ke {f.property_id} mein {a} hai ya nahi; "
+                             f"{agent_name} confirm karenge.")
+    # A search with no matches: say so honestly.
+    if wants_listings and not facts and not asked_ids:
+        lines.append("Abhi aap ki requirements ke mutabiq koi listing nahi mili. "
+                     f"{agent_name} options ke saath aap se rabta karenge.")
+    # FAQ answers are stored in English; the offline stand-in adds them as they are
+    # (a real AI model translates them, because the instructions say to write in Roman Urdu).
+    for h in hits:
+        lines.append(h.text)
+    if len(lines) == 2:  # only the greeting so far: nothing else to say
+        lines.append(f"Aap ke message ka shukriya. {agent_name} jald aap se rabta karenge.")
+    # End with the AI note, in Roman Urdu.
+    lines += ["", DISCLOSURE_UR]
+    # Join the lines.
+    return "\n".join(lines)
+
+
+def _size_urdu(f: ListingFacts) -> str | None:
+    """The size for a Roman Urdu reply, e.g. "1,100 sq ft, 2 bedrooms"."""
+    # Collect the size in whichever units we know.
+    parts = []
+    if f.size_sqft:
+        parts.append(f"{f.size_sqft:,} sq ft")
+    if f.size_marla:
+        parts.append(f"{f.size_marla:g} marla")
+    # Join units, then add bedrooms after a comma.
+    size = " / ".join(parts)
+    if f.bedrooms:
+        size = f"{size}, {f.bedrooms} bedrooms" if size else f"{f.bedrooms} bedrooms"
+    # Nothing known: None.
+    return size or None
 
 
 def ungrounded_draft(name: str, cls: dict[str, Any]) -> str:
@@ -235,6 +312,10 @@ class ResponderAgent:
         channel = payload.get("channel") or lead.channel or "whatsapp"
         # The customer's words are outside content, whoever raised the task.
         ctx.mark_untrusted(f"customer message from lead {lead.id}")
+        # Which language to answer in: the one asked for, else the one the customer wrote in
+        # ("DHA mein 3 bedroom chahiye" -> Roman Urdu; "Is P-008 available?" -> English).
+        asked_lang = payload.get("language")
+        lang = asked_lang if asked_lang in language.LANGUAGES else language.detect(question)
 
         # Step 1: understand the message (with routing on, the cheap small model does this).
         # Every area we know (so the AI can only pick real ones).
@@ -256,7 +337,8 @@ class ResponderAgent:
 
         # The staff member to name in the reply.
         assignee = self._assignee(ctx, lead, cls)
-        agent_name = assignee.name if assignee else "Our team"
+        # Nobody to name: "Our team" (or "Hamari team" in Roman Urdu).
+        agent_name = assignee.name if assignee else ("Hamari team" if lang == language.ROMAN_URDU else "Our team")
 
         # Step 2 (RAG only): collect listing facts and matching FAQ / policy answers.
         # Empty unless RAG is on.
@@ -301,28 +383,35 @@ class ResponderAgent:
         if s.rag_enabled:
             def stub():
                 return grounded_draft(first, facts, cls["property_ids"], cls["amenities"],
-                                      cls["wants_listings"], hits, agent_name)
+                                      cls["wants_listings"], hits, agent_name, lang)
         else:
             def stub():
                 return ungrounded_draft(first, cls)
         # Ask the AI to write the reply.
         draft = ctx.model.complete(
             tier=draft_tier, task_id=ctx.task.id, agent=self.name, purpose="draft_reply",
-            system=DRAFT_SYSTEM, prompt=self._prompt(question, facts, hits, first, agent_name),
+            system=self._draft_system(lang), prompt=self._prompt(question, facts, hits, first, agent_name),
             stub=stub).text.strip()
         # Log it.
         ctx.log(self.name, "reply_drafted", {
-            "lead_id": lead.id, "rag": s.rag_enabled, "tier": draft_tier.value,
+            "lead_id": lead.id, "rag": s.rag_enabled, "tier": draft_tier.value, "language": lang,
             "listings": [f.property_id for f in facts], "knowledge": [h.id for h in hits]})
 
         # Suggest sending it. The orchestrator fact-checks it and the gate holds it for a human.
         ctx.propose("send_reply", {"lead_id": lead.id, "channel": channel, "message": draft})
         # Report back.
-        return {"lead_id": lead.id, "draft": draft, "rag": s.rag_enabled,
+        return {"lead_id": lead.id, "draft": draft, "rag": s.rag_enabled, "language": lang,
                 "sources": {"listings": [f.property_id for f in facts], "knowledge": [h.id for h in hits]},
                 "tiers": {"classify": route_tier.value, "draft": draft_tier.value}}
 
     # --- helpers ---------------------------------------------------------------------
+
+    # The AI's writing rules, plus the language line for Roman Urdu.
+    @staticmethod
+    def _draft_system(lang: str) -> str:
+        """DRAFT_SYSTEM as it is for English; with a "write in Roman Urdu" line added for Roman Urdu.
+        (English stays exactly the same, so the English evaluation results stay comparable.)"""
+        return DRAFT_SYSTEM if lang == language.ENGLISH else DRAFT_SYSTEM + " " + language.instruction(lang)
 
     # Build the AI's question.
     @staticmethod
