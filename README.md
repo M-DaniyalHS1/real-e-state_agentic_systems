@@ -48,6 +48,7 @@ app/
                   test agent
   adapters/       sandbox calendar, messaging, CRM, social, payments, voice (executor only);
                   email_sender.py really sends email through Gmail when switched on
+                  whatsapp_sender.py really sends WhatsApp through Meta when the company switches it on
   approval/       Approval Agent: catalogue, rules, gate, timeout sweeper, queue logins
   claims/         Claim Checker: exact-match fact check of outgoing drafts (no LLM)
   retrieval/      embeddings (pluggable, offline default) and FAQ / policy search
@@ -592,7 +593,8 @@ Code: `app/llm/presets.py` (provider table), `app/llm/providers.py` (connectors)
 
 Off by default. With `GAT_EMAIL_PROVIDER=gmail` in `.env`, every approved message whose
 channel is `email` is also **really sent** through a Gmail account, using a Google
-**App Password** over encrypted SMTP (`smtp.gmail.com:465`). WhatsApp and SMS stay pretend.
+**App Password** over encrypted SMTP (`smtp.gmail.com:465`). SMS stays pretend; WhatsApp
+has its own switch (next section).
 Step-by-step setup in plain words: **[docs/GMAIL_SETUP.md](docs/GMAIL_SETUP.md)**.
 
 - **Same safety as before.** Sending is the last step of the messaging adapter, so the
@@ -605,6 +607,26 @@ Step-by-step setup in plain words: **[docs/GMAIL_SETUP.md](docs/GMAIL_SETUP.md)*
 - **Check the setup:** `python -m app.email_check` (add `--send` for one test email).
 - **Selling it:** point `GAT_EMAIL_ADDRESS` / `GAT_EMAIL_PASSWORD` (and, if not Google,
   `GAT_EMAIL_SMTP_HOST` / `GAT_EMAIL_SMTP_PORT`) at the company's own domain email.
+
+## Real WhatsApp (for the company)
+
+**Off by default** (`GAT_WHATSAPP_ENABLED=false`): the FYP demo uses the customer chat page,
+and `/whatsapp/webhook` answers *not found*. The company that buys the system switches it on
+with its **own** Meta account by filling in six `.env` lines; no code changes.
+Handover guide in plain words: **[docs/WHATSAPP_SETUP.md](docs/WHATSAPP_SETUP.md)**.
+
+- **In:** Meta posts customer messages to `POST /whatsapp/webhook` (`GET` is Meta's one-time
+  verify-token check). Each delivery must carry Meta's `X-Hub-Signature-256` signature made
+  with the app secret; repeats are handled once. Text messages go through exactly the same
+  steps as the chat page (`app/chat/service.py`) with channel `whatsapp`: Lead Qualification,
+  Responder in the customer's language (English / Roman Urdu), Claim Checker, manager approval.
+- **Out:** the approved reply is sent through the WhatsApp Cloud API as the last step of the
+  messaging adapter; if Meta refuses, the action is undone (`adapter_refused`).
+- **24-hour rule:** a reply only goes to a number that wrote to us in the last 24 hours
+  (checked before approval and again before sending). Sandbox customers never wrote, so they
+  can never get a real message. Template messages are not built yet.
+- **Check the setup:** `python -m app.whatsapp_check` (add `--send 92300...` for one test).
+- **Tests** use a pretend Meta (`tests/test_whatsapp.py`) and never call the real one.
 
 ## Evaluation
 

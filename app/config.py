@@ -270,8 +270,47 @@ class Settings(BaseSettings):
     # Seconds to wait for Gmail before giving up on one email.
     email_timeout_seconds: float = 20.0
 
+    # --- Real WhatsApp (Meta WhatsApp Cloud API) -------------------------------
+    # OFF by default. For the FYP demo the customer chat page (/chat) is used
+    # instead. The real-estate company that buys the system switches this on
+    # with THEIR OWN Meta account. Step-by-step: docs/WHATSAPP_SETUP.md.
+    # False (the default) = the WhatsApp web address answers "not found" and
+    # nothing is ever sent to WhatsApp; WhatsApp replies are only saved in the
+    # outbound_messages table, as before.
+    # True = customers' WhatsApp messages come in through /whatsapp/webhook,
+    # go through the same agents, fact check and manager approval as the chat
+    # page, and the approved reply is REALLY sent back on WhatsApp.
+    whatsapp_enabled: bool = False
+    # The "access token" from Meta (best: a permanent System User token).
+    # SECRET: only ever in .env. GAT_WHATSAPP_TOKEN works as a name too.
+    whatsapp_access_token: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("GAT_WHATSAPP_ACCESS_TOKEN", "GAT_WHATSAPP_TOKEN"))
+    # The "Phone number ID" Meta shows on the WhatsApp > API Setup page
+    # (a long number such as 106540352242922, NOT the phone number itself).
+    whatsapp_phone_number_id: str = ""
+    # The "WhatsApp Business Account ID" (WABA ID) from the same page. Only used
+    # by the check command, to show the company which account is connected.
+    whatsapp_business_account_id: str = ""
+    # A password the company MAKES UP (any long random text). They type the same
+    # text into Meta's webhook settings, so Meta can prove it is talking to us.
+    whatsapp_verify_token: SecretStr | None = None
+    # The Meta app's "App secret" (App settings > Basic). Every message Meta
+    # sends us is signed with it; messages with a wrong signature are thrown away.
+    whatsapp_app_secret: SecretStr | None = None
+    # The Meta Graph API version used in the web address, e.g. "v25.0".
+    # Use the version shown in the sample request on Meta's API Setup page.
+    whatsapp_api_version: str = "v25.0"
+    # Meta's API address (only changed in tests or if Meta moves it).
+    whatsapp_api_base: str = "https://graph.facebook.com"
+    # Seconds to wait for Meta before giving up on one message.
+    whatsapp_timeout_seconds: float = 20.0
+    # WhatsApp only allows a normal (free-text) reply within 24 hours of the
+    # customer's last message. After that a pre-approved "template" is needed,
+    # which this system does not send yet, so such replies are refused.
+    whatsapp_reply_window_hours: int = 24
+
     @field_validator("groq_api_key", "gemini_api_key", "anthropic_api_key", "model_api_key", "email_password",
-                     mode="before")
+                     "whatsapp_access_token", "whatsapp_verify_token", "whatsapp_app_secret", mode="before")
     @classmethod
     def _clean_api_key(cls, value):
         """Remove stray spaces and quote marks around an API key copied into .env."""

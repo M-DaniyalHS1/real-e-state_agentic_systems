@@ -479,3 +479,31 @@ class ChatMessage(Base):
     task_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
     # When the customer sent it.
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class WhatsAppMessage(Base):
+    """One message a customer sent us on WhatsApp (only used when WhatsApp is switched on).
+
+    Why a separate table: Meta sometimes delivers the same message twice, so
+    we remember each message's WhatsApp id and handle it only once. It also
+    tells us when the customer last wrote, because WhatsApp only allows a
+    normal reply within 24 hours of that. The text itself, and the agents'
+    work on it, live in chat_messages exactly like a website chat message.
+    Example row: wa_message_id "wamid.HBgM...", phone "923001234567",
+    chat_message_id 17.
+    """
+
+    # The table's name inside the database.
+    __tablename__ = "whatsapp_messages"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    # WhatsApp's own id for the message ("wamid...."); unique, so a repeat delivery is spotted.
+    wa_message_id: Mapped[str] = mapped_column(String(255), unique=True)
+    # The customer's WhatsApp number, digits only with country code (923001234567).
+    phone: Mapped[str] = mapped_column(String(32), index=True)
+    # The row in chat_messages holding the text (empty for messages we could not read, e.g. a photo).
+    chat_message_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # The kind of message WhatsApp said it was: "text", "image", "audio"...
+    kind: Mapped[str] = mapped_column(String(32), default="text")
+    # When we received it (naive UTC, like every other time in the database).
+    received_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)

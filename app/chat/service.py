@@ -116,15 +116,20 @@ def _messages(session: Session, conversation_id: str) -> list[ChatMessage]:
     ).scalars())
 
 
-def save(session: Session, settings: Settings, conversation_id: str, text: str) -> ChatMessage:
-    """Store what the customer typed (and its language). Raises ChatLimit if the chat is too long."""
+def save(session: Session, settings: Settings, conversation_id: str, text: str,
+         lead_id: str | None = None) -> ChatMessage:
+    """Store what the customer typed (and its language). Raises ChatLimit if the chat is too long.
+
+    lead_id: the customer's lead if the caller already knows it (WhatsApp
+    passes the lead found from an earlier day's messages).
+    """
     # Earlier messages in this chat.
     earlier = _messages(session, conversation_id)
     # Too many already: refuse (protects the AI model's allowance).
     if len(earlier) >= settings.chat_max_messages:
         raise ChatLimit(f"this chat has reached {settings.chat_max_messages} messages")
     # The customer's lead, if an earlier message already created one.
-    lead_id = next((m.lead_id for m in reversed(earlier) if m.lead_id), None)
+    lead_id = lead_id or next((m.lead_id for m in reversed(earlier) if m.lead_id), None)
     # Save the new message with its language.
     msg = ChatMessage(conversation_id=conversation_id, lead_id=lead_id, text=text,
                       language=language.detect(text))
@@ -135,20 +140,28 @@ def save(session: Session, settings: Settings, conversation_id: str, text: str) 
 
 # --- 2. run the agents ---------------------------------------------------------------
 
-def run(session: Session, settings: Settings, msg: ChatMessage, name: str | None = None) -> None:
+def run(session: Session, settings: Settings, msg: ChatMessage, name: str | None = None,
+        channel: str = CHANNEL, phone: str | None = None) -> None:
     """Hand the message to the AI team, like a message from any other channel.
 
     First message of a chat: the Lead Qualification agent creates and scores
     the lead. Every message: the Responder drafts the reply, which is fact
     checked and then held for a manager. The task id is saved on the message,
     so history() can follow the reply.
+
+    channel / phone: where the message came from. The chat page uses the
+    defaults ("web_chat", no phone); WhatsApp passes "whatsapp" and the
+    customer's number, so the approved reply goes back on WhatsApp.
     """
     # The AI Manager with the normal team of agents.
     orch = Orchestrator(session, default_agents(), settings)
     try:
         # No lead yet (first message): Lead Qualification creates one and scores it.
         if msg.lead_id is None:
-            enquiry = {"message": msg.text, "channel": CHANNEL}
+            enquiry = {"message": msg.text, "channel": channel}
+            # The customer's phone number, if we know it (WhatsApp tells us).
+            if phone:
+                enquiry["phone"] = phone
             # The customer's name, if they gave one in the chat window.
             if name:
                 enquiry["name"] = name
@@ -156,12 +169,13 @@ def run(session: Session, settings: Settings, msg: ChatMessage, name: str | None
             # The new lead's id (L-0011...), if the agent managed to create it.
             msg.lead_id = (result.result or {}).get("lead_id")
         # The Responder drafts the answer, in the customer's language.
-        payload = {"message": msg.text, "channel": CHANNEL, "language": msg.language}
+        payload = {"message": msg.text, "channel": channel, "language": msg.language}
         # With a lead: reply to that lead. Without (rare): the Responder creates the lead itself.
         if msg.lead_id:
             payload["lead_id"] = msg.lead_id
-        elif name:
-            payload["name"] = name
+        else:
+            # Rare: give the Responder what it needs to create the lead itself.
+            payload.update({k: v for k, v in (("name", name), ("phone", phone)) if v})
         reply = orch.handle("reply", payload)
         # Remember which task holds the reply, and the lead (if the Responder created it).
         msg.task_id = reply.task_id
