@@ -90,11 +90,38 @@
     return b;
   }
 
+  // One listing card: every detail on its own line, e.g.
+  //   1 kanal house, DHA Phase 5 Lahore
+  //   DHA Phase 5 Lahore, Lahore
+  //   PKR 9.5 crore · For sale
+  //   5 bedrooms
+  //   20 marla
+  //   basement, servant quarters, park facing
+  //   Ref P-012
+  // The details come from the database (not from the AI), and were approved with the reply.
+  function listingCard(c) {
+    var card = el("div", "card");
+    card.appendChild(el("strong", "card-title", c.title));
+    card.appendChild(el("span", "card-place", c.place));
+    card.appendChild(el("span", "card-price", c.price + " · " + c.deal));
+    (c.details || []).forEach(function (d) { card.appendChild(el("span", "card-line", d)); });
+    if (c.features && c.features.length) card.appendChild(el("span", "card-line muted", c.features.join(", ")));
+    // The reference, small: the customer can type it to ask about this listing or book a viewing.
+    card.appendChild(el("span", "card-ref", "Ref " + c.ref));
+    return card;
+  }
+
   // The assistant's side: an approved reply bubble, or a small status line.
   function assistantItem(item) {
-    // An approved reply: the text, then "✓ Approved by sales manager · 10:42".
+    // An approved reply: the text, any listing cards, then "✓ Approved by sales manager · 10:42".
     if (item.state === "sent") {
-      var b = el("p", "bubble them", item.text);
+      var b = el("div", "bubble them");
+      b.appendChild(el("p", "reply-text", item.text));
+      if (item.listings && item.listings.length) {
+        var cards = el("div", "cards");
+        item.listings.forEach(function (c) { cards.appendChild(listingCard(c)); });
+        b.appendChild(cards);
+      }
       var meta = el("span", "meta");
       meta.appendChild(el("span", "approved", "✓ " + item.approved));
       if (item.at) meta.appendChild(document.createTextNode(" · " + clock(item.at)));

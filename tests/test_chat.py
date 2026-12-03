@@ -200,7 +200,12 @@ def test_message_waits_for_a_manager_then_appears_approved(client, engine, setti
     data = client.get("/chat/api/messages").json()
     reply = data["messages"][1]
     assert reply["state"] == "sent"
-    assert "P-008" in reply["text"] and "available hai" in reply["text"]
+    # A short Roman Urdu line, with the listing as a neat card under it (price in crore).
+    assert "details neeche hain" in reply["text"] and "*" not in reply["text"]
+    assert reply["listings"] == [{"ref": "P-008", "title": "2-bed flat, Gulshan-e-Iqbal",
+                                  "place": "Gulshan-e-Iqbal, Karachi", "deal": "For sale",
+                                  "price": "PKR 1.45 crore", "details": ["2 bedrooms", "1,100 sq ft"],
+                                  "features": ["lift", "covered parking"]}]
     assert reply["approved"] == "Sales manager ne approve kiya"
     assert data["pending"] is False
 
@@ -212,7 +217,8 @@ def test_english_chat_gets_english_status_and_note(client, engine, settings):
         approve_all(s, settings)
     reply = client.get("/chat/api/messages").json()["messages"][1]
     assert reply["approved"] == "Approved by sales manager"
-    assert "is available at PKR 14,500,000" in reply["text"]
+    assert "I found 1 option for you" in reply["text"]
+    assert reply["listings"][0]["price"] == "PKR 1.45 crore"
 
 
 def test_second_message_reuses_the_same_lead(client, engine):
@@ -306,3 +312,88 @@ def test_approvals_page_names_the_website_chat(client, engine):
     # The manager sees where the reply will go: "website chat".
     from app.dashboard.approvals_view import CHANNELS
     assert CHANNELS["web_chat"] == "website chat"
+
+
+# --- listings shown neatly (December 2026, after the first real-model test) ------------
+
+def test_budget_and_city_are_respected(client, engine, settings):
+    # "Lahore, 2 crore": only Lahore listings up to 2 crore (P-017 at 1.75 crore), never 9.5 crore.
+    client.post("/chat/api/messages", json={"text": "Lahore mein ghar chahiye, budget 2 crore"})
+    with sessionmaker(bind=engine, expire_on_commit=False)() as s:
+        approve_all(s, settings)
+    reply = client.get("/chat/api/messages").json()["messages"][1]
+    assert [c["ref"] for c in reply["listings"]] == ["P-017"]
+    assert reply["listings"][0]["price"] == "PKR 1.75 crore"
+
+
+def test_budget_written_as_a_decimal_by_the_model_is_kept(session):
+    # A real model wrote 20000000.0; it used to be dropped, so every price showed.
+    from app.agents.responder import ResponderAgent
+    from app.tools import listings
+    known = listings.known_areas(session)
+    assert ResponderAgent._validate({"budget_max_pkr": 20000000.0}, known)["budget_max_pkr"] == 20_000_000
+    assert ResponderAgent._validate({"budget_max_pkr": "20,000,000"}, known)["budget_max_pkr"] == 20_000_000
+    assert ResponderAgent._validate({"budget_max_pkr": 2.5}, known)["budget_max_pkr"] is None
+
+
+def test_model_that_misses_the_budget_is_backed_up_by_the_rules(session, settings):
+    # A model that returns nothing useful: the plain-code reader still finds "Lahore" and "2 crore".
+    from app.llm.client import ModelClient
+    from app.orchestrator import Orchestrator
+    from app.orchestrator.orchestrator import default_agents
+    real = ModelClient.complete
+
+    def forgetful(self, **kw):
+        resp = real(self, **kw)
+        if kw.get("purpose") == "classify_message":
+            resp.data = {"wants_listings": True}
+        return resp
+    import pytest as _p
+    mp = _p.MonkeyPatch()
+    mp.setattr(ModelClient, "complete", forgetful)
+    try:
+        result = Orchestrator(session, default_agents(), settings).handle(
+            "reply", {"message": "Lahore mein ghar chahiye, budget 2 crore", "channel": "web_chat"})
+    finally:
+        mp.undo()
+    assert result.result["sources"]["listings"] == ["P-017"]
+
+
+def test_tidy_removes_markdown_marks():
+    text = "Wa Alaikum,\n\n- P-012: price **PKR 9.5 crore**, *lift*\n### Note\n\n\n\nShukriya"
+    assert service.tidy(text) == "Wa Alaikum,\n\n• P-012: price PKR 9.5 crore, lift\nNote\n\nShukriya"
+
+
+def test_one_letter_name_is_not_used_in_the_greeting(orchestrator):
+    result = orchestrator.handle("reply", {"message": "P-008 ki qeemat kya hai?", "name": "M"})
+    assert result.result["draft"].startswith("Assalam o Alaikum,")
+
+
+def test_a_card_with_a_changed_price_is_refused(session, settings):
+    # The adapter compares every card with the listing as it is now.
+    from app.adapters import Env, check
+    from app.models import utcnow
+    from app.tools import listings
+    good = listings.card(listings.get_listing(session, "P-008"))
+    env = Env(session, settings, utcnow())
+    params = {"lead_id": "L-0001", "channel": "web_chat", "message": "Hello", "listings": [good]}
+    assert check(env, "send_reply", params) is None
+    params["listings"] = [{**good, "price": "PKR 1 crore"}]
+    assert "no longer matches" in check(env, "send_reply", params)
+    # A sold listing cannot be shown as a card either.
+    params["listings"] = [listings.card(listings.get_listing(session, "P-024"))]
+    assert "no longer matches" in check(env, "send_reply", params)
+
+
+def test_prices_in_lakh_and_crore():
+    from app.tools.listings import pkr_words
+    assert pkr_words(95_000_000) == "PKR 9.5 crore"
+    assert pkr_words(150_000) == "PKR 1.5 lakh"
+    assert pkr_words(55_000) == "PKR 55,000"
+
+
+def test_approvals_page_shows_the_cards(client, engine):
+    client.post("/chat/api/messages", json={"text": "Is P-008 still available?"})
+    client.post("/queue/login", data={"staff_id": "S-02", "password": "demo1234", "next": "/queue"})
+    page = client.get("/queue").text
+    assert "Listing cards" in page and "P-008: 2-bed flat, Gulshan-e-Iqbal, PKR 1.45 crore" in page

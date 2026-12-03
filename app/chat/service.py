@@ -26,6 +26,8 @@ import hashlib
 import hmac
 # logging writes a note in the server window if the agents fail.
 import logging
+# re tidies the reply text (removes markdown marks such as **bold**).
+import re
 # secrets makes random codes that nobody can guess.
 import secrets
 # Any = any type.
@@ -69,6 +71,28 @@ STATUS_TEXT = {
     "held": {language.ENGLISH: "Our team will get back to you directly.",
              language.ROMAN_URDU: "Hamari team aap se khud rabta karegi."},
 }
+
+
+# Markdown marks real AI models like to add: **bold**, __bold__, `code`, and "# " headings.
+_MARKS = re.compile(r"\*\*|__|`")
+_HEADING = re.compile(r"^\s{0,3}#{1,6}\s+", re.MULTILINE)
+# A lone "*" used for bold or as a bullet ("* item" -> "• item").
+_STAR_BULLET = re.compile(r"^(\s*)[*-]\s+", re.MULTILINE)
+
+
+def tidy(text: str) -> str:
+    """Clean text for the chat bubble: no ** or # marks, neat "•" bullets, no extra blank lines.
+
+    The chat shows text as plain text (never as HTML), so these marks would
+    otherwise appear as they are, like "**PKR 95000000**"."""
+    # Remove bold / code marks and heading hashes.
+    text = _HEADING.sub("", _MARKS.sub("", text))
+    # "- item" or "* item" becomes "• item".
+    text = _STAR_BULLET.sub(lambda m: m.group(1) + "• ", text)
+    # Any other single "*" left over (e.g. *italic*) goes too.
+    text = text.replace("*", "")
+    # At most one blank line in a row.
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
 class ChatLimit(Exception):
@@ -233,8 +257,10 @@ def _reply(session: Session, msg: ChatMessage) -> dict[str, Any]:
     # Sent: the exact text the manager approved, and who approved it.
     role = _approved_by(session, done.approval_id) or "Manager"
     note = f"{role} ne approve kiya" if lang == language.ROMAN_URDU else f"Approved by {role.lower()}"
-    return {"from": "assistant", "state": "sent", "text": str(done.params.get("message", "")),
-            "approved": note, "at": done.executed_at.isoformat() + "Z", "for": msg.id}
+    # The listing cards that went with it (website chat only), exactly as approved.
+    cards = [c for c in done.params.get("listings") or [] if isinstance(c, dict)]
+    return {"from": "assistant", "state": "sent", "text": tidy(str(done.params.get("message", ""))),
+            "listings": cards, "approved": note, "at": done.executed_at.isoformat() + "Z", "for": msg.id}
 
 
 def history(session: Session, conversation_id: str | None) -> dict[str, Any]:

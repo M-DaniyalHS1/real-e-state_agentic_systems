@@ -143,7 +143,7 @@ def rule_based_extract(message: str, known: list[listings.AreaRef]) -> dict[str,
 
     # Buy or rent? EDIT HERE to add words.
     listing_type = _first_match(text, {
-        "rent": ["rent", "rental", "on rent", "per month", "monthly", "kiraya", "lease"],
+        "rent": ["rent", "rental", "on rent", "per month", "monthly", "kiraya", "kiraye", "lease"],
         "sale": ["buy", "purchase", "invest", "investment", "for sale", "own"],
     })
     # Which kind of property? EDIT HERE to add words.
@@ -151,7 +151,8 @@ def rule_based_extract(message: str, known: list[listings.AreaRef]) -> dict[str,
         "apartment": ["apartment", "flat", "penthouse"],
         "plot": ["plot", "file"],
         "commercial": ["shop", "office", "commercial", "showroom"],
-        "house": ["house", "home", "bungalow", "villa", "portion"],
+        # "ghar" and "makan" are Roman Urdu for house; "kothi" is a large house.
+        "house": ["house", "home", "bungalow", "villa", "portion", "ghar", "makan", "kothi"],
     })
 
     # With two or more amounts, the smallest is the minimum budget and the largest the maximum.

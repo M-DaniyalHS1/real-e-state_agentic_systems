@@ -46,7 +46,7 @@ from app.claims.checker import money_amounts
 # The tables used here.
 from app.models import Lead, OutboundMessage, Property, StaffAgent
 # Read-only tools for viewings, leads and money.
-from app.tools import calendar, crm, ledger
+from app.tools import calendar, crm, ledger, listings
 
 # The ways we can contact someone. "web_chat" = the chat window on our website (/chat):
 # a reply sent there is saved like any other and shows up in the customer's chat.
@@ -138,6 +138,12 @@ def check_reply(env: Env, p: dict[str, Any]) -> str | None:
     # If a listing is mentioned (price offers), it must exist.
     if "property_id" in p and env.session.get(Property, str(p["property_id"]).upper()) is None:
         return f"listing {p['property_id']} does not exist"
+    # Website chat listing cards: each must match the listing exactly as it is now
+    # (still available, same price and details), so a card can never show an old price.
+    for shown in p.get("listings") or []:
+        facts = listings.get_listing(env.session, str(shown.get("ref")))
+        if facts is None or not facts.available or listings.card(facts) != shown:
+            return f"listing card {shown.get('ref')} no longer matches the listing"
     # By real email: there must be somewhere safe to send it.
     return _email_problem(env, p.get("channel") or lead.channel, lead)
 
