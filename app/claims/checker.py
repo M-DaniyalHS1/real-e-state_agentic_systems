@@ -178,7 +178,9 @@ _RESTATE = re.compile(r"\b(?:budget|offer|offers|offered|propos\w*|mention\w*|as
                       # Added after fresh run 1: "the 10 marla house you are interested in".
                       r"|\binterested\s+in\b|\blooking\s+for\b"
     # Roman Urdu: "aap ne ... maanga" (you asked for), "chahiye" (wanted), "talash" (search).
-    r"|\bmaang\w*|\bchahiye\b|\bchahte\b|\btalash\b|\bdhoond\w*", re.I)
+    r"|\bmaang\w*|\bchahiye\b|\bchahte\b|\btalash\b|\bdhoond\w*"
+    # A size converted to another unit ("120 gaz is about 4 marla", "takreeban 1,080 sq ft").
+    r"|\babout\b|\bapprox\w*|\broughly\b|\bequal\w*|\btaq?k?reeban\b|\blagbhag\b|\bbarabar\b|≈", re.I)
 # "your budget of 5 to 5.5 crore": the amount right after these words is the customer's
 # budget, even in a sentence that also names a listing ("P-013 falls within your budget of ...").
 _YOUR_BUDGET_BEFORE = re.compile(
@@ -563,7 +565,7 @@ class ClaimChecker:
             # earlier sentence named one ("We do not have a 1 kanal house in F-7").
             if (pid is None or (not refs and _NO_MATCH.search(s))) \
                     and (re.sub(r"\s+", " ", m.group(0).lower()) in self._customer_sizes
-                         or round(size_sqft(value, unit), 2) in self._customer_size_values) \
+                         or self._near_customer_size(value, unit)) \
                     and _repeats_customer(s):
                 out.append(Claim("size", m.group(0), m.group(0), None, None, True, "the customer's own figure, repeated"))
                 continue
@@ -588,6 +590,14 @@ class ClaimChecker:
             else:
                 out.append(Claim("size", m.group(0), claimed, pid, stored, True, "matches"))
         return out
+
+    def _near_customer_size(self, value: float, unit: str) -> bool:
+        """True if a size is the customer's own size written in another unit ("120 gaz" ->
+        "about 4 marla" or "1,080 sq ft"). A marla may be 225 or 272.25 sq ft, so a 25% margin."""
+        sizes = [size_sqft(value, unit)]
+        if "marla" in unit or "kanal" in unit:
+            sizes.append(sizes[0] * 272.25 / 225)
+        return any(abs(x - c) <= 0.25 * c for x in sizes for c in self._customer_size_values)
 
     def _bedrooms(self, s: str, refs, fallback) -> list[Claim]:
         """Check every bedroom count against the listing."""

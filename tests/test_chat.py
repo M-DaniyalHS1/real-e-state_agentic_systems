@@ -448,3 +448,76 @@ def test_follow_up_remembers_the_earlier_search(client, engine, settings):
 def test_nothing_found_asks_for_budget_and_area(orchestrator):
     result = orchestrator.handle("reply", {"message": "Multan mein flat chahiye", "channel": "web_chat"})
     assert "Apna budget aur pasandeeda area bata dein" in result.result["draft"]
+
+
+# --- booking a viewing from the chat, and sizes across units (December 2026) -----------
+
+def _chat(client, engine, settings, *texts):
+    """Send each message and approve whatever waits, like a manager keeping up; return the chat."""
+    for text in texts:
+        client.post("/chat/api/messages", json={"text": text})
+        with sessionmaker(bind=engine, expire_on_commit=False)() as s:
+            approve_all_actions(s, settings)
+    return client.get("/chat/api/messages").json()["messages"]
+
+
+def approve_all_actions(session, settings):
+    """Approve every waiting action (replies, offered times, bookings) as the sales manager."""
+    for appr in session.execute(select(Approval).where(Approval.status == "pending")).scalars().all():
+        decide(session, settings, appr.id, "S-02", True, appr.action_hash)
+
+
+def test_picking_a_listing_offers_times_then_books_it(client, engine, settings):
+    from app.models import Appointment
+    chat = _chat(client, engine, settings, "Lahore mein ghar chahiye, budget 2 crore", "p-017", "2")
+    # "p-017" alone (after P-017's card) offers free times, in Roman Urdu, with tap-able numbers.
+    offer = chat[3]
+    assert offer["kind"] == "slots" and offer["choices"] == ["1", "2", "3"]
+    assert offer["text"].startswith("P-017 dekhne ke liye ye waqt khaali hain:")
+    # The same card is NOT sent again.
+    assert offer["listings"] == []
+    # "2" books the second time; the confirmation names the day and the staff member.
+    booked = chat[5]
+    assert booked["kind"] == "booked" and "Aap ki viewing book ho gayi hai: P-017" in booked["text"]
+    # The viewing is in the calendar, so the dashboard's "next viewings" shows it.
+    with sessionmaker(bind=engine, expire_on_commit=False)() as s:
+        appt = s.execute(select(Appointment).where(Appointment.property_id == "P-017")).scalar_one()
+        assert appt.status == "booked"
+
+
+def test_viewing_words_with_a_reference_ask_for_times(client, engine, settings):
+    chat = _chat(client, engine, settings, "Lahore mein ghar chahiye", "p-017 ki viewing schedule kardain")
+    assert chat[3]["kind"] == "slots"
+
+
+def test_short_message_keeps_the_chat_language(client, engine, settings):
+    _chat(client, engine, settings, "Lahore mein ghar chahiye, budget 2 crore", "p-017")
+    with sessionmaker(bind=engine, expire_on_commit=False)() as s:
+        rows = s.execute(select(ChatMessage).order_by(ChatMessage.id)).scalars().all()
+        # "p-017" says nothing about language, so it stays Roman Urdu like the message before.
+        assert [m.language for m in rows] == ["roman_urdu", "roman_urdu"]
+
+
+def test_reference_not_shown_before_is_a_normal_question(client, engine, settings):
+    # "P-008" out of the blue (no card shown, no viewing words) is answered by the Responder.
+    chat = _chat(client, engine, settings, "P-008")
+    assert chat[1].get("kind") is None and chat[1]["listings"][0]["ref"] == "P-008"
+
+
+def test_gaz_matches_marla_houses_and_says_the_marla(orchestrator):
+    # 120 gaz = 1,080 sq ft = about 4 to 5 marla, so the 5 marla house P-017 is a match, not an "alternative".
+    result = orchestrator.handle("reply", {"message": "lahore ma 120 gaz ka ghar chahiye budget 3 crore",
+                                           "channel": "web_chat"})
+    assert result.result["sources"]["listings"] == ["P-017"]
+    assert "Aap ka size takreeban 4 se 5 marla banta hai." in result.result["draft"]
+    assert "qareeb ke size" not in result.result["draft"]
+    assert result.status == "awaiting_approval"  # the size sentence passed the fact check
+
+
+def test_converted_customer_size_is_not_a_claim(session):
+    ask = "120 gaz ka ghar chahiye"
+    checker = ClaimChecker(session)
+    assert checker.check("Ye takreeban 4 se 5 marla banta hai.", customer_text=ask).passed
+    assert checker.check("That is about 1,080 sq ft.", customer_text=ask).passed
+    # A size far from what the customer asked, named for nobody, still fails.
+    assert not checker.check("That is about 10 marla.", customer_text=ask).passed

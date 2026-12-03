@@ -40,8 +40,10 @@ from sqlalchemy.orm import Session
 
 # English / Roman Urdu detection.
 from app import language
-# The settings.
-from app.config import Settings
+# The settings (and the helper that reads them).
+from app.config import Settings, get_settings
+# Calendar helpers: read a slot time and write it in words.
+from app.tools import calendar
 # Staff roles in plain words ("sales_manager" -> "Sales manager").
 from app.dashboard.data import ROLE_LABELS
 # The tables we read and write.
@@ -93,6 +95,97 @@ def tidy(text: str) -> str:
     text = text.replace("*", "")
     # At most one blank line in a row.
     return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
+# --- viewings from the chat -------------------------------------------------------------
+
+# A listing reference such as "P-017" (any letter case).
+_ID = re.compile(r"\bP-\d{3,}\b", re.IGNORECASE)
+# Words that ask to see a property: English and Roman Urdu ("dekhna" = to see, "dikhayen" = show me).
+_VIEWING_WORDS = re.compile(
+    r"\b(?:view\w*|visit\w*|see\s+it|appointment|schedule|book\w*|dekhn\w*|dekh\w*|dikha\w*|waqt|time)\b",
+    re.IGNORECASE)
+# Picking one of the offered times: "1", "2", "option 3", "pehla" (first), "doosra" (second), "teesra" (third).
+_PICK_WORDS = {1: r"1|one|first|pehl[aie]|pahl[aie]", 2: r"2|two|second|doosr[aie]|dusr[aie]",
+               3: r"3|three|third|teesr[aie]|tisr[aie]"}
+# Weekday names in Roman Urdu, for the times shown in a Roman Urdu chat.
+_URDU_DAYS = {"Monday": "Peer", "Tuesday": "Mangal", "Wednesday": "Budh", "Thursday": "Jumeraat",
+              "Friday": "Juma", "Saturday": "Hafta", "Sunday": "Itwaar"}
+
+
+def _executed(session: Session, task: Task | None, action_type: str) -> ExecutedAction | None:
+    """The carried-out action of one kind in a task (e.g. the slot offer), or None."""
+    if task is None:
+        return None
+    entry = next((a for a in (task.result or {}).get("actions", [])
+                  if a.get("action_type") == action_type and a.get("status") == "executed"), None)
+    return session.get(ExecutedAction, entry["executed_id"]) if entry and entry.get("executed_id") else None
+
+
+def _offered_slots(session: Session, earlier: list[ChatMessage]) -> tuple[str, list[str]] | None:
+    """The viewing times the customer was last shown in this chat: (listing, [times]), or None."""
+    for m in reversed(earlier):
+        task = session.get(Task, m.task_id) if m.task_id and m.task_id != NO_TASK else None
+        if task is None or task.type != "viewing":
+            continue
+        done = _executed(session, task, "offer_viewing_slots")
+        return (str(done.params["property_id"]), list(done.params["slots"])) if done else None
+    return None
+
+
+def _picked(text: str, count: int) -> int | None:
+    """Which offered time the customer chose (1, 2 or 3), if the message is a short choice."""
+    # Only short answers count ("2", "doosra wala", "option 1"), not a whole new question.
+    if len(text.split()) > 4:
+        return None
+    for number, words in _PICK_WORDS.items():
+        if number <= count and re.search(rf"\b(?:{words})\b", text, re.IGNORECASE):
+            return number
+    return None
+
+
+def _shown_refs(session: Session, earlier: list[ChatMessage]) -> set[str]:
+    """Every listing reference shown to this customer as a card so far."""
+    refs: set[str] = set()
+    for m in earlier:
+        task = session.get(Task, m.task_id) if m.task_id and m.task_id != NO_TASK else None
+        done = _executed(session, task, "send_reply")
+        refs |= {str(c.get("ref")).upper() for c in (done.params.get("listings") or [])} if done else set()
+    return refs
+
+
+def viewing_request(session: Session, msg: ChatMessage) -> dict[str, Any] | None:
+    """If the message asks for a viewing, the Appointment agent's job for it; otherwise None.
+
+    "p-017 ki viewing schedule kardain" -> offer free times for P-017.
+    "P-017" alone, after P-017 was shown as a card -> the same (the customer picked it).
+    "2", after times were offered -> book the second time.
+    """
+    earlier = [m for m in _messages(session, msg.conversation_id) if m.id < msg.id]
+    # A choice from the times offered last.
+    if offer := _offered_slots(session, earlier):
+        pid, slots = offer
+        if (number := _picked(msg.text, len(slots))) is not None:
+            return {"job": "book", "property_id": pid, "start": slots[number - 1]}
+    # A listing reference with "viewing" words, or a bare reference to a card already shown.
+    refs = [r.upper() for r in _ID.findall(msg.text)]
+    if len(set(refs)) != 1:
+        return None
+    pid = refs[0]
+    bare = not re.sub(r"[\W_]+", "", _ID.sub("", msg.text))
+    if _VIEWING_WORDS.search(msg.text) or (bare and pid in _shown_refs(session, earlier)):
+        return {"job": "offer", "property_id": pid}
+    return None
+
+
+def _when(raw: str, settings: Settings, lang: str) -> str:
+    """A slot time for the customer, e.g. "Monday 7 December, 11:00" ("Peer 7 December, 11:00")."""
+    start = calendar.parse_start(raw, settings)
+    text = calendar.human_time(start, settings) if start else raw
+    if lang == language.ROMAN_URDU:
+        for en, ur in _URDU_DAYS.items():
+            text = text.replace(en, ur)
+    return text
 
 
 class ChatLimit(Exception):
@@ -154,9 +247,13 @@ def save(session: Session, settings: Settings, conversation_id: str, text: str,
         raise ChatLimit(f"this chat has reached {settings.chat_max_messages} messages")
     # The customer's lead, if an earlier message already created one.
     lead_id = lead_id or next((m.lead_id for m in reversed(earlier) if m.lead_id), None)
+    # Its language. A short message such as "p-017" or "2" says nothing about the language,
+    # so it keeps the language of the customer's earlier message (no sudden switch to English).
+    lang = language.detect(text)
+    if earlier and lang == language.ENGLISH and len(re.findall(r"[A-Za-z]{2,}", _ID.sub("", text))) <= 2:
+        lang = earlier[-1].language
     # Save the new message with its language.
-    msg = ChatMessage(conversation_id=conversation_id, lead_id=lead_id, text=text,
-                      language=language.detect(text))
+    msg = ChatMessage(conversation_id=conversation_id, lead_id=lead_id, text=text, language=lang)
     session.add(msg)
     session.commit()
     return msg
@@ -192,6 +289,13 @@ def run(session: Session, settings: Settings, msg: ChatMessage, name: str | None
             result = orch.handle("new_enquiry", enquiry)
             # The new lead's id (L-0011...), if the agent managed to create it.
             msg.lead_id = (result.result or {}).get("lead_id")
+        # A viewing request goes to the Appointment agent instead of the Responder.
+        if msg.lead_id and (job := viewing_request(session, msg)):
+            booking = orch.handle("viewing", {**job, "lead_id": msg.lead_id, "channel": channel,
+                                              "message": msg.text})
+            msg.task_id = booking.task_id
+            session.commit()
+            return
         # The Responder drafts the answer, in the customer's language.
         payload = {"message": msg.text, "channel": channel, "language": msg.language}
         # The customer's last few earlier messages in this chat, so follow-ups make sense.
@@ -230,6 +334,41 @@ def _approved_by(session: Session, approval_id: str | None) -> str | None:
     return ROLE_LABELS.get(staff.role, "Manager") if staff is not None else None
 
 
+def _viewing_reply(session: Session, settings: Settings, task: Task, msg: ChatMessage, lang: str,
+                   status) -> dict[str, Any]:
+    """The assistant's side for a viewing request: the offered times, or the booking confirmation."""
+    ur = lang == language.ROMAN_URDU
+    # Booked: confirm the day, time and who will show the property.
+    if done := _executed(session, task, "book_viewing"):
+        staff = session.get(StaffAgent, done.params.get("staff_id"))
+        who = staff.name if staff else ("hamari team" if ur else "our team")
+        when = _when(str(done.params["start"]), settings, lang)
+        pid = done.params["property_id"]
+        text = (f"Aap ki viewing book ho gayi hai: {pid}, {when}. {who} aap ko property dikhayenge."
+                if ur else f"Your viewing is booked: {pid} on {when}. {who} will show you the property.")
+        kind = "booked"
+    # Times offered: list them, and let the customer pick one.
+    elif done := _executed(session, task, "offer_viewing_slots"):
+        pid = done.params["property_id"]
+        times = [_when(str(x), settings, lang) for x in done.params["slots"]]
+        lines = [f"{i}. {t}" for i, t in enumerate(times, 1)]
+        head = (f"{pid} dekhne ke liye ye waqt khaali hain:" if ur else f"You can view {pid} at these times:")
+        tail = ("Jo waqt pasand ho us ka number likh dein (maslan 1)." if ur
+                else "Reply with the number of the time you prefer (for example 1).")
+        text = "\n".join([head, *lines, tail])
+        kind = "slots"
+    else:
+        return status("held")
+    role = _approved_by(session, done.approval_id) or "Manager"
+    note = f"{role} ne approve kiya" if ur else f"Approved by {role.lower()}"
+    item = {"from": "assistant", "state": "sent", "text": text, "listings": [], "approved": note,
+            "at": done.executed_at.isoformat() + "Z", "for": msg.id, "kind": kind}
+    # The offered times as buttons the customer can tap ("1", "2", "3").
+    if kind == "slots":
+        item["choices"] = [str(i) for i in range(1, len(times) + 1)]
+    return item
+
+
 def _reply(session: Session, msg: ChatMessage) -> dict[str, Any]:
     """The assistant's side for one customer message: a status line, or the approved reply."""
     # The language to talk to the customer in (the one they wrote this message in).
@@ -251,6 +390,9 @@ def _reply(session: Session, msg: ChatMessage) -> dict[str, Any]:
         return status("working")
     if task.status == "awaiting_approval":
         return status("waiting")
+    # A viewing request: offered times or a booking confirmation.
+    if task.type == "viewing":
+        return _viewing_reply(session, get_settings(), task, msg, lang, status)
     # Finished: was the reply sent? Look for the executed send_reply action.
     action = next((a for a in (task.result or {}).get("actions", [])
                    if a.get("action_type") == "send_reply" and a.get("status") == "executed"), None)
