@@ -132,6 +132,15 @@ class Settings(BaseSettings):
     # Which staff roles may open the dashboard (it shows money and business totals).
     dashboard_roles: list[str] = ["admin", "sales_manager"]
 
+    # --- Customer chat page (http://localhost:8000/chat) --------------------
+    # The assistant's name at the top of the chat window. Empty means
+    # "<agency name> Assistant", e.g. "Sandbox Estates Assistant".
+    chat_assistant_name: str = ""
+    # Longest message a customer may type (characters), and most messages in one chat.
+    # These stop one visitor from using up the AI model's free allowance.
+    chat_max_message_chars: int = 1000
+    chat_max_messages: int = 40
+
     # --- Grounded replies (weeks 5-6) ----------------------------------------
     # The four evaluation configurations of the brief are combinations of
     # these flags (see app/eval/configs.py):

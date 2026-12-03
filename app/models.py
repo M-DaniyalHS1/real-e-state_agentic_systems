@@ -451,3 +451,31 @@ class ModelCall(Base):
     input_price: Mapped[float | None] = mapped_column(Float, nullable=True)
     output_price: Mapped[float | None] = mapped_column(Float, nullable=True)
     cost_usd: Mapped[float | None] = mapped_column(Float, nullable=True)  # None = unpriced
+
+
+class ChatMessage(Base):
+    """One message a customer typed on the website chat page (/chat).
+
+    Only the customer's side is stored here. The assistant's side is the
+    reply the agents drafted for it: it is found through task_id (the
+    Responder's task), and it shows in the chat only after a manager has
+    approved it on the Approvals page. Example row: conversation "C-3f9a...",
+    lead L-0011, text "DHA mein 3 bedroom chahiye", task T-0042.
+    """
+
+    # The table's name inside the database.
+    __tablename__ = "chat_messages"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    # Which chat window it came from (a random code kept in the customer's browser cookie).
+    conversation_id: Mapped[str] = mapped_column(String(40), index=True)
+    # The customer (lead) this chat belongs to; set once the first message has been read.
+    lead_id: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+    # What the customer wrote, exactly as typed (always shown as plain text, never as HTML).
+    text: Mapped[str] = mapped_column(Text)
+    # The language it was written in: "english" or "roman_urdu" (see app/language.py).
+    language: Mapped[str] = mapped_column(String(16), default="english")
+    # The Responder's task that drafts the answer (empty while the agents are still starting).
+    task_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    # When the customer sent it.
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

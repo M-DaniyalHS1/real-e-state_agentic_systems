@@ -23,6 +23,7 @@ HTTP API.
     GET  /costs                the cost ledger added up: by agent, model, tier... (week 10)
     /queue, /approvals ...     approval queue page and API (app/api/queue.py)
     /dashboard, /dashboard/live   manager dashboard: overview and live AI activity (app/api/dashboard.py)
+    /chat                      customer chat page, English or Roman Urdu (app/api/chat.py)
 """
 # asyncio runs the background timer alongside the website.
 import asyncio
@@ -42,6 +43,8 @@ from sqlalchemy import select
 # Session = an open conversation with the database.
 from sqlalchemy.orm import Session
 
+# The customer chat page (/chat).
+from app.api.chat import router as chat_router
 # The approval queue pages.
 from app.api.dashboard import router as dashboard_router
 from app.api.queue import router as queue_router
@@ -93,6 +96,8 @@ app = FastAPI(title="Governed AI Teams", version="0.5.0", lifespan=lifespan)
 app.include_router(queue_router)
 # The manager dashboard: /dashboard and /dashboard/live (app/api/dashboard.py).
 app.include_router(dashboard_router)
+# The customer chat page: /chat (app/api/chat.py).
+app.include_router(chat_router)
 
 
 # The JSON a new enquiry must look like: either an existing lead_id, or a

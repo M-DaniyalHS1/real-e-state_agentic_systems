@@ -38,8 +38,9 @@ from app.models import Lead, OutboundMessage, Property, StaffAgent
 # Read-only tools for viewings, leads and money.
 from app.tools import calendar, crm, ledger
 
-# The ways we can contact someone.
-CHANNELS = {"whatsapp", "sms", "email", "web_form", "portal", "phone"}
+# The ways we can contact someone. "web_chat" = the chat window on our website (/chat):
+# a reply sent there is saved like any other and shows up in the customer's chat.
+CHANNELS = {"whatsapp", "sms", "email", "web_form", "portal", "phone", "web_chat"}
 
 
 # Helper: the lead, only if still active.

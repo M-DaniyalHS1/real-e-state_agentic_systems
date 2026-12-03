@@ -47,7 +47,7 @@ STATUS_WORDS: dict[str, tuple[str, str]] = {
 
 # Message channels in plain words.
 CHANNELS = {"whatsapp": "WhatsApp", "sms": "SMS", "email": "email", "facebook": "Facebook",
-            "instagram": "Instagram", "phone": "phone"}
+            "instagram": "Instagram", "phone": "phone", "web_chat": "website chat"}
 
 # Why an action was held, in plain words, by the rule that held it (app/approval/rules.py).
 # Any other rule shows the rule's own reason.
