@@ -194,6 +194,10 @@ def run(session: Session, settings: Settings, msg: ChatMessage, name: str | None
             msg.lead_id = (result.result or {}).get("lead_id")
         # The Responder drafts the answer, in the customer's language.
         payload = {"message": msg.text, "channel": channel, "language": msg.language}
+        # The customer's last few earlier messages in this chat, so follow-ups make sense.
+        earlier = [m.text for m in _messages(session, msg.conversation_id) if m.id < msg.id][-3:]
+        if earlier:
+            payload["earlier"] = "\n".join(earlier)
         # With a lead: reply to that lead. Without (rare): the Responder creates the lead itself.
         if msg.lead_id:
             payload["lead_id"] = msg.lead_id

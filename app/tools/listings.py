@@ -187,6 +187,27 @@ def all_listings(session: Session) -> list[ListingFacts]:
 
 
 # Search, returning facts (used by the Responder).
+def area_sqft(p) -> float | None:
+    """A listing's size in square feet (1 marla counted as 225 sq ft), or None if unknown."""
+    if p.size_sqft:
+        return float(p.size_sqft)
+    if p.size_marla:
+        return float(p.size_marla) * 225
+    return None
+
+
+def closest_in_size(session: Session, size_sqft: float, *, city: str | None = None, area: str | None = None,
+                    listing_type: str | None = None, property_type: str | None = None,
+                    max_price: int | None = None, limit: int = 3) -> list[ListingFacts]:
+    """When nothing matches the size asked for: the available listings closest to that size
+    (same place, type and budget), so the customer still gets something useful."""
+    rows = search_properties(session, area=area, city=city, listing_type=listing_type,
+                             property_type=property_type, max_price=max_price, limit=50)
+    # Only listings with a known size, nearest first.
+    sized = sorted((p for p in rows if area_sqft(p)), key=lambda p: abs(area_sqft(p) - size_sqft))
+    return [_facts(p) for p in sized[:limit]]
+
+
 def find_listings(
     session: Session,
     *,
@@ -196,15 +217,21 @@ def find_listings(
     property_type: str | None = None,
     bedrooms: int | None = None,
     max_price: int | None = None,
+    size_sqft: float | None = None,
     limit: int = 3,
 ) -> list[ListingFacts]:
-    """Available listings matching the filters, closest to the budget first."""
+    """Available listings matching the filters, closest to the budget first.
+
+    size_sqft (e.g. 1,080 for "120 gaz"): keep only listings within 25% of that size."""
     # Get up to 50 matches from the database.
     rows = search_properties(session, area=area, city=city, listing_type=listing_type,
                              property_type=property_type, max_price=max_price, limit=50)
     # Bedrooms are filtered here rather than in the database query.
     if bedrooms:
         rows = [p for p in rows if p.bedrooms == bedrooms]
+    # Size: a listing with no size on record cannot be shown as a size match.
+    if size_sqft:
+        rows = [p for p in rows if (sq := area_sqft(p)) and abs(sq - size_sqft) <= 0.25 * size_sqft]
     # Keep the first "limit" and turn them into facts.
     return [_facts(p) for p in rows[:limit]]
 

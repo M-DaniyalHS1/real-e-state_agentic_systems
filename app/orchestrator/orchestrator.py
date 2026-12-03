@@ -409,7 +409,9 @@ def customer_text(session: Session, task_id: str | None, params: dict[str, Any])
     task = session.get(Task, task_id) if task_id else None
     payload = task.payload if task is not None and isinstance(task.payload, dict) else {}
     if isinstance(payload.get("message"), str):
-        return payload["message"]
+        # Website chat: the customer's earlier messages count as their own words too.
+        earlier = payload.get("earlier") if isinstance(payload.get("earlier"), str) else ""
+        return f"{earlier}\n{payload['message']}" if earlier else payload["message"]
     # Step 2: otherwise the lead's original enquiry, if the action names a lead.
     lead_id = params.get("lead_id")
     lead = session.get(Lead, lead_id) if isinstance(lead_id, str) else None
