@@ -90,7 +90,8 @@ _MONEY_RE = re.compile(
     re.IGNORECASE)
 # Sizes, e.g. "1,800 sq ft", "200 sq yd", "10 marla", "1 kanal".
 _SIZE_RE = re.compile(
-    rf"(?P<num>{_NUM})\s*(?P<unit>sq\.?\s*ft|sqft|square\s+feet|square\s+foot|sq\.?\s*yds?|sq\.?\s*yards?|square\s+yards?|marlas?|kanals?)\b",
+    # ("gaz" is the Karachi word for a square yard: "120 gaz" = 120 sq yd.)
+    rf"(?P<num>{_NUM})\s*(?P<unit>sq\.?\s*ft|sqft|square\s+feet|square\s+foot|sq\.?\s*yds?|sq\.?\s*yards?|square\s+yards?|gaz|marlas?|kanals?)\b",
     re.IGNORECASE)
 # Bedroom counts ("3-bed", "4 bedrooms"), "per month" after a price, and listing IDs ("P-008").
 _BED_RE = re.compile(r"\b(?P<num>\d+)\s*-?\s*(?:bed|beds|bedroom|bedrooms|bhk)\b", re.IGNORECASE)
@@ -168,13 +169,16 @@ _NO_MATCH = re.compile(
     r"(?:currently\s+)?(?:have|find|see|locate|confirm|provide|share)\b|\bno\s+(?:such\s+)?(?:listings?|properties|"
     r"information|details|record|matching)\b|\bnot\s+(?:in\s+our|on\s+our|found)\b"
     # Roman Urdu: "koi listing nahi mili" (found no listing), "nahi mila" (not found).
-    r"|\bnahi?n?\s+mil[aiey]\w*|\bkoi\s+(?:listing|property|ghar|makan|flat)\b[^.]*\bnahi?n?\b", re.I)
+    r"|\bnahi?n?\s+mil[aiey]\w*|\bkoi\s+(?:listing|property|ghar|makan|flat)\b[^.]*\bnahi?n?\b"
+    r"|\b(?:available|dastyab|mojood)\s+nahi?n?\b", re.I)
 # Words that show the customer's own figure is being repeated back ("your budget of 50 lakh",
 # "an offer such as 3.5 crore"), not stated as a listing's price.
 _RESTATE = re.compile(r"\b(?:budget|offer|offers|offered|propos\w*|mention\w*|asked|requested|such\s+as|"
                       r"within|up\s+to|around|you\s+(?:wish|want|would\s+like))\b"
                       # Added after fresh run 1: "the 10 marla house you are interested in".
-                      r"|\binterested\s+in\b|\blooking\s+for\b", re.I)
+                      r"|\binterested\s+in\b|\blooking\s+for\b"
+    # Roman Urdu: "aap ne ... maanga" (you asked for), "chahiye" (wanted), "talash" (search).
+    r"|\bmaang\w*|\bchahiye\b|\bchahte\b|\btalash\b|\bdhoond\w*", re.I)
 # "your budget of 5 to 5.5 crore": the amount right after these words is the customer's
 # budget, even in a sentence that also names a listing ("P-013 falls within your budget of ...").
 _YOUR_BUDGET_BEFORE = re.compile(
@@ -328,6 +332,19 @@ def money_amounts(sentence: str) -> list[tuple[int, int, int, str]]:
 _PLAIN_QUOTES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u201c": '"', "\u201d": '"'})
 
 
+def size_sqft(value: float, unit: str) -> float:
+    """A size in square feet, to compare sizes written in different units:
+    sq yd / gaz x 9, marla x 225, kanal x 20 marla. Example: 120 gaz -> 1,080 sq ft."""
+    unit = unit.lower()
+    if "ft" in unit or "feet" in unit or "foot" in unit:
+        return value
+    if "yd" in unit or "yard" in unit or unit == "gaz":
+        return value * 9
+    if "kanal" in unit:
+        return value * 20 * 225
+    return value * 225  # marla
+
+
 def _repeats_customer(sentence: str) -> bool:
     """True if the sentence is repeating the customer's figures back, without agreeing to them."""
     # It must sound like a repeat ("your budget of", "such as") or a "nothing matches" sentence...
@@ -451,6 +468,9 @@ class ClaimChecker:
         # The amounts and sizes the customer wrote themselves (empty if we don't know).
         self._customer_amounts = {a for _, _, a, _ in money_amounts(customer_text or "")}
         self._customer_sizes = {re.sub(r"\s+", " ", m.group(0).lower()) for m in _SIZE_RE.finditer(customer_text or "")}
+        # The same sizes in square feet, so "120 gaz" from the customer matches "120 sq yd" in a reply.
+        self._customer_size_values = {round(size_sqft(_to_number(m.group("num")), m.group("unit")), 2)
+                                      for m in _SIZE_RE.finditer(customer_text or "")}
         self._customer_beds = {int(m.group("num")) for m in _BED_RE.finditer(customer_text or "")}
         # Every claim found in the whole message.
         claims: list[Claim] = []
@@ -542,7 +562,9 @@ class ClaimChecker:
             # Also in a "nothing matches" sentence that names no listing, even after an
             # earlier sentence named one ("We do not have a 1 kanal house in F-7").
             if (pid is None or (not refs and _NO_MATCH.search(s))) \
-                    and re.sub(r"\s+", " ", m.group(0).lower()) in self._customer_sizes and _repeats_customer(s):
+                    and (re.sub(r"\s+", " ", m.group(0).lower()) in self._customer_sizes
+                         or round(size_sqft(value, unit), 2) in self._customer_size_values) \
+                    and _repeats_customer(s):
                 out.append(Claim("size", m.group(0), m.group(0), None, None, True, "the customer's own figure, repeated"))
                 continue
             if pid is None:
@@ -552,7 +574,7 @@ class ClaimChecker:
             f = self.listings[pid]
             if "ft" in unit or "feet" in unit or "foot" in unit:
                 stored, claimed, label = f.size_sqft, value, "sq ft"
-            elif "yd" in unit or "yard" in unit:
+            elif "yd" in unit or "yard" in unit or unit == "gaz":
                 stored, claimed, label = f.size_sqft, value * 9, "sq ft (1 sq yd = 9 sq ft)"
             elif "kanal" in unit:
                 stored, claimed, label = f.size_marla, value * 20, "marla (1 kanal = 20 marla)"

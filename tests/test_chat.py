@@ -397,3 +397,54 @@ def test_approvals_page_shows_the_cards(client, engine):
     client.post("/queue/login", data={"staff_id": "S-02", "password": "demo1234", "next": "/queue"})
     page = client.get("/queue").text
     assert "Listing cards" in page and "P-008: 2-bed flat, Gulshan-e-Iqbal, PKR 1.45 crore" in page
+
+
+# --- "Karachi mein 120 gaz ka ghar" (December 2026, second real-model test) -----------
+
+def test_gaz_is_understood_by_the_claim_checker(session):
+    ask = "mujha karachi ma ghar lena hai 120 gaz ka"
+    checker = ClaimChecker(session)
+    # Repeating the customer's own size back (in gaz or sq yd) is not a claim...
+    assert checker.check("Karachi mein 120 sq yd ka ghar abhi available nahi hai.", customer_text=ask).passed
+    assert checker.check("Aap ne Karachi mein 120 gaz ka ghar maanga hai.", customer_text=ask).passed
+    # ...but a size stated for a listing is still checked (P-010 is 2,200 sq ft, not 120 gaz).
+    assert not checker.check("P-010 is 120 gaz.", customer_text=ask).passed
+    # And a made-up "200 gaz house available" that names no listing still fails.
+    assert not checker.check("Karachi mein 200 gaz ka ghar available hai.", customer_text=ask).passed
+
+
+def test_no_exact_size_shows_the_closest_options(client, engine, settings):
+    # There is no 120 gaz (1,080 sq ft) house in Karachi: the closest sizes are offered instead.
+    sent = client.post("/chat/api/messages", json={"text": "mujha karachi ma ghar lena hai 120 gaz ka"}).json()
+    # It passed the fact check and waits for the manager (no instant "our team will reply").
+    assert sent["messages"][1]["state"] == "waiting"
+    with sessionmaker(bind=engine, expire_on_commit=False)() as s:
+        approve_all(s, settings)
+    reply = client.get("/chat/api/messages").json()["messages"][1]
+    assert "qareeb ke size wale options" in reply["text"]
+    assert reply["listings"] and all(c["place"].endswith("Karachi") for c in reply["listings"])
+
+
+def test_size_filter_keeps_only_close_sizes(session):
+    from app.tools import listings
+    # 10 marla in Lahore (2,250 sq ft): P-013 is exactly 10 marla.
+    found = listings.find_listings(session, city="Lahore", property_type="house", size_sqft=2250)
+    assert "P-013" in [f.property_id for f in found]
+    # Every listing found is within 25% of 2,250 sq ft (marla counted as 225 sq ft).
+    sizes = [f.size_sqft or f.size_marla * 225 for f in found]
+    assert all(abs(sq - 2250) <= 0.25 * 2250 for sq in sizes)
+
+
+def test_follow_up_remembers_the_earlier_search(client, engine, settings):
+    # "kia hua?" (what happened?) on its own means nothing; with the earlier message it is the same search.
+    client.post("/chat/api/messages", json={"text": "Lahore mein 10 marla ghar chahiye"})
+    client.post("/chat/api/messages", json={"text": "kia hua?"})
+    with sessionmaker(bind=engine, expire_on_commit=False)() as s:
+        approve_all(s, settings)
+    second = client.get("/chat/api/messages").json()["messages"][3]
+    assert "P-013" in [c["ref"] for c in second["listings"]]
+
+
+def test_nothing_found_asks_for_budget_and_area(orchestrator):
+    result = orchestrator.handle("reply", {"message": "Multan mein flat chahiye", "channel": "web_chat"})
+    assert "Apna budget aur pasandeeda area bata dein" in result.result["draft"]
