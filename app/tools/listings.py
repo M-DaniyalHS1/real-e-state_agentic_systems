@@ -207,3 +207,39 @@ def find_listings(
         rows = [p for p in rows if p.bedrooms == bedrooms]
     # Keep the first "limit" and turn them into facts.
     return [_facts(p) for p in rows[:limit]]
+
+
+# --- listing cards for the website chat (December 2026) ---------------------------
+
+def pkr_words(amount: int) -> str:
+    """Rupees the way Pakistani customers say them: 95000000 -> "PKR 9.5 crore",
+    150000 -> "PKR 1.5 lakh", 55000 -> "PKR 55,000". The Claim Checker reads all three."""
+    # 1 crore = 10,000,000: two decimals at most, no trailing zeros ("9.50" -> "9.5").
+    if amount >= 10_000_000:
+        return f"PKR {amount / 10_000_000:.2f}".rstrip("0").rstrip(".") + " crore"
+    # 1 lakh = 100,000.
+    if amount >= 100_000:
+        return f"PKR {amount / 100_000:.2f}".rstrip("0").rstrip(".") + " lakh"
+    # Smaller amounts: digits with commas.
+    return f"PKR {amount:,}"
+
+
+def card(f: ListingFacts) -> dict:
+    """One listing as a tidy card for the chat page, built straight from the database facts
+    (never from AI text), so every detail on it is correct. Example:
+        {"ref": "P-012", "title": "1 kanal house, DHA Phase 5 Lahore",
+         "price": "PKR 9.5 crore", "details": ["5 bedrooms", "20 marla"], ...}"""
+    # Price, plus "per month" for a rental.
+    price = pkr_words(f.price_pkr) + (" per month" if f.listing_type == "rent" else "")
+    # Bedrooms and size, each as its own short line.
+    details = []
+    if f.bedrooms:
+        details.append(f"{f.bedrooms} bedrooms")
+    if f.size_marla:
+        details.append(f"{f.size_marla:g} marla")
+    elif f.size_sqft:
+        details.append(f"{f.size_sqft:,} sq ft")
+    # The card, with at most 4 features so it stays short.
+    return {"ref": f.property_id, "title": f.title, "place": f"{f.area}, {f.city}",
+            "deal": "For rent" if f.listing_type == "rent" else "For sale", "price": price,
+            "details": details, "features": list(f.features)[:4]}

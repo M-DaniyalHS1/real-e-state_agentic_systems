@@ -118,6 +118,21 @@ body {
 .mine .meta { color: inherit; opacity: 0.7; }
 .approved { color: var(--ok); font-weight: 600; }
 
+/* The reply text inside an assistant bubble. */
+.reply-text { margin: 0; }
+/* Listing cards under a reply: one detail per line. */
+.cards { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; white-space: normal; }
+.card {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 12px; border-radius: 10px;
+  background: var(--bg); border: 1px solid var(--line);
+}
+.card-title { font-size: 15px; }
+.card-place, .muted { color: var(--muted); font-size: 13px; }
+.card-price { color: var(--accent); font-weight: 700; font-size: 16px; margin: 2px 0; }
+.card-line { font-size: 14px; }
+.card-ref { margin-top: 4px; font-size: 12px; color: var(--muted); }
+
 /* The small status line ("agents are working…") under a customer message. */
 .status {
   align-self: flex-start; display: inline-flex; align-items: center; gap: 8px;

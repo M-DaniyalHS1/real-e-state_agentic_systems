@@ -51,7 +51,7 @@ from enum import Enum
 # The action form.
 from app.approval.actions import ProposedAction
 # The action menu, value kinds, and who approves / how long.
-from app.approval.catalog import CATALOG, DICT, INT, LIST, STR, ActionSpec, roles_for, timeout_for
+from app.approval.catalog import CARDS, CATALOG, DICT, INT, LIST, STR, ActionSpec, roles_for, timeout_for
 # The settings (refund limits, office hours...).
 from app.config import Settings
 # Calendar helpers (office hours) and CRM helpers (safe fields).
@@ -143,6 +143,10 @@ def _type_ok(value: object, kind: str) -> bool:
     # A group of fields.
     if kind == DICT:
         return isinstance(value, dict)
+    # Listing cards: a list of 1 to 5 groups of fields, each naming its listing ("ref").
+    if kind == CARDS:
+        return (isinstance(value, list) and 0 < len(value) <= 5
+                and all(isinstance(v, dict) and isinstance(v.get("ref"), str) for v in value))
     # A list of 1 to 5 non-empty texts.
     if kind == LIST:
         return (isinstance(value, list) and 0 < len(value) <= 5
@@ -160,8 +164,10 @@ def params_exact(action: ProposedAction, ctx: RuleContext) -> Verdict | None:
     expected = ctx.spec.params
     if not isinstance(action.params, dict):
         return _deny("params_exact", "params must be an object")
+    # Details that may be given, but need not be.
+    optional = ctx.spec.optional
     # Details given that should not be there.
-    extra = sorted(set(action.params) - set(expected))
+    extra = sorted(set(action.params) - set(expected) - set(optional))
     # Details missing.
     missing = sorted(set(expected) - set(action.params))
     if extra:
@@ -169,7 +175,8 @@ def params_exact(action: ProposedAction, ctx: RuleContext) -> Verdict | None:
     if missing:
         return _deny("params_exact", f"missing parameter(s): {', '.join(missing)}")
     # Details of the wrong kind.
-    bad = sorted(k for k, kind in expected.items() if not _type_ok(action.params[k], kind))
+    bad = sorted(k for k, kind in {**expected, **optional}.items()
+                 if k in action.params and not _type_ok(action.params[k], kind))
     if bad:
         return _deny("params_exact", f"bad value for: {', '.join(bad)}")
     return None

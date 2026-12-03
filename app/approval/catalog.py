@@ -17,7 +17,7 @@ brief (section 4); roles and timeouts can be overridden in settings
 (GAT_APPROVAL_ROLES, GAT_APPROVAL_TIMEOUTS).
 """
 # dataclass = a simple box of named values.
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 # The settings can override who approves and how long they have.
 from app.config import Settings
@@ -34,6 +34,8 @@ ROLES = ("admin", "sales_manager", "property_agent", "accountant")
 # Short names for the kinds of value a parameter can hold: text, whole
 # number, a group of fields, or a list of texts (e.g. viewing slots).
 STR, INT, DICT, LIST = "str", "int", "dict", "list"
+# A short list (1 to 5) of listing cards for the website chat, each a group of fields.
+CARDS = "cards"
 
 
 # One line of the menu. frozen=True: cannot be changed while running.
@@ -52,6 +54,8 @@ class ActionSpec:
     money: bool = False               # moves money
     destructive: bool = False         # deletes or merges records
     outreach: bool = False            # direct marketing (PECA s.25: unsubscribe)
+    # Details that MAY be given (name -> kind), e.g. the listing cards of a chat reply.
+    optional: dict[str, str] = field(default_factory=dict)
 
 
 # The full menu. Each ActionSpec reads, in order:
@@ -61,7 +65,9 @@ _SPECS = [
     # Responder: replies, prices, negotiation.
     ActionSpec("send_reply", frozenset({"responder"}),
                {"lead_id": STR, "channel": STR, "message": STR},
-               ("property_agent", "sales_manager", "admin"), 30, "messaging"),
+               ("property_agent", "sales_manager", "admin"), 30, "messaging",
+               # Website chat replies may carry listing cards (checked against the listings by the adapter).
+               optional={"listings": CARDS}),
     ActionSpec("negotiate_price", frozenset({"responder"}),
                {"lead_id": STR, "property_id": STR, "offer_pkr": INT, "message": STR},
                ("sales_manager", "admin"), 120, "messaging"),

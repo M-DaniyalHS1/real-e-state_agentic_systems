@@ -128,6 +128,10 @@ def _facts(session: Session, params: dict[str, Any]) -> list[tuple[str, str]]:
     for key in ("channel", "platform"):
         if isinstance(params.get(key), str):
             rows.append(("Sent by", esc(CHANNELS.get(params[key], params[key]))))
+    # Website chat: the listing cards the customer will see under the reply.
+    if isinstance(params.get("listings"), list):
+        cards = [f"{c.get('ref')}: {c.get('title')}, {c.get('price')}" for c in params["listings"] if isinstance(c, dict)]
+        rows.append(("Listing cards", "<br>".join(esc(c) for c in cards)))
     # Money: an amount or an offer.
     for key, label in (("amount_pkr", "Amount"), ("offer_pkr", "Offer")):
         if key in params:

@@ -471,6 +471,16 @@ Responder adds a "write in Roman Urdu" line to the model's instructions, and the
 Checker also reads Roman Urdu phrases ("available nahi", "sold ho chuka hai", "maloomat
 nahi"). English prompts are unchanged, so earlier evaluation results stay comparable.
 
+**Listing cards.** In the chat, matching listings show as cards under the reply, one detail
+per line (title, place, price in lakh/crore, bedrooms, size, features, a small "Ref" code
+the customer can quote). Cards are built from the database by `listings.card()`, never from
+model text; they travel in the `send_reply` action's optional `listings` parameter, so the
+manager approves exactly what the customer sees, and the messaging adapter refuses a card
+that no longer matches the listing. The model is told to keep its own text to 1 to 3 plain
+sentences, and any markdown marks (`**`, `#`) are removed before display. Budget, area and
+type the model misses are filled in from the plain-code reader, so a "2 crore" budget is
+always applied.
+
 **Safety.** Each chat is tied to a random code in a signed, httponly cookie, so a customer
 only sees their own chat; POST takes JSON only; messages are shown as plain text; message
 length and messages per chat are limited. Code: `app/chat/service.py` (steps),
