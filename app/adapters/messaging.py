@@ -19,10 +19,20 @@ Checks before any message goes (any failure stops it):
     .env), an email message must have a safe address to go to and the
     Gmail settings must be complete. See email_sender.py.
 
+  * WhatsApp: when real WhatsApp is switched on (GAT_WHATSAPP_ENABLED=true,
+    normally only after the company has connected its own Meta account), a
+    WhatsApp message needs a number that wrote to us in the last 24 hours,
+    and the WhatsApp settings must be complete. See whatsapp_sender.py.
+
 Real email: with GAT_EMAIL_PROVIDER=gmail, a message whose channel is
 "email" is saved as before AND really sent through Gmail, as the very last
 step. If Gmail refuses, the whole action is undone and refused. With the
 default (sandbox), nothing leaves the computer.
+
+Real WhatsApp: the same idea. With GAT_WHATSAPP_ENABLED=true, a message
+whose channel is "whatsapp" is saved as before AND really sent through
+Meta's WhatsApp Cloud API, as the very last step. If Meta refuses, the
+whole action is undone and refused. With the default (off), nothing is sent.
 """
 # timedelta = a length of time.
 from datetime import timedelta
@@ -30,7 +40,7 @@ from datetime import timedelta
 from typing import Any
 
 # Env = the adapter's toolbox; AdapterError = "the outside world said no".
-from app.adapters import AdapterError, Env, email_sender
+from app.adapters import AdapterError, Env, email_sender, whatsapp_sender
 # Finds every money amount written in a text ("PKR 150,000", "1.5 lakh"...).
 from app.claims.checker import money_amounts
 # The tables used here.
@@ -87,13 +97,28 @@ def _record(env: Env, action_type: str, channel: str, text: str, lead: Lead | No
         except email_sender.EmailError as exc:
             # Gmail said no: refuse the action (the executor then undoes the saved row).
             raise AdapterError(str(exc)) from None
+    # Real WhatsApp switched on and this message goes by WhatsApp? Really send it now,
+    # also as the LAST step (the same reason as email above).
+    if channel == "whatsapp" and whatsapp_sender.enabled(env.settings):
+        # Check once more just before sending (time may have passed while a manager decided).
+        if problem := whatsapp_sender.check(env.settings, env.session, lead.phone if lead else None, env.now):
+            raise AdapterError(problem)
+        try:
+            # Send it through Meta and add the receipt (which number, Meta's message id).
+            result.update(whatsapp_sender.send(env.settings, lead.phone if lead else None, text))
+        except whatsapp_sender.WhatsAppError as exc:
+            # Meta said no: refuse the action (the executor then undoes the saved row).
+            raise AdapterError(str(exc)) from None
     # Report what happened.
     return result
 
 
-# Helper: is there a problem with sending by email right now?
+# Helper: is there a problem with sending by email (or WhatsApp) right now?
 def _email_problem(env: Env, channel: str, lead: Lead) -> str | None:
-    """With real email on, check the email can really go (asked before anyone approves)."""
+    """With real email or real WhatsApp on, check the message can really go (asked before anyone approves)."""
+    # Real WhatsApp on and this goes by WhatsApp: settings complete? wrote to us in the last 24 hours?
+    if channel == "whatsapp" and whatsapp_sender.enabled(env.settings):
+        return whatsapp_sender.check(env.settings, env.session, lead.phone, env.now)
     # Only matters for email, and only when real email is on.
     if channel != "email" or not email_sender.enabled(env.settings):
         return None

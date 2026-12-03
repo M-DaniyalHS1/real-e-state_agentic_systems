@@ -28,6 +28,8 @@ def no_real_email(monkeypatch):
     """Tests never send real email, even if your .env has GAT_EMAIL_PROVIDER=gmail.
     (A setting given in the environment wins over the .env file.)"""
     monkeypatch.setenv("GAT_EMAIL_PROVIDER", "sandbox")
+    # ...and never real WhatsApp, even if .env has GAT_WHATSAPP_ENABLED=true.
+    monkeypatch.setenv("GAT_WHATSAPP_ENABLED", "false")
 
 
 @pytest.fixture

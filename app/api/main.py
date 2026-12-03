@@ -24,6 +24,7 @@ HTTP API.
     /queue, /approvals ...     approval queue page and API (app/api/queue.py)
     /dashboard, /dashboard/live   manager dashboard: overview and live AI activity (app/api/dashboard.py)
     /chat                      customer chat page, English or Roman Urdu (app/api/chat.py)
+    /whatsapp/webhook          WhatsApp messages from Meta; OFF unless GAT_WHATSAPP_ENABLED=true (app/api/whatsapp.py)
 """
 # asyncio runs the background timer alongside the website.
 import asyncio
@@ -48,6 +49,8 @@ from app.api.chat import router as chat_router
 # The approval queue pages.
 from app.api.dashboard import router as dashboard_router
 from app.api.queue import router as queue_router
+# The WhatsApp address Meta talks to (only works once the company switches WhatsApp on).
+from app.api.whatsapp import router as whatsapp_router
 # The background timer that expires old approvals.
 from app.approval.sweeper import run_forever
 # The tamper-proof diary.
@@ -98,6 +101,8 @@ app.include_router(queue_router)
 app.include_router(dashboard_router)
 # The customer chat page: /chat (app/api/chat.py).
 app.include_router(chat_router)
+# WhatsApp: /whatsapp/webhook (app/api/whatsapp.py). Answers "not found" while WhatsApp is off.
+app.include_router(whatsapp_router)
 
 
 # The JSON a new enquiry must look like: either an existing lead_id, or a
