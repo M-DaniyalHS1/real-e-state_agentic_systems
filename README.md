@@ -482,6 +482,14 @@ sentences, and any markdown marks (`**`, `#`) are removed before display. Budget
 type the model misses are filled in from the plain-code reader, so a "2 crore" budget is
 always applied.
 
+**Viewings from the chat.** "P-017 ki viewing schedule kardain", or just "P-017" after its
+card was shown, goes to the Appointment agent instead of the Responder: it offers the next
+free times (shown as numbered buttons), and the customer's "2" books the second one.
+Both steps wait for a manager like any other action, and the booking lands in the
+calendar, so it shows under next viewings on the dashboard. A short message ("P-017", "2")
+keeps the language of the chat. Sizes are compared across units: 120 gaz (1,080 sq ft)
+matches 4 to 5 marla houses (a marla is 225 or 272.25 sq ft), and the reply says so.
+
 **Safety.** Each chat is tied to a random code in a signed, httponly cookie, so a customer
 only sees their own chat; POST takes JSON only; messages are shown as plain text; message
 length and messages per chat are limited. Code: `app/chat/service.py` (steps),

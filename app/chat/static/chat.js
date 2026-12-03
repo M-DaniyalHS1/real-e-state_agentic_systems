@@ -122,6 +122,19 @@
         item.listings.forEach(function (c) { cards.appendChild(listingCard(c)); });
         b.appendChild(cards);
       }
+      // Offered viewing times: one button per time; tapping it sends its number ("1", "2"...).
+      if (item.choices && item.choices.length) {
+        var row = el("div", "chips");
+        item.choices.forEach(function (n) {
+          var btn = el("button", "chip", n);
+          btn.type = "button";
+          btn.addEventListener("click", function () { send(n); });
+          row.appendChild(btn);
+        });
+        b.appendChild(row);
+      }
+      // A booked viewing gets a green edge, so it stands out.
+      if (item.kind === "booked") b.className += " booked";
       var meta = el("span", "meta");
       meta.appendChild(el("span", "approved", "✓ " + item.approved));
       if (item.at) meta.appendChild(document.createTextNode(" · " + clock(item.at)));

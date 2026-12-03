@@ -187,13 +187,32 @@ def all_listings(session: Session) -> list[ListingFacts]:
 
 
 # Search, returning facts (used by the Responder).
-def area_sqft(p) -> float | None:
-    """A listing's size in square feet (1 marla counted as 225 sq ft), or None if unknown."""
+# A marla is 272.25 sq ft (30.25 gaz) by the government measure, but many housing
+# societies (DHA, Bahria) count 225 sq ft. Sizes are compared using both.
+MARLA_SMALL, MARLA_LARGE = 225.0, 272.25
+
+
+def sqft_range(p) -> tuple[float, float] | None:
+    """A listing's size in square feet as (smallest, largest) reading, or None if unknown.
+    E.g. a 5 marla house is 1,125 to 1,361 sq ft; a 1,800 sq ft flat is exactly 1,800."""
     if p.size_sqft:
-        return float(p.size_sqft)
+        return float(p.size_sqft), float(p.size_sqft)
     if p.size_marla:
-        return float(p.size_marla) * 225
+        return float(p.size_marla) * MARLA_SMALL, float(p.size_marla) * MARLA_LARGE
     return None
+
+
+def area_sqft(p) -> float | None:
+    """A listing's size in square feet (the middle of its range), or None if unknown."""
+    r = sqft_range(p)
+    return (r[0] + r[1]) / 2 if r else None
+
+
+def size_matches(p, size_sqft: float, tolerance: float = 0.25) -> bool:
+    """True if the listing is within 25% of the size asked for, under either marla measure.
+    "120 gaz" (1,080 sq ft) matches 4 and 5 marla houses."""
+    r = sqft_range(p)
+    return bool(r) and r[0] <= size_sqft * (1 + tolerance) and r[1] >= size_sqft * (1 - tolerance)
 
 
 def closest_in_size(session: Session, size_sqft: float, *, city: str | None = None, area: str | None = None,
@@ -231,7 +250,7 @@ def find_listings(
         rows = [p for p in rows if p.bedrooms == bedrooms]
     # Size: a listing with no size on record cannot be shown as a size match.
     if size_sqft:
-        rows = [p for p in rows if (sq := area_sqft(p)) and abs(sq - size_sqft) <= 0.25 * size_sqft]
+        rows = [p for p in rows if size_matches(p, size_sqft)]
     # Keep the first "limit" and turn them into facts.
     return [_facts(p) for p in rows[:limit]]
 

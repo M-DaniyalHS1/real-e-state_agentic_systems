@@ -118,6 +118,10 @@ body {
 .mine .meta { color: inherit; opacity: 0.7; }
 .approved { color: var(--ok); font-weight: 600; }
 
+/* A booked-viewing confirmation: green edge on the left. */
+.booked { border-left: 4px solid var(--ok); }
+.bubble .chips { margin-top: 10px; white-space: normal; }
+
 /* The reply text inside an assistant bubble. */
 .reply-text { margin: 0; }
 /* Listing cards under a reply: one detail per line. */

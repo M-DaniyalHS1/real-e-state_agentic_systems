@@ -101,7 +101,9 @@ CHAT_STYLE = (
     "for example PKR 9.5 crore. Plain text only: no markdown, no asterisks, no # headings. Greet "
     "the customer by first name only if one is given; if the first name is 'there', greet without a name. "
     "If nothing matches, never stop at 'nothing found': ask for their budget or preferred area so the "
-    "team can help. 'Gaz' means square yards."
+    "team can help. Sizes: 'gaz' means square yards; 1 marla is about 30 gaz (272 sq ft, or 225 sq ft "
+    "in some societies) and 1 kanal is 20 marla. If the customer gives gaz, say the marla it is about "
+    "(e.g. 120 gaz is about 4 to 5 marla) before showing similar houses."
 )
 
 # Added to every reply, so the customer knows an AI drafted it.
@@ -146,7 +148,8 @@ def rule_classify(message: str, known: list[listings.AreaRef]) -> dict[str, Any]
     return {"property_ids": ids, "amenities": amenities, "wants_listings": wants, "negotiation": negotiation,
             "listing_type": fields["listing_type"], "property_type": fields["property_type"],
             "area": fields["area"], "city": fields["city"], "bedrooms": fields["bedrooms"],
-            "budget_max_pkr": fields["budget_max_pkr"], "size_sqft": size_sqft}
+            "budget_max_pkr": fields["budget_max_pkr"], "size_sqft": size_sqft,
+            "size_unit": size.group(2).lower() if size else None}
 
 
 def _price(f: ListingFacts) -> str:
@@ -172,14 +175,15 @@ def _size(f: ListingFacts) -> str | None:
 
 def grounded_draft(name: str, facts: list[ListingFacts], asked_ids: list[str], amenities: list[str],
                    wants_listings: bool, hits: list[Hit], agent_name: str,
-                   lang: str = language.ENGLISH, cards: bool = False, alternatives: bool = False) -> str:
+                   lang: str = language.ENGLISH, cards: bool = False, alternatives: bool = False,
+                   size_hint: str | None = None) -> str:
     """What a model that follows DRAFT_SYSTEM writes. Every listing sentence
     names its ID, every number comes from the facts, and anything the facts
     do not cover is handed to the agent."""
     # The customer wrote in Roman Urdu: write the same reply in Roman Urdu (see below).
     if lang == language.ROMAN_URDU:
         return grounded_draft_urdu(name, facts, asked_ids, amenities, wants_listings, hits, agent_name, cards,
-                                   alternatives)
+                                   alternatives, size_hint)
     # Start with a greeting and a blank line.
     lines = [f"Assalam o Alaikum {name},", ""]
     # The listing ids we found facts for.
@@ -191,6 +195,9 @@ def grounded_draft(name: str, facts: list[ListingFacts], asked_ids: list[str], a
             lines.append(f"I could not find the listing reference you gave. {agent_name} will check it for you.")
     # Website chat: the listings show as cards under the message, so one short line is enough.
     shown = [f for f in facts if f.available]
+    # "120 gaz is about 4 to 5 marla", so the customer sees why marla houses are shown.
+    if cards and size_hint:
+        lines.append(size_hint)
     if cards and shown and alternatives:
         lines.append("I could not find that exact size right now, so here are the closest options. "
                      "Reply with a reference (for example " + shown[0].property_id + ") to book a viewing, "
@@ -236,7 +243,7 @@ def grounded_draft(name: str, facts: list[ListingFacts], asked_ids: list[str], a
 
 def grounded_draft_urdu(name: str, facts: list[ListingFacts], asked_ids: list[str], amenities: list[str],
                         wants_listings: bool, hits: list[Hit], agent_name: str, cards: bool = False,
-                        alternatives: bool = False) -> str:
+                        alternatives: bool = False, size_hint: str | None = None) -> str:
     """The same fact-based reply as grounded_draft, written in Roman Urdu.
 
     The sentences are built so the Claim Checker can still read them: listing
@@ -253,12 +260,16 @@ def grounded_draft_urdu(name: str, facts: list[ListingFacts], asked_ids: list[st
             lines.append(f"Aap ne jo listing number diya woh mujhe nahi mila. {agent_name} aap ke liye check karenge.")
     # Website chat: the listings show as cards under the message, so one short line is enough.
     shown = [f for f in facts if f.available]
+    # "120 gaz is about 4 to 5 marla", so the customer sees why marla houses are shown.
+    if cards and size_hint:
+        lines.append(size_hint)
     if cards and shown and alternatives:
         lines.append("Bilkul isi size ka ghar abhi nahi mila, is liye qareeb ke size wale options neeche hain. "
                      f"Viewing ke liye listing ka Ref (maslan {shown[0].property_id}) likh dein, "
                      "ya apna budget aur pasandeeda area bata dein.")
     elif cards and shown:
-        lines.append(f"Aap ke liye {len(shown)} option mile hain, details neeche hain. Viewing ke liye "
+        lines.append(f"Aap ke liye {len(shown)} " + ("options mile hain" if len(shown) > 1 else "option mila hai")
+                     + ", details neeche hain. Viewing ke liye "
                      f"listing ka Ref (maslan {shown[0].property_id}) likh dein.")
     # For each listing found...
     for f in facts:
@@ -298,6 +309,21 @@ def grounded_draft_urdu(name: str, facts: list[ListingFacts], asked_ids: list[st
     lines += ["", DISCLOSURE_UR]
     # Join the lines.
     return "\n".join(lines)
+
+
+def marla_hint(size_sqft: float | None, unit: str | None, lang: str) -> str | None:
+    """For a size given in gaz, sq yd or sq ft: about how many marla that is, as one sentence.
+    120 gaz (1,080 sq ft) -> "That is about 4 to 5 marla." (a marla is 225 to 272 sq ft)."""
+    # Nothing asked, or already asked in marla / kanal: no hint needed.
+    if not size_sqft or not unit or "marla" in unit or "kanal" in unit:
+        return None
+    # The two marla measures give a small range, e.g. 4 to 5.
+    low, high = round(size_sqft / 272.25), round(size_sqft / 225)
+    span = f"{low} marla" if low == high else (f"{low} se {high} marla" if lang == language.ROMAN_URDU
+                                                else f"{low} to {high} marla")
+    if lang == language.ROMAN_URDU:
+        return f"Aap ka size takreeban {span} banta hai."
+    return f"That is about {span}."
 
 
 def _size_urdu(f: ListingFacts) -> str | None:
@@ -397,7 +423,7 @@ class ResponderAgent:
         cls["wants_listings"] = cls["wants_listings"] or backup["wants_listings"]
         # The size asked for ("120 gaz"), read by the plain-code rules, and whether the
         # listings found are only the closest alternatives (filled in by _listing_facts).
-        cls["size_sqft"], cls["alternatives"] = backup["size_sqft"], False
+        cls["size_sqft"], cls["size_unit"], cls["alternatives"] = backup["size_sqft"], backup["size_unit"], False
         if cls["listing_type"] is None and cls["budget_max_pkr"] and not cls["property_ids"]:
             # Same rule as Lead Qualification: 50 lakh or more is a purchase.
             cls["listing_type"] = "sale" if cls["budget_max_pkr"] >= 5_000_000 else "rent"
@@ -457,7 +483,8 @@ class ResponderAgent:
         if s.rag_enabled:
             def stub():
                 return grounded_draft(first, facts, cls["property_ids"], cls["amenities"],
-                                      cls["wants_listings"], hits, agent_name, lang, cards, cls.get("alternatives", False))
+                                      cls["wants_listings"], hits, agent_name, lang, cards, cls.get("alternatives", False),
+                                      marla_hint(cls.get("size_sqft"), cls.get("size_unit"), lang))
         else:
             def stub():
                 return ungrounded_draft(first, cls)
