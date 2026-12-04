@@ -1,0 +1,44 @@
+<!--
+  The middle part of the Follow-ups page. followups.js fills it from
+  /dashboard/api/followups and refreshes it every 20 seconds.
+  {{CSRF}} is the page's secret code for its button (filled in by the server).
+-->
+
+<!-- How it works, and the "Draft follow-ups now" button. -->
+<section class="card how" aria-labelledby="how-title">
+  <div class="how-text">
+    <h2 id="how-title">When a customer stops replying</h2>
+    <p class="muted" id="how-line">…</p>
+    <p class="small" id="auto-line"></p>
+  </div>
+  <div class="how-action">
+    <button type="button" class="btn primary" id="run-now">Draft follow-ups now</button>
+    <span class="muted small">Drafts go to Approvals first.</span>
+  </div>
+</section>
+<!-- The result of pressing the button. -->
+<p class="notice" id="run-notice" role="status" hidden></p>
+
+<!-- How many customers are in each state. -->
+<div class="tiles">
+  <div class="tile"><span class="tile-label">Quiet, not due yet</span><span class="tile-value" id="n-waiting">…</span><span class="tile-note">We wait before reminding</span></div>
+  <div class="tile"><span class="tile-label">Reminder due now</span><span class="tile-value" id="n-due">…</span><span class="tile-note" id="n-due-note"></span></div>
+  <div class="tile"><span class="tile-label">Waiting for your OK</span><span class="tile-value" id="n-drafted">…</span><span class="tile-note"><a href="/queue">Open Approvals</a></span></div>
+  <div class="tile"><span class="tile-label">Reminder sent</span><span class="tile-value" id="n-sent">…</span><span class="tile-note" id="n-sent-note"></span></div>
+</div>
+
+<div class="two-col">
+  <!-- Everyone who has not answered our last message. -->
+  <section class="card" aria-labelledby="quiet-title">
+    <div class="card-head"><h2 id="quiet-title">Customers who have not replied</h2></div>
+    <ul class="list" id="quiet"></ul>
+  </section>
+  <!-- The reminders that went out, and whether the customer wrote back. -->
+  <section class="card" aria-labelledby="sent-title">
+    <div class="card-head"><h2 id="sent-title">Reminders sent</h2><span class="muted small" id="sent-rate"></span></div>
+    <ul class="list" id="sent"></ul>
+  </section>
+</div>
+
+<!-- The secret code the button sends with every click. -->
+<span id="csrf" data-csrf="{{CSRF}}" hidden></span>

@@ -190,6 +190,38 @@ class Settings(BaseSettings):
     stale_after_days: int = 14
     followup_batch_limit: int = 5
 
+    # --- Auto follow-up for customers who stopped replying -------------------
+    # We replied to a customer, and they have not written back. After this
+    # many minutes the Follow-up Assistant drafts ONE friendly reminder in the
+    # customer's language (English or Roman Urdu). It still waits in
+    # Approvals for a person's OK, like every outgoing message.
+    # 2880 minutes = 2 days. For a live demo set GAT_FOLLOWUP_AFTER_MINUTES=2.
+    followup_after_minutes: int = 2880
+    # True = the web app checks for quiet customers by itself in the background.
+    # (The "Draft follow-ups now" button on the dashboard works either way.)
+    followup_auto_enabled: bool = True
+    # How often the background check runs, in seconds (300 = every 5 minutes).
+    followup_check_interval_seconds: int = 300
+
+    # --- Lead priority ("who to call first", dashboard Leads page) ------------
+    # Leads with at least this many priority points are "Call first";
+    # at least the second number are "Follow up soon"; the rest "Low priority".
+    priority_call_first: int = 65
+    priority_follow_up: int = 40
+
+    # --- Monthly report: time saved (an estimate) ------------------------------
+    # Roughly how many minutes a member of staff would spend doing each job by
+    # hand. The report adds them up for everything the AI did, then takes off
+    # the time staff spent approving. EDIT these to match your own office.
+    minutes_saved_per_reply: float = 6.0
+    minutes_saved_per_lead_scored: float = 4.0
+    minutes_saved_per_viewing_booked: float = 15.0
+    minutes_saved_per_followup: float = 5.0
+    minutes_saved_per_reminder: float = 3.0
+    # What one hour of staff time costs the agency, in rupees (to show the
+    # value of the time saved next to the AI cost). An estimate; change it.
+    staff_hour_cost_pkr: float = 1000.0
+
     # Content: the platforms the agency posts on.
     post_platforms: list[str] = ["facebook", "instagram", "zameen", "olx"]
 

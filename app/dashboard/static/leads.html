@@ -1,0 +1,32 @@
+<!--
+  The middle part of the "Who to call first" (Leads) page. leads.js fills it
+  from /dashboard/api/leads and refreshes it every 30 seconds.
+  {{CSRF}} is the page's secret code for its buttons (filled in by the server).
+-->
+<p class="lead-text">Every open customer, most serious first. The score adds up four things: a clear budget, a viewing asked for or booked, knowing what they want, and how actively they reply. It updates by itself as customers chat.</p>
+
+<!-- How many customers are in each group. Clicking a tile shows only that group. -->
+<div class="tiles" id="groups" role="group" aria-label="Show a group">
+  <button type="button" class="tile tile-btn" data-level="call_first" aria-pressed="false">
+    <span class="tile-top"><span class="mark warn" aria-hidden="true">☎</span><span class="tile-label">Call first</span></span>
+    <span class="tile-value" id="n-call_first">…</span><span class="tile-note">Serious buyers: call today</span></button>
+  <button type="button" class="tile tile-btn" data-level="follow_up" aria-pressed="false">
+    <span class="tile-top"><span class="mark ok" aria-hidden="true">↗</span><span class="tile-label">Follow up soon</span></span>
+    <span class="tile-value" id="n-follow_up">…</span><span class="tile-note">Interested: contact this week</span></button>
+  <button type="button" class="tile tile-btn" data-level="low" aria-pressed="false">
+    <span class="tile-top"><span class="mark info" aria-hidden="true">·</span><span class="tile-label">Low priority</span></span>
+    <span class="tile-value" id="n-low">…</span><span class="tile-note">Just browsing for now</span></button>
+</div>
+
+<section class="card" aria-labelledby="rank-title">
+  <div class="card-head">
+    <h2 id="rank-title">Ranked customers</h2>
+    <button type="button" class="link-btn" id="show-all" hidden>Show everyone</button>
+  </div>
+  <!-- The green / red line after pressing "Deal won" or "Lost". -->
+  <p class="notice" id="lead-notice" role="status" hidden></p>
+  <ol class="rank" id="rank"></ol>
+</section>
+
+<!-- The secret code the buttons send with every click. -->
+<span id="csrf" data-csrf="{{CSRF}}" hidden></span>

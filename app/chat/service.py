@@ -409,16 +409,52 @@ def _reply(session: Session, msg: ChatMessage) -> dict[str, Any]:
             "listings": cards, "approved": note, "at": done.executed_at.isoformat() + "Z", "for": msg.id}
 
 
+def _followups(session: Session, rows: list[ChatMessage]) -> list[tuple[Any, dict[str, Any]]]:
+    """Reminders we sent into this chat after the customer went quiet ("are you still looking?").
+
+    Each comes with its send time, so history() can put it in the right place.
+    Only reminders a person approved and the system sent are shown.
+    """
+    # The customer(s) this chat belongs to (normally exactly one lead).
+    lead_ids = {m.lead_id for m in rows if m.lead_id}
+    if not lead_ids:
+        return []
+    # The language to word the "approved" note in (the customer's latest message).
+    lang = rows[-1].language if rows[-1].language in language.LANGUAGES else language.ENGLISH
+    out = []
+    # Every follow-up that really went out on the website chat.
+    for done in session.execute(select(ExecutedAction).where(ExecutedAction.action_type == "send_followup")
+                                .order_by(ExecutedAction.executed_at)).scalars():
+        p = done.params or {}
+        # Only this customer's reminders, and only those sent into the chat window.
+        if p.get("lead_id") not in lead_ids or p.get("channel") != CHANNEL:
+            continue
+        # Who approved it, in the customer's language.
+        role = _approved_by(session, done.approval_id) or "Manager"
+        note = f"{role} ne approve kiya" if lang == language.ROMAN_URDU else f"Approved by {role.lower()}"
+        out.append((done.executed_at, {"from": "assistant", "state": "sent", "kind": "followup",
+                                       "text": tidy(str(p.get("message", ""))), "listings": [],
+                                       "approved": note, "at": done.executed_at.isoformat() + "Z"}))
+    return out
+
+
 def history(session: Session, conversation_id: str | None) -> dict[str, Any]:
     """The whole chat for the page: each customer message followed by the assistant's side."""
     # No chat yet (first visit): nothing to show.
     rows = _messages(session, conversation_id) if conversation_id else []
+    # Reminders sent after the customer went quiet, oldest first.
+    reminders = _followups(session, rows)
     # Build the list: customer message, then its reply (or status line).
     items: list[dict[str, Any]] = []
     for msg in rows:
+        # First, any reminder that was sent before this message (in time order).
+        while reminders and reminders[0][0] <= msg.created_at:
+            items.append(reminders.pop(0)[1])
         items.append({"from": "customer", "id": msg.id, "text": msg.text,
                       "at": msg.created_at.isoformat() + "Z"})
         items.append(_reply(session, msg))
+    # Reminders sent after the customer's last message go at the end.
+    items.extend(item for _, item in reminders)
     # Is anything still in progress? Then the page checks again in a few seconds.
     pending = any(i["from"] == "assistant" and i["state"] in ("working", "waiting") for i in items)
     # The language of the latest message, so the page can word its own hints to match.

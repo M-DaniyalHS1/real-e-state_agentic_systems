@@ -81,7 +81,7 @@ def render_frame(*, title: str, body: str, staff: StaffAgent, settings: Settings
 
     title    the big heading, e.g. "Approvals" (plain text, escaped here)
     body     the page's own HTML (already safe)
-    active   which menu item to light up: "overview", "live" or "queue"
+    active   which menu item to light up: "overview", "leads", "followups", "report", "live" or "queue"
     eyebrow  the small grey line above the title (plain text, escaped here)
     script   this page's own JavaScript file, if it has one
     pending  how many approvals wait for this person (shown on the menu), if known
@@ -95,10 +95,13 @@ def render_frame(*, title: str, body: str, staff: StaffAgent, settings: Settings
         "EYEBROW": safe(eyebrow),
         "STAFF": safe(staff.name),
         "ROLE": safe(ROLE_LABELS.get(staff.role, staff.role)),
-        # Overview and Live links are hidden for staff who may not open them.
+        # Overview, Leads, Follow-ups, Report and Live links are hidden for staff who may not open them.
         "MANAGER_ONLY": "" if manager else "hidden",
         # Light up the menu item for this page.
         "OVERVIEW_ACTIVE": 'aria-current="page"' if active == "overview" else "",
+        "LEADS_ACTIVE": 'aria-current="page"' if active == "leads" else "",
+        "FOLLOWUPS_ACTIVE": 'aria-current="page"' if active == "followups" else "",
+        "REPORT_ACTIVE": 'aria-current="page"' if active == "report" else "",
         "LIVE_ACTIVE": 'aria-current="page"' if active == "live" else "",
         "QUEUE_ACTIVE": 'aria-current="page"' if active == "queue" else "",
         # The orange number next to "Approvals" (hidden when zero or not known yet).

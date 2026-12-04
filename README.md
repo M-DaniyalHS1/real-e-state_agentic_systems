@@ -438,6 +438,23 @@ manager, password `demo1234` in the sandbox).
   done or stopped). Built from the audit log, refreshed every 3 seconds. To watch it,
   keep the page open and run `python -m app.demo --approvals --replies --agents` against
   the same database.
+- **Who to call first** (`/dashboard/leads`): every open customer ranked by a priority
+  score out of 100 (clear budget up to 30, viewing booked/asked up to 30, clear needs up to
+  20, engagement up to 20), with the reasons, the next step, and "Deal won" / "Lost"
+  buttons (a recorded CRM update through the gate). Plain code, no AI: `app/tools/lead_priority.py`.
+  The Overview shows the top 3 as "Call these first".
+- **Follow-ups** (`/dashboard/followups`): customers who have not answered our last message.
+  After `GAT_FOLLOWUP_AFTER_MINUTES` (2880 = 2 days; use 2 for a live demo) the Follow-up
+  Assistant drafts ONE reminder in the customer's language (English or Roman Urdu); it waits
+  in Approvals. A background timer checks every `GAT_FOLLOWUP_CHECK_INTERVAL_SECONDS` (300;
+  off with `GAT_FOLLOWUP_AUTO_ENABLED=false`); the "Draft follow-ups now" button or
+  `python -m app.jobs no-reply-followups` runs it at once. Website-chat reminders appear in
+  the customer's chat. Code: `app/tools/followups.py`, `app/autofollowup.py`, job `no_reply` in
+  `app/agents/crm_followup.py`.
+- **Monthly report** (`/dashboard/report`): leads received, viewings booked, deals closed and
+  conversion, follow-ups and replies after them, staff time saved (an estimate from
+  `GAT_MINUTES_SAVED_PER_*` and `GAT_STAFF_HOUR_COST_PKR`), and AI cost from the cost ledger,
+  week by week. Pick any of the last 6 months; "Print or save as PDF". Code: `app/dashboard/monthly.py`.
 
 - **Approvals** (`/queue`): one card per held action, in plain English (who asks, for which
   customer, the exact words, facts checked or not, why it waits, time left), with Approve and

@@ -94,6 +94,28 @@ function getData(url, onData) {
     });
 }
 
+// ---- Buttons that change something ----------------------------------------------
+// The secret code the server put in the page (sent with every button click).
+function csrfCode() {
+  var node = document.getElementById("csrf");
+  return node ? node.getAttribute("data-csrf") : "";
+}
+
+// Send a button click to the server as JSON, then call `done` with the answer.
+function postJson(url, body, done) {
+  fetch(url, {
+    method: "POST", credentials: "same-origin",
+    headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfCode() },
+    body: JSON.stringify(body || {})
+  }).then(function (r) {
+    // Turn the answer into JSON; a failed answer becomes an error message.
+    return r.json().catch(function () { return {}; }).then(function (data) {
+      if (!r.ok) throw new Error(data.detail || ("The server answered " + r.status + "."));
+      return data;
+    });
+  }).then(function (data) { done(null, data); }, function (error) { done(error); });
+}
+
 // ---- Formats -------------------------------------------------------------------
 // Whole numbers with commas: 12500 -> "12,500".
 function num(n) {
@@ -133,7 +155,9 @@ function ago(iso) {
   if (seconds < 45) return "just now";
   if (seconds < 3600) return Math.round(seconds / 60) + " min ago";
   if (seconds < 86400) return Math.round(seconds / 3600) + " h ago";
-  return Math.round(seconds / 86400) + " days ago";
+  // One day, or several ("1 day ago", "3 days ago").
+  var days = Math.round(seconds / 86400);
+  return days + (days === 1 ? " day ago" : " days ago");
 }
 
 // The "Updated 5:38 PM" line under the page title.

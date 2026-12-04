@@ -70,6 +70,22 @@ function drawOverview(d) {
     }));
   }
 
+  // --- Call these first: score, name, what they want, next step ---
+  var callList = document.getElementById("call-first");
+  if (!d.call_first.length) {
+    fill(callList, el("li", {}, el("span", { class: "empty" }, "No open customers yet.")));
+  } else {
+    fill(callList, d.call_first.map(function (lead) {
+      return el("li", {}, [
+        el("span", { class: "score small-score " + lead.tone, "aria-label": "Score " + lead.score + " out of 100" },
+           el("b", {}, String(lead.score))),
+        el("span", { class: "grow" }, [el("strong", {}, lead.name),
+                                       el("span", { class: "muted small" }, lead.wants + " · " + lead.reasons.slice(0, 2).join(" · "))]),
+        pill(lead.next_step, lead.tone)
+      ]);
+    }));
+  }
+
   // --- AI tiles: a symbol, a label, a big number and a note ---
   var aiTiles = [
     { mark: "✓", tone: "ok", label: "Jobs handled by AI", value: num(ai.tasks),

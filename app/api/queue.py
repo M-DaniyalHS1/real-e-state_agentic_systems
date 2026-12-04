@@ -208,7 +208,8 @@ def _form(raw: bytes) -> dict[str, str]:
 
 # Pages that may be opened straight after signing in. Anything else goes to the queue,
 # so a link from another website cannot send people somewhere unexpected.
-NEXT_PAGES = ("/queue", "/dashboard", "/dashboard/live")
+NEXT_PAGES = ("/queue", "/dashboard", "/dashboard/live", "/dashboard/leads", "/dashboard/followups",
+              "/dashboard/report")
 
 
 def _safe_next(next_page: str | None) -> str:
