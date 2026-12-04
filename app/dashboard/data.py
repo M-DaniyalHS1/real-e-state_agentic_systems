@@ -37,6 +37,8 @@ from app.models import (Appointment, Approval, AuditEvent, Lead, LedgerEntry, Pr
                         utcnow)
 # The weekly KPI numbers that the KPI Report agent already calculates.
 from app.tools.kpi import Period, weekly_kpis
+# The lead priority score ("who to call first").
+from app.tools import lead_priority
 
 # --- plain-English names --------------------------------------------------------
 
@@ -76,6 +78,8 @@ ROLE_LABELS: dict[str, str] = {"admin": "Admin", "sales_manager": "Sales manager
 
 # How many recent tasks the Live page shows.
 LIVE_TASKS = 8
+# How many customers the "Call these first" card shows.
+TOP_LEADS = 3
 # How many rows "Busy right now" shows.
 BUSY_ROWS = 5
 # How many recent diary lines we read to build them (enough for 8 tasks).
@@ -215,6 +219,8 @@ def overview(session: Session, settings: Settings, now: datetime | None = None) 
         },
         # One row per AI assistant.
         "agents": _agent_rows(session, tasks_by_agent, pending),
+        # The few customers most worth calling first (the full list is on the Leads page).
+        "call_first": lead_priority.ranked(session, settings, now)[:TOP_LEADS],
     }
 
 

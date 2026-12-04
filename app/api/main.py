@@ -53,6 +53,8 @@ from app.api.queue import router as queue_router
 from app.api.whatsapp import router as whatsapp_router
 # The background timer that expires old approvals.
 from app.approval.sweeper import run_forever
+# The background timer that drafts reminders for customers who stopped replying.
+from app import autofollowup
 # The tamper-proof diary.
 from app.audit import AuditLog
 # The cost ledger and helpers.
@@ -83,13 +85,17 @@ async def lifespan(_: FastAPI):
     settings = get_settings()
     # Start the timer in the background (if switched on).
     sweeper = asyncio.create_task(run_forever(engine, settings)) if settings.approval_sweeper_enabled else None
+    # Start the automatic follow-up timer too (if switched on).
+    follower = (asyncio.create_task(autofollowup.run_forever(engine, settings))
+                if settings.followup_auto_enabled else None)
     # The website runs here, until it is stopped.
     yield
-    # On shut-down: stop the timer and wait for it to finish.
-    if sweeper is not None:
-        sweeper.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await sweeper
+    # On shut-down: stop both timers and wait for them to finish.
+    for timer in (sweeper, follower):
+        if timer is not None:
+            timer.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await timer
 
 
 # The web app itself, plus the approval queue pages from queue.py.

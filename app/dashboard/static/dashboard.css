@@ -310,12 +310,93 @@ input::placeholder { color: var(--muted); opacity: 0.8; }
 .login-card p { margin: 4px 0 0; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
 
+/* ---- Leads page ("Who to call first") ---- */
+/* The group tiles are buttons: click one to show only that group. */
+.tile-btn { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.tile-btn:hover { border-color: var(--accent); }
+.tile-btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.link-btn { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; font-weight: 600; color: var(--accent); }
+/* The ranked list: one row per customer. */
+.rank { list-style: none; margin: 0; padding: 0; }
+.rank-row {
+  display: grid; grid-template-columns: 22px 64px minmax(0, 1fr) auto; gap: 16px; align-items: start;
+  padding: 18px 0; border-top: 1px solid var(--line);
+}
+.rank-row:first-child { border-top: 0; padding-top: 4px; }
+.rank-pos { color: var(--muted); font-weight: 600; padding-top: 18px; text-align: right; }
+.rank-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.rank-name { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rank-name strong { font-size: 16px; }
+.rank-side { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+.next { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+/* The round score badge, coloured by group. */
+.score {
+  width: 64px; height: 64px; border-radius: 50%; flex: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+  border: 3px solid currentColor; background: var(--card);
+}
+.score b { font-size: 22px; }
+.score small { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.score.warn { color: var(--warn-solid); background: var(--warn-bg); }
+.score.ok { color: var(--ok); background: var(--ok-bg); }
+.score.info { color: var(--muted); background: var(--info-bg); }
+.score b { color: var(--ink); }
+.small-score { width: 44px; height: 44px; border-width: 2px; }
+.small-score b { font-size: 16px; }
+/* Reasons as small grey chips. */
+.chips-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-s { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--track); color: var(--ink); }
+/* The four parts of the score as thin bars. */
+.parts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 18px; max-width: 720px; }
+.part-label span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.part { display: flex; flex-direction: column; gap: 4px; }
+.part-label { display: flex; justify-content: space-between; font-size: 12px; gap: 6px; }
+.bar-track.thin, .bar-track.thin .bar-fill { height: 6px; }
+/* Small buttons ("Deal won", "Lost"). */
+.btn.small { min-height: 36px; padding: 6px 14px; font-size: 14px; }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn.ghost:hover { background: var(--track); }
+.btn:disabled { opacity: 0.6; cursor: default; }
+
+/* ---- Follow-ups page ---- */
+.how { flex-direction: row; align-items: center; gap: 24px; flex-wrap: wrap; }
+.how-text { flex: 1 1 380px; display: flex; flex-direction: column; gap: 6px; }
+.how-text p { margin: 0; max-width: 760px; }
+.how-action { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.sent-row { flex-direction: column; align-items: stretch !important; gap: 8px !important; }
+.sent-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sent-head .pill { margin-left: auto; }
+
+/* ---- Monthly report page ---- */
+.report-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.month-pick { display: flex; flex-direction: column; gap: 4px; min-width: 220px; }
+#sum-tiles { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+/* Week-by-week columns: two per week (leads and viewings). */
+.columns { display: flex; align-items: stretch; gap: 10px; min-height: 220px; }
+.week { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+.week-cols { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 6px; min-height: 170px; }
+.col-wrap { height: 100%; width: 22px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.col-num { font-size: 12px; font-weight: 600; color: var(--muted); }
+.col { width: 100%; border-radius: 6px 6px 0 0; transition: height 0.6s ease; }
+.col.leads, .key.leads { background: var(--accent); }
+.col.views, .key.views { background: var(--warn-solid); }
+.legend { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.key { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-left: 8px; }
+
+/* ---- Printing the monthly report: no menu, no buttons, plain white ---- */
+@media print {
+  :root, :root[data-theme="dark"] { --bg: #FFFFFF; --card: #FFFFFF; --ink: #000000; --muted: #444444; --line: #CCCCCC; }
+  .side, .icon-btn, #print, .alert { display: none !important; }
+  .main { padding: 0; max-width: none; }
+  .tile, .card { box-shadow: none; break-inside: avoid; }
+}
+
 /* ---- Small animations (switched off for people who prefer less motion) ---- */
 @keyframes pop-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) {
   .live-dot, .step.new { animation: none; }
-  .bar-fill { transition: none; }
+  .bar-fill, .col { transition: none; }
 }
 
 /* ---- Phones: less padding ---- */
@@ -324,4 +405,12 @@ input::placeholder { color: var(--muted); opacity: 0.8; }
   h1 { font-size: 24px; }
   .side { padding: 16px; gap: 16px; }
   .who { display: none; }
+  /* The ranked list: the score and the buttons move under the name. */
+  .rank-row { grid-template-columns: 48px minmax(0, 1fr); }
+  .rank-pos { display: none; }
+  .parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rank-row .score { width: 48px; height: 48px; }
+  .rank-row .score b { font-size: 17px; }
+  .rank-side { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+  .next { align-items: flex-start; text-align: left; }
 }

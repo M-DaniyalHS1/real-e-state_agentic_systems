@@ -8,6 +8,7 @@ else: a job can only propose actions.
 
     python -m app.jobs reminders              viewing reminders for the next 24 hours
     python -m app.jobs stale-review           flag quiet leads, draft follow-ups
+    python -m app.jobs no-reply-followups     remind customers who have not replied for 2 days
     python -m app.jobs dedupe                 propose merging duplicate leads
     python -m app.jobs collections            rent and commission reminders
     python -m app.jobs post P-002 facebook    draft a listing post
@@ -50,6 +51,8 @@ SIMPLE_JOBS = {
     "reminders": ("viewing", {"job": "remind"}),
     # Quiet-lead review, handled by the CRM agent.
     "stale-review": ("crm", {"job": "stale_review"}),
+    # Reminders for customers who stopped replying, handled by the CRM agent.
+    "no-reply-followups": ("crm", {"job": "no_reply"}),
     # Duplicate-lead check, handled by the CRM agent.
     "dedupe": ("crm", {"job": "dedupe"}),
     # Rent and commission reminders, handled by the collections agent.

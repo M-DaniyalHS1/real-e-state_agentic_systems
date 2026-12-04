@@ -166,8 +166,9 @@ def check_followup(env: Env, p: dict[str, Any]) -> str | None:
     # Must not have said STOP (the law requires this).
     if lead.do_not_contact:
         return f"lead {lead.id} has unsubscribed; no marketing may be sent (PECA s.25)"
-    # Must have a phone or email to send to.
-    if not (lead.phone or lead.email):
+    # Must have a phone or email to send to. (A website-chat reminder needs neither:
+    # it appears in the customer's own chat window the next time they open it.)
+    if p["channel"] != "web_chat" and not (lead.phone or lead.email):
         return f"lead {lead.id} has no phone or email"
     # By real email: there must be somewhere safe to send it.
     return _email_problem(env, p["channel"], lead)

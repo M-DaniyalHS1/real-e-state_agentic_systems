@@ -304,7 +304,8 @@ real-e-state_agentic_systems/
 | `models.py` | The database tables: Property, Lead, StaffAgent, Task, AuditEvent, Approval, Appointment, ModelCall and more. |
 | `db.py` | Connects to the database and creates the tables. On Postgres it also makes the audit log impossible to edit. |
 | `demo.py` | A demo you can run to watch the whole system work. Good first thing to run. |
-| `jobs.py` | Routine jobs from the command line: reminders, stale-lead review, collections, weekly report. |
+| `jobs.py` | Routine jobs from the command line: reminders, stale-lead review, no-reply follow-ups, collections, weekly report. |
+| `autofollowup.py` | Background timer: every 5 minutes, drafts a reminder for customers who have not replied for 2 days (each waits in Approvals). |
 
 ### `app/api/`: the web server
 
@@ -312,6 +313,17 @@ real-e-state_agentic_systems/
 | --- | --- |
 | `main.py` | The web API. `POST /enquiries`, `/replies`, `/viewings`, `/calls`; `GET /tasks/{id}`, `/leads/{id}`, `/audit`, `/audit/verify`, `/costs`, `/knowledge/search`. |
 | `queue.py` | The approval queue web page (`/queue`) and its API: sign in, list pending approvals, approve or reject. |
+| `dashboard.py` | The manager dashboard pages: Overview, Who to call first, Follow-ups, Monthly report, Live activity, and their data. |
+
+### `app/dashboard/`: the manager dashboard
+
+| File | What it does |
+| --- | --- |
+| `data.py` | Overview and Live activity numbers, in plain English. |
+| `pipeline.py` | Data for the "Who to call first" and Follow-ups pages. |
+| `monthly.py` | The monthly report: leads, viewings, deals, time saved, AI cost, week by week. |
+| `frame.py`, `approvals_view.py` | The shared page frame (side menu) and the Approvals page look. |
+| `static/` | The HTML, CSS and JavaScript of every page (light and dark). |
 
 ### `app/orchestrator/`
 
@@ -328,7 +340,7 @@ real-e-state_agentic_systems/
 | `lead_qualification.py` | Reads a new enquiry, scores it hot/warm/cold, and assigns a staff member. |
 | `responder.py` | Writes a reply to a customer's question using only real listing facts and FAQ answers. |
 | `appointment.py` | Offers free viewing times, books viewings, sends reminders. |
-| `crm_followup.py` | Finds quiet leads and duplicates, drafts follow-ups, honours "STOP". |
+| `crm_followup.py` | Finds quiet leads and duplicates, drafts follow-ups (also "you have not replied for 2 days" reminders in English or Roman Urdu), honours "STOP". |
 | `content.py` | Drafts listing posts for social media and property portals. |
 | `collections.py` | Rent and commission reminders, and refunds. |
 | `voice.py` | A text stand-in for a phone agent: says it is an AI, answers from data, hands over to a person. |
@@ -345,6 +357,8 @@ real-e-state_agentic_systems/
 | `crm.py` | Look up leads for follow-up: quiet leads, duplicates. |
 | `ledger.py` | What money is owed, paid and refundable. |
 | `kpi.py` | The numbers for the weekly report. |
+| `followups.py` | Which customers stopped replying to us, and when their reminder is due. |
+| `lead_priority.py` | The "who to call first" score out of 100: budget, viewing, clear needs, engagement. |
 | `actions.py` | **The executor.** The only place where an approved action is carried out (through an adapter). |
 
 ### `app/adapters/`: the pretend outside world
@@ -598,6 +612,9 @@ steps 4 to 6 as before. `docker compose down -v` stops it and wipes the data.
 | change who may approve an action, or its timeout | `app/approval/catalog.py` |
 | add or change a safety rule | `app/approval/rules.py` (and add a test in `tests/test_approval_rules.py`) |
 | change how leads are scored | `app/agents/lead_qualification.py` (`score_lead`) |
+| change the "who to call first" score | `app/tools/lead_priority.py` (cut-offs: `GAT_PRIORITY_CALL_FIRST`, `GAT_PRIORITY_FOLLOW_UP`) |
+| change when a "no reply" reminder is sent, or its wording | `GAT_FOLLOWUP_AFTER_MINUTES` (2880 = 2 days); wording in `app/agents/crm_followup.py` |
+| change the "time saved" estimate in the monthly report | `GAT_MINUTES_SAVED_PER_*` and `GAT_STAFF_HOUR_COST_PKR` in `app/config.py` |
 | change how replies are written | `app/agents/responder.py` |
 | add a new fake property, lead or FAQ | `app/sandbox/data/*.json`, then run `python -m app.sandbox.seed` |
 | add a new database column or table | `app/models.py` |

@@ -1,0 +1,46 @@
+<!--
+  The middle part of the Monthly report page. report.js fills it from
+  /dashboard/api/report?month=2026-11. Pick a month at the top; "Print or
+  save as PDF" prints the page without the side menu.
+-->
+<div class="report-bar">
+  <label class="month-pick">
+    <span class="muted small">Month</span>
+    <select id="month"></select>
+  </label>
+  <button type="button" class="btn ghost" id="print">Print or save as PDF</button>
+</div>
+
+<!-- Part 1: the five headline numbers. -->
+<section aria-labelledby="sum-title">
+  <h2 class="section-title" id="sum-title">Summary</h2>
+  <div class="tiles" id="sum-tiles"></div>
+</section>
+
+<div class="two-col">
+  <!-- Leads and viewings, week by week, as columns. -->
+  <section class="card" aria-labelledby="weeks-title">
+    <div class="card-head"><h2 id="weeks-title">Week by week</h2>
+      <span class="legend"><span class="key leads"></span>Leads <span class="key views"></span>Viewings</span></div>
+    <div class="columns" id="weeks" role="img" aria-label="Leads and viewings per week"></div>
+  </section>
+  <!-- How the time saved was worked out. -->
+  <section class="card" aria-labelledby="time-title">
+    <div class="card-head"><h2 id="time-title">Time saved, explained</h2></div>
+    <ul class="list" id="time-jobs"></ul>
+    <p class="muted small" id="time-note"></p>
+  </section>
+</div>
+
+<div class="two-col">
+  <!-- Leads: how fast we answered, how many were serious. -->
+  <section class="card" aria-labelledby="sales-title">
+    <div class="card-head"><h2 id="sales-title">Sales</h2></div>
+    <dl class="facts" id="sales"></dl>
+  </section>
+  <!-- What the AI did and what it cost, and the safety checks. -->
+  <section class="card" aria-labelledby="ai-title">
+    <div class="card-head"><h2 id="ai-title">AI work and cost</h2></div>
+    <dl class="facts" id="ai"></dl>
+  </section>
+</div>
