@@ -7258,5 +7258,243 @@
     ],
     "agent_id": "S-07",
     "status": "available"
+  },
+  {
+    "id": "P-491",
+    "title": "2 kanal house, Bahria Town Islamabad",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "Bahria Town Islamabad",
+    "size_marla": 40.0,
+    "size_sqft": null,
+    "bedrooms": 6,
+    "price_pkr": 129500000,
+    "features": [
+      "near park",
+      "solar panels"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-492",
+    "title": "3 marla house, Bahria Town Islamabad",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "Bahria Town Islamabad",
+    "size_marla": 3.0,
+    "size_sqft": null,
+    "bedrooms": 2,
+    "price_pkr": 7000000,
+    "features": [
+      "basement",
+      "boring water",
+      "lawn"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-493",
+    "title": "8 marla house, Bahria Town Islamabad",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "Bahria Town Islamabad",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 22500000,
+    "features": [
+      "double kitchen",
+      "near main road",
+      "newly renovated"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-494",
+    "title": "1 kanal house for rent, Bahria Town Islamabad",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "Bahria Town Islamabad",
+    "size_marla": 20.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 250000,
+    "features": [
+      "boring water",
+      "corner plot",
+      "gas connection"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-495",
+    "title": "7 marla house for rent, Bahria Town Islamabad",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "Bahria Town Islamabad",
+    "size_marla": 7.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 65000,
+    "features": [
+      "near park",
+      "servant quarters"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-496",
+    "title": "3 bed apartment, Bahria Town Islamabad",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "Bahria Town Islamabad",
+    "size_marla": null,
+    "size_sqft": 1900,
+    "bedrooms": 3,
+    "price_pkr": 22300000,
+    "features": [
+      "park facing",
+      "reserved parking"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-497",
+    "title": "3 bed apartment, Bahria Town Islamabad",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "Bahria Town Islamabad",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 19400000,
+    "features": [
+      "24/7 security",
+      "balcony"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-498",
+    "title": "3 bed apartment for rent, Bahria Town Islamabad",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "Bahria Town Islamabad",
+    "size_marla": null,
+    "size_sqft": 1900,
+    "bedrooms": 3,
+    "price_pkr": 75000,
+    "features": [
+      "24/7 security",
+      "balcony"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-499",
+    "title": "3 bed apartment for rent, Bahria Town Islamabad",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "Bahria Town Islamabad",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 75000,
+    "features": [
+      "24/7 security",
+      "gas connection"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-500",
+    "title": "8 marla plot, Bahria Town Islamabad",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Islamabad",
+    "area": "Bahria Town Islamabad",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 9400000,
+    "features": [
+      "all dues clear",
+      "park facing"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-501",
+    "title": "10 marla plot, Bahria Town Islamabad",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Islamabad",
+    "area": "Bahria Town Islamabad",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 15100000,
+    "features": [
+      "park facing",
+      "utility charges paid"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-502",
+    "title": "600 sq ft shop for rent, Bahria Town Islamabad",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Islamabad",
+    "area": "Bahria Town Islamabad",
+    "size_marla": null,
+    "size_sqft": 600,
+    "bedrooms": null,
+    "price_pkr": 130000,
+    "features": [
+      "24/7 security",
+      "standby generator"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-503",
+    "title": "2500 sq ft office for sale, Bahria Town Islamabad",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Islamabad",
+    "area": "Bahria Town Islamabad",
+    "size_marla": null,
+    "size_sqft": 2500,
+    "bedrooms": null,
+    "price_pkr": 41000000,
+    "features": [
+      "24/7 security",
+      "ground floor",
+      "reserved parking"
+    ],
+    "agent_id": "S-07",
+    "status": "sold"
   }
 ]

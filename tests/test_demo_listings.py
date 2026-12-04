@@ -107,3 +107,35 @@ def test_with_demo_listings_both_cities_get_options(engine, settings):
         facts = [listings.get_listing(s, pid) for pid in found]
     assert {f.city for f in facts} == {"Lahore", "Islamabad"}
     assert all(f.price_pkr <= 30_000_000 and f.property_type == "house" for f in facts)
+
+
+def test_bahria_town_islamabad_plots_are_found(engine, settings):
+    # December 2026: this got "no plots in Bahria Town Islamabad" with F-7 cards under it.
+    demo_listings.add(engine)
+    with Session(engine) as s:
+        found = ask(s, settings, "I'm in London, looking for a plot in Bahria Town Islamabad as an investment")
+        facts = [listings.get_listing(s, pid) for pid in found.result["sources"]["listings"]]
+    assert facts and all(f.area == "Bahria Town Islamabad" and f.property_type == "plot" for f in facts)
+
+
+def test_city_wide_results_are_explained_to_the_writer(session, settings):
+    # No area named, only a city: the model is told these listings are from anywhere in that
+    # city, so it does not say "nothing available" above cards from another area.
+    prompts = []
+    real = ModelClient.complete
+
+    def spy(self, **kw):
+        if kw.get("purpose") == "draft_reply":
+            prompts.append(kw["prompt"])
+        return real(self, **kw)
+    mp = pytest.MonkeyPatch()
+    mp.setattr(ModelClient, "complete", spy)
+    try:
+        Orchestrator(session, default_agents(), settings).handle(
+            "reply", {"message": "Plot in Islamabad near the motorway please", "channel": "web_chat"})
+        Orchestrator(session, default_agents(), settings).handle(
+            "reply", {"message": "Plot in Bahria Enclave please", "channel": "web_chat"})
+    finally:
+        mp.undo()
+    assert "anywhere in Islamabad" in prompts[0]
+    assert "anywhere in" not in prompts[1]
