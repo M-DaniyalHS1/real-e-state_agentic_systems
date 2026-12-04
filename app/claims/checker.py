@@ -193,6 +193,38 @@ _AVAILABLE_GROUP_AFTER = re.compile(
     r"^\s+(?:[\w\-\u2010-\u2015]+\s+){0,2}?(?:listings?|options?|propert(?:y|ies)|units?|homes?|houses?|"
     r"flats?|apartments?|plots?|spaces?|offices?|shops?)\b",
     re.I)
+# Words that show a size is rounded or converted ("about 4 marla", "takreeban 1,100 sq ft").
+_APPROX = re.compile(r"\babout\b|\bapprox\w*|\broughly\b|\baround\b|\btaq?k?reeban\b|\blagbhag\b|~|≈", re.I)
+
+
+def _other_unit_size(f, value: float, unit: str, approximate: bool) -> tuple[str, bool, str] | None:
+    """Check a size written in a unit the listing does not store, by converting both to sq ft.
+
+    Returns (what the database stores, passed?, reason), or None if the listing has no size at all.
+    A marla is 225 or 272.25 sq ft depending on who measures, so a marla size covers that whole
+    range. Words like "about" or "takreeban" allow 10% more, for rounding.
+    Example: listing stores 1,080 sq ft (120 sq yd); "4 marla" = 900..1,089 sq ft -> passes."""
+    # The listing's size as square feet: (smallest, largest) reading.
+    if f.size_sqft:
+        lo, hi, shown = float(f.size_sqft), float(f.size_sqft), f"{f.size_sqft:,} sq ft"
+    elif f.size_marla:
+        lo, hi, shown = f.size_marla * 225, f.size_marla * 272.25, f"{f.size_marla:g} marla"
+    else:
+        # No size on record in any unit: nothing to compare with.
+        return None
+    # The size written in the reply, also as square feet (smallest, largest).
+    if "marla" in unit or "kanal" in unit:
+        marla = value * 20 if "kanal" in unit else value
+        c_lo, c_hi = marla * 225, marla * 272.25
+    else:
+        c_lo = c_hi = size_sqft(value, unit)
+    # Rounded sizes ("about ...") get a 10% margin; exact ones only a 2% margin for rounding.
+    margin = 0.10 if approximate else 0.02
+    # Do the two ranges overlap (after the margin)?
+    ok = c_lo * (1 - margin) <= hi and c_hi * (1 + margin) >= lo
+    return shown, ok, ("matches after converting units" if ok else f"recorded size is {shown}")
+
+
 # Words that state a price ("costs", "priced at", "is available at"). A sentence with
 # these is a price claim, even if it also mentions the customer's budget.
 _PRICE_VERB = re.compile(r"\b(?:costs?|priced|price\s+(?:is|of)|listed\s+(?:at|for)|available\s+(?:at|for)|"
@@ -583,7 +615,13 @@ class ClaimChecker:
             else:
                 stored, claimed, label = f.size_marla, value, "marla"
             # Compare with what the database stores.
-            if stored is None:
+            # The database keeps this listing's size in the OTHER unit (a Karachi house in
+            # sq yd, a Lahore house in marla): convert both to square feet and compare.
+            # Example: a 120 sq yd (1,080 sq ft) house described as "about 4 marla" passes,
+            # because 4 marla is 900 to 1,089 sq ft. The same house called "10 marla" fails.
+            if stored is None and (other := _other_unit_size(f, value, unit, _APPROX.search(s) is not None)):
+                out.append(Claim("size", m.group(0), claimed, pid, other[0], other[1], other[2]))
+            elif stored is None:
                 out.append(Claim("size", m.group(0), claimed, pid, None, False, f"no size in {label} on record"))
             elif abs(float(stored) - claimed) > 1e-9:
                 out.append(Claim("size", m.group(0), claimed, pid, stored, False, f"recorded size is {stored:g} {label}"))
