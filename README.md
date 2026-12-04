@@ -105,6 +105,7 @@ With Postgres (Docker):
 docker compose up -d db
 cp .env.example .env
 python -m app.sandbox.seed
+python -m app.sandbox.demo_listings     # optional: ~390 extra made-up listings for demos (--remove to undo)
 python -m app.demo
 uvicorn app.api.main:app --reload           # http://localhost:8000/docs
 ```
