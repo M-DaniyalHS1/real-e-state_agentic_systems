@@ -129,6 +129,23 @@ _NEGOTIATION = re.compile(
 # --- the stand-in model ------------------------------------------------------------
 
 # Plain-code version of step 1.
+def cities_mentioned(message: str, known: list[listings.AreaRef]) -> list[str]:
+    """Every city we have listings in that the message names, in the order written.
+
+    Example: "120 gaz ghar Lahore ya Islamabad mein" -> ["Lahore", "Islamabad"].
+    Why: a customer often names two cities at once, and we should search both,
+    not only the first one (December 2026: such a question got "nothing available").
+    """
+    # The message in small letters, so "LAHORE" and "lahore" both match.
+    text = message.lower()
+    # Each city we have listings in, once, spelled the way the database spells it.
+    names = {ref.city.lower(): ref.city for ref in known}
+    # Where each city's name first appears in the message (-1 = not there).
+    found = [(text.find(low), city) for low, city in names.items() if low in text]
+    # Sort by that position, so the city written first comes first.
+    return [city for _, city in sorted(found)]
+
+
 def rule_classify(message: str, known: list[listings.AreaRef]) -> dict[str, Any]:
     """Step 1 done with keyword rules (the offline stand-in for the model)."""
     # Area, city, type, bedrooms, budget (the same reader Lead Qualification uses).
@@ -149,7 +166,9 @@ def rule_classify(message: str, known: list[listings.AreaRef]) -> dict[str, Any]
             "listing_type": fields["listing_type"], "property_type": fields["property_type"],
             "area": fields["area"], "city": fields["city"], "bedrooms": fields["bedrooms"],
             "budget_max_pkr": fields["budget_max_pkr"], "size_sqft": size_sqft,
-            "size_unit": size.group(2).lower() if size else None}
+            "size_unit": size.group(2).lower() if size else None,
+            # Every city named ("Lahore ya Islamabad" -> both), so each one is searched.
+            "cities": cities_mentioned(message, known)}
 
 
 def _price(f: ListingFacts) -> str:
@@ -424,6 +443,9 @@ class ResponderAgent:
         # The size asked for ("120 gaz"), read by the plain-code rules, and whether the
         # listings found are only the closest alternatives (filled in by _listing_facts).
         cls["size_sqft"], cls["size_unit"], cls["alternatives"] = backup["size_sqft"], backup["size_unit"], False
+        # Every city the customer named ("Lahore ya Islamabad" -> both). If the message names
+        # none, use the one city step 1 found (if any), so the search below still has one.
+        cls["cities"] = backup["cities"] or ([cls["city"]] if cls["city"] else [])
         if cls["listing_type"] is None and cls["budget_max_pkr"] and not cls["property_ids"]:
             # Same rule as Lead Qualification: 50 lakh or more is a purchase.
             cls["listing_type"] = "sale" if cls["budget_max_pkr"] >= 5_000_000 else "rent"
@@ -548,6 +570,10 @@ class ResponderAgent:
             data = {}
         # Known areas, by name in small letters.
         areas = {a.area.lower(): a for a in known}
+        # The cities we have listings in, by small-letter name ("lahore" -> "Lahore").
+        # A model sometimes answers "Lahore or Islamabad" or "lahore": anything that is
+        # not exactly one of our cities is dropped here, and the plain-code reader fills it in.
+        cities = {a.city.lower(): a.city for a in known}
         # Keep the area only if it is a real one.
         area = areas.get(str(data.get("area") or "").lower())
 
@@ -579,7 +605,7 @@ class ResponderAgent:
             "listing_type": pick("listing_type", {"sale", "rent"}),
             "property_type": pick("property_type", {"house", "apartment", "plot", "commercial"}),
             "area": area.area if area else None,
-            "city": area.city if area else (data.get("city") if isinstance(data.get("city"), str) else None),
+            "city": area.city if area else cities.get(str(data.get("city") or "").strip().lower()),
             "bedrooms": pos_int("bedrooms"),
             "budget_max_pkr": pos_int("budget_max_pkr"),
         }
@@ -597,21 +623,36 @@ class ResponderAgent:
                 facts.append(f)
         # No id but a search (by area or city): find matching listings.
         if not cls["property_ids"] and cls["wants_listings"] and (cls["area"] or cls["city"]):
-            filters = {"area": cls["area"], "city": None if cls["area"] else cls["city"],
-                       "listing_type": cls["listing_type"], "property_type": cls["property_type"],
-                       "bedrooms": cls["bedrooms"], "max_price": cls["budget_max_pkr"],
-                       "size_sqft": cls.get("size_sqft")}
-            facts = listings.find_listings(ctx.session, **filters)
-            ctx.log(self.name, "tool_call", {"tool": "listings.find_listings", "filters": filters,
-                                             "result": [f.property_id for f in facts]})
-            # Nothing of that size ("120 gaz in Karachi"): offer the closest sizes in the same
-            # place, type and budget instead of a dead end, and say they are alternatives.
+            # Which places to search: the one area named, or else every city named
+            # ("Lahore ya Islamabad" -> Lahore, then Islamabad).
+            places = [None] if cls["area"] else (cls.get("cities") or [cls["city"]])
+            # With two or more cities, show up to 2 listings from each; with one place, up to 3.
+            per_place = 2 if len(places) > 1 else 3
+            # Search each place in turn and keep everything found.
+            for city in places:
+                # The search filters for this place (the area wins over the city).
+                filters = {"area": cls["area"], "city": None if cls["area"] else city,
+                           "listing_type": cls["listing_type"], "property_type": cls["property_type"],
+                           "bedrooms": cls["bedrooms"], "max_price": cls["budget_max_pkr"],
+                           "size_sqft": cls.get("size_sqft")}
+                # Ask the listings tool, and note in the diary what was searched and found.
+                found = listings.find_listings(ctx.session, **filters, limit=per_place)
+                ctx.log(self.name, "tool_call", {"tool": "listings.find_listings", "filters": filters,
+                                                 "result": [f.property_id for f in found]})
+                facts += found
+            # Nothing of that size anywhere: offer the closest sizes instead (same places,
+            # type and budget), so the customer still gets something useful.
             if not facts and cls.get("size_sqft"):
-                near = {k: filters[k] for k in ("area", "city", "listing_type", "property_type")}
-                facts = listings.closest_in_size(ctx.session, cls["size_sqft"], max_price=filters["max_price"], **near)
+                for city in places:
+                    near = {"area": cls["area"], "city": None if cls["area"] else city,
+                            "listing_type": cls["listing_type"], "property_type": cls["property_type"]}
+                    found = listings.closest_in_size(ctx.session, cls["size_sqft"], max_price=cls["budget_max_pkr"],
+                                                     limit=per_place, **near)
+                    ctx.log(self.name, "tool_call", {"tool": "listings.closest_in_size", "size_sqft": cls["size_sqft"],
+                                                     "city": near["city"], "result": [f.property_id for f in found]})
+                    facts += found
+                # Tell the writer these are only the closest sizes.
                 cls["alternatives"] = bool(facts)
-                ctx.log(self.name, "tool_call", {"tool": "listings.closest_in_size", "size_sqft": cls["size_sqft"],
-                                                 "result": [f.property_id for f in facts]})
         return facts
 
     # Who should be named as the customer's agent?

@@ -1,0 +1,7262 @@
+[
+  {
+    "id": "P-101",
+    "title": "120 sq yd house, DHA Phase 6",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "DHA Phase 6",
+    "size_marla": null,
+    "size_sqft": 1080,
+    "bedrooms": 3,
+    "price_pkr": 29000000,
+    "features": [
+      "UPS wiring",
+      "double kitchen",
+      "near mosque",
+      "near park"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-102",
+    "title": "240 sq yd house, DHA Phase 6",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "DHA Phase 6",
+    "size_marla": null,
+    "size_sqft": 2160,
+    "bedrooms": 4,
+    "price_pkr": 67500000,
+    "features": [
+      "car parking for 2",
+      "newly renovated",
+      "solar panels"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-103",
+    "title": "400 sq yd house, DHA Phase 6",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "DHA Phase 6",
+    "size_marla": null,
+    "size_sqft": 3600,
+    "bedrooms": 5,
+    "price_pkr": 99500000,
+    "features": [
+      "car parking for 2",
+      "newly renovated"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-104",
+    "title": "400 sq yd house for rent, DHA Phase 6",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "DHA Phase 6",
+    "size_marla": null,
+    "size_sqft": 3600,
+    "bedrooms": 5,
+    "price_pkr": 345000,
+    "features": [
+      "corner plot",
+      "lawn",
+      "near main road"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-105",
+    "title": "120 sq yd house for rent, DHA Phase 6",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "DHA Phase 6",
+    "size_marla": null,
+    "size_sqft": 1080,
+    "bedrooms": 3,
+    "price_pkr": 105000,
+    "features": [
+      "double kitchen",
+      "drawing room",
+      "near park"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-106",
+    "title": "4 bed apartment, DHA Phase 6",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "DHA Phase 6",
+    "size_marla": null,
+    "size_sqft": 2600,
+    "bedrooms": 4,
+    "price_pkr": 53500000,
+    "features": [
+      "CCTV",
+      "balcony",
+      "park facing",
+      "reserved parking"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-107",
+    "title": "2 bed apartment, DHA Phase 6",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "DHA Phase 6",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": 2,
+    "price_pkr": 22500000,
+    "features": [
+      "balcony",
+      "gas connection",
+      "lift",
+      "newly renovated"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-108",
+    "title": "1 bed apartment for rent, DHA Phase 6",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "DHA Phase 6",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 55000,
+    "features": [
+      "gym",
+      "sea view",
+      "standby generator"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-109",
+    "title": "3 bed apartment for rent, DHA Phase 6",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "DHA Phase 6",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 135000,
+    "features": [
+      "balcony",
+      "gym",
+      "sea view"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-110",
+    "title": "500 sq yd plot, DHA Phase 6",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Karachi",
+    "area": "DHA Phase 6",
+    "size_marla": null,
+    "size_sqft": 4500,
+    "bedrooms": null,
+    "price_pkr": 73400000,
+    "features": [
+      "all dues clear",
+      "possession available"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-111",
+    "title": "240 sq yd plot, DHA Phase 6",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Karachi",
+    "area": "DHA Phase 6",
+    "size_marla": null,
+    "size_sqft": 2160,
+    "bedrooms": null,
+    "price_pkr": 27100000,
+    "features": [
+      "all dues clear",
+      "possession available"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-112",
+    "title": "250 sq ft shop for rent, DHA Phase 6",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Karachi",
+    "area": "DHA Phase 6",
+    "size_marla": null,
+    "size_sqft": 250,
+    "bedrooms": null,
+    "price_pkr": 95000,
+    "features": [
+      "24/7 security",
+      "standby generator"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-113",
+    "title": "1200 sq ft office for sale, DHA Phase 6",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Karachi",
+    "area": "DHA Phase 6",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": null,
+    "price_pkr": 47500000,
+    "features": [
+      "glass front",
+      "main road facing",
+      "standby generator"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-114",
+    "title": "500 sq yd house, Clifton Block 5",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Clifton Block 5",
+    "size_marla": null,
+    "size_sqft": 4500,
+    "bedrooms": 6,
+    "price_pkr": 144500000,
+    "features": [
+      "double kitchen",
+      "lawn",
+      "near main road"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-115",
+    "title": "400 sq yd house, Clifton Block 5",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Clifton Block 5",
+    "size_marla": null,
+    "size_sqft": 3600,
+    "bedrooms": 5,
+    "price_pkr": 99500000,
+    "features": [
+      "car parking for 2",
+      "gas connection",
+      "near main road"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-116",
+    "title": "240 sq yd house, Clifton Block 5",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Clifton Block 5",
+    "size_marla": null,
+    "size_sqft": 2160,
+    "bedrooms": 4,
+    "price_pkr": 59500000,
+    "features": [
+      "near main road",
+      "servant quarters",
+      "solar panels"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-117",
+    "title": "400 sq yd house for rent, Clifton Block 5",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Clifton Block 5",
+    "size_marla": null,
+    "size_sqft": 3600,
+    "bedrooms": 5,
+    "price_pkr": 305000,
+    "features": [
+      "UPS wiring",
+      "basement",
+      "near park"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-118",
+    "title": "300 sq yd house for rent, Clifton Block 5",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Clifton Block 5",
+    "size_marla": null,
+    "size_sqft": 2700,
+    "bedrooms": 5,
+    "price_pkr": 255000,
+    "features": [
+      "double kitchen",
+      "near main road",
+      "newly renovated"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-119",
+    "title": "4 bed apartment, Clifton Block 5",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Clifton Block 5",
+    "size_marla": null,
+    "size_sqft": 2600,
+    "bedrooms": 4,
+    "price_pkr": 53300000,
+    "features": [
+      "park facing",
+      "sea view"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-120",
+    "title": "3 bed apartment, Clifton Block 5",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Clifton Block 5",
+    "size_marla": null,
+    "size_sqft": 1900,
+    "bedrooms": 3,
+    "price_pkr": 41500000,
+    "features": [
+      "24/7 security",
+      "gas connection",
+      "standby generator"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-121",
+    "title": "3 bed apartment for rent, Clifton Block 5",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Clifton Block 5",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 110000,
+    "features": [
+      "lift",
+      "standby generator"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-122",
+    "title": "2 bed apartment for rent, Clifton Block 5",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Clifton Block 5",
+    "size_marla": null,
+    "size_sqft": 1000,
+    "bedrooms": 2,
+    "price_pkr": 70000,
+    "features": [
+      "24/7 security",
+      "newly renovated"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-123",
+    "title": "500 sq yd plot, Clifton Block 5",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Karachi",
+    "area": "Clifton Block 5",
+    "size_marla": null,
+    "size_sqft": 4500,
+    "bedrooms": null,
+    "price_pkr": 74100000,
+    "features": [
+      "park facing",
+      "utility charges paid"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-124",
+    "title": "120 sq yd plot, Clifton Block 5",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Karachi",
+    "area": "Clifton Block 5",
+    "size_marla": null,
+    "size_sqft": 1080,
+    "bedrooms": null,
+    "price_pkr": 12200000,
+    "features": [
+      "all dues clear",
+      "utility charges paid"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-125",
+    "title": "800 sq ft shop for rent, Clifton Block 5",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Karachi",
+    "area": "Clifton Block 5",
+    "size_marla": null,
+    "size_sqft": 800,
+    "bedrooms": null,
+    "price_pkr": 285000,
+    "features": [
+      "ground floor",
+      "lift"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-126",
+    "title": "1200 sq ft office for sale, Clifton Block 5",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Karachi",
+    "area": "Clifton Block 5",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": null,
+    "price_pkr": 46000000,
+    "features": [
+      "glass front",
+      "lift",
+      "reserved parking"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-127",
+    "title": "500 sq yd house, Gulshan-e-Iqbal",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Gulshan-e-Iqbal",
+    "size_marla": null,
+    "size_sqft": 4500,
+    "bedrooms": 6,
+    "price_pkr": 73500000,
+    "features": [
+      "corner plot",
+      "double kitchen",
+      "near park"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-128",
+    "title": "200 sq yd house, Gulshan-e-Iqbal",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Gulshan-e-Iqbal",
+    "size_marla": null,
+    "size_sqft": 1800,
+    "bedrooms": 4,
+    "price_pkr": 22000000,
+    "features": [
+      "double kitchen",
+      "newly renovated"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-129",
+    "title": "1000 sq yd house, Gulshan-e-Iqbal",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Gulshan-e-Iqbal",
+    "size_marla": null,
+    "size_sqft": 9000,
+    "bedrooms": 7,
+    "price_pkr": 180000000,
+    "features": [
+      "car parking for 2",
+      "double kitchen",
+      "drawing room",
+      "newly renovated"
+    ],
+    "agent_id": "S-04",
+    "status": "sold"
+  },
+  {
+    "id": "P-130",
+    "title": "400 sq yd house for rent, Gulshan-e-Iqbal",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Gulshan-e-Iqbal",
+    "size_marla": null,
+    "size_sqft": 3600,
+    "bedrooms": 5,
+    "price_pkr": 160000,
+    "features": [
+      "car parking for 1",
+      "newly renovated",
+      "servant quarters"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-131",
+    "title": "240 sq yd house for rent, Gulshan-e-Iqbal",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Gulshan-e-Iqbal",
+    "size_marla": null,
+    "size_sqft": 2160,
+    "bedrooms": 4,
+    "price_pkr": 90000,
+    "features": [
+      "corner plot",
+      "near mosque"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-132",
+    "title": "3 bed apartment, Gulshan-e-Iqbal",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Gulshan-e-Iqbal",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 15400000,
+    "features": [
+      "24/7 security",
+      "gym",
+      "near market",
+      "standby generator"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-133",
+    "title": "3 bed apartment, Gulshan-e-Iqbal",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Gulshan-e-Iqbal",
+    "size_marla": null,
+    "size_sqft": 1900,
+    "bedrooms": 3,
+    "price_pkr": 19000000,
+    "features": [
+      "lift",
+      "near market"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-134",
+    "title": "1 bed apartment for rent, Gulshan-e-Iqbal",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Gulshan-e-Iqbal",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 25000,
+    "features": [
+      "near market",
+      "park facing"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-135",
+    "title": "3 bed apartment for rent, Gulshan-e-Iqbal",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Gulshan-e-Iqbal",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 55000,
+    "features": [
+      "gym",
+      "reserved parking"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-136",
+    "title": "125 sq yd plot, Gulshan-e-Iqbal",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Karachi",
+    "area": "Gulshan-e-Iqbal",
+    "size_marla": null,
+    "size_sqft": 1125,
+    "bedrooms": null,
+    "price_pkr": 6800000,
+    "features": [
+      "all dues clear",
+      "near main boulevard"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-137",
+    "title": "240 sq yd plot, Gulshan-e-Iqbal",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Karachi",
+    "area": "Gulshan-e-Iqbal",
+    "size_marla": null,
+    "size_sqft": 2160,
+    "bedrooms": null,
+    "price_pkr": 14800000,
+    "features": [
+      "corner plot",
+      "park facing"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-138",
+    "title": "800 sq ft shop for rent, Gulshan-e-Iqbal",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Karachi",
+    "area": "Gulshan-e-Iqbal",
+    "size_marla": null,
+    "size_sqft": 800,
+    "bedrooms": null,
+    "price_pkr": 145000,
+    "features": [
+      "24/7 security",
+      "standby generator"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-139",
+    "title": "1200 sq ft office for sale, Gulshan-e-Iqbal",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Karachi",
+    "area": "Gulshan-e-Iqbal",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": null,
+    "price_pkr": 20000000,
+    "features": [
+      "24/7 security",
+      "main road facing",
+      "standby generator"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-140",
+    "title": "400 sq yd house, Bahria Town Karachi",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Bahria Town Karachi",
+    "size_marla": null,
+    "size_sqft": 3600,
+    "bedrooms": 5,
+    "price_pkr": 41500000,
+    "features": [
+      "basement",
+      "newly renovated"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-141",
+    "title": "240 sq yd house, Bahria Town Karachi",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Bahria Town Karachi",
+    "size_marla": null,
+    "size_sqft": 2160,
+    "bedrooms": 4,
+    "price_pkr": 27500000,
+    "features": [
+      "car parking for 2",
+      "gas connection",
+      "near main road",
+      "servant quarters"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-142",
+    "title": "120 sq yd house, Bahria Town Karachi",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Bahria Town Karachi",
+    "size_marla": null,
+    "size_sqft": 1080,
+    "bedrooms": 3,
+    "price_pkr": 12000000,
+    "features": [
+      "car parking for 1",
+      "drawing room",
+      "lawn",
+      "near mosque"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-143",
+    "title": "200 sq yd house for rent, Bahria Town Karachi",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Bahria Town Karachi",
+    "size_marla": null,
+    "size_sqft": 1800,
+    "bedrooms": 4,
+    "price_pkr": 70000,
+    "features": [
+      "near main road",
+      "near mosque"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-144",
+    "title": "400 sq yd house for rent, Bahria Town Karachi",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Bahria Town Karachi",
+    "size_marla": null,
+    "size_sqft": 3600,
+    "bedrooms": 5,
+    "price_pkr": 145000,
+    "features": [
+      "car parking for 1",
+      "near park"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-145",
+    "title": "2 bed apartment, Bahria Town Karachi",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Bahria Town Karachi",
+    "size_marla": null,
+    "size_sqft": 1000,
+    "bedrooms": 2,
+    "price_pkr": 7900000,
+    "features": [
+      "CCTV",
+      "reserved parking",
+      "standby generator"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-146",
+    "title": "1 bed apartment, Bahria Town Karachi",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Bahria Town Karachi",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 4000000,
+    "features": [
+      "balcony",
+      "gas connection"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-147",
+    "title": "2 bed apartment for rent, Bahria Town Karachi",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Bahria Town Karachi",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": 2,
+    "price_pkr": 35000,
+    "features": [
+      "lift",
+      "near market",
+      "sea view"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-148",
+    "title": "1 bed apartment for rent, Bahria Town Karachi",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Bahria Town Karachi",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 20000,
+    "features": [
+      "near market",
+      "standby generator"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-149",
+    "title": "200 sq yd plot, Bahria Town Karachi",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Karachi",
+    "area": "Bahria Town Karachi",
+    "size_marla": null,
+    "size_sqft": 1800,
+    "bedrooms": null,
+    "price_pkr": 12400000,
+    "features": [
+      "all dues clear",
+      "utility charges paid"
+    ],
+    "agent_id": "S-04",
+    "status": "sold"
+  },
+  {
+    "id": "P-150",
+    "title": "500 sq yd plot, Bahria Town Karachi",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Karachi",
+    "area": "Bahria Town Karachi",
+    "size_marla": null,
+    "size_sqft": 4500,
+    "bedrooms": null,
+    "price_pkr": 31000000,
+    "features": [
+      "all dues clear",
+      "corner plot"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-151",
+    "title": "800 sq ft shop for rent, Bahria Town Karachi",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Karachi",
+    "area": "Bahria Town Karachi",
+    "size_marla": null,
+    "size_sqft": 800,
+    "bedrooms": null,
+    "price_pkr": 145000,
+    "features": [
+      "glass front",
+      "main road facing"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-152",
+    "title": "1500 sq ft office for sale, Bahria Town Karachi",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Karachi",
+    "area": "Bahria Town Karachi",
+    "size_marla": null,
+    "size_sqft": 1500,
+    "bedrooms": null,
+    "price_pkr": 22500000,
+    "features": [
+      "24/7 security",
+      "main road facing",
+      "reserved parking"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-153",
+    "title": "300 sq yd house, DHA Phase 8",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "DHA Phase 8",
+    "size_marla": null,
+    "size_sqft": 2700,
+    "bedrooms": 5,
+    "price_pkr": 76500000,
+    "features": [
+      "double kitchen",
+      "near mosque"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-154",
+    "title": "120 sq yd house, DHA Phase 8",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "DHA Phase 8",
+    "size_marla": null,
+    "size_sqft": 1080,
+    "bedrooms": 3,
+    "price_pkr": 23500000,
+    "features": [
+      "basement",
+      "solar panels"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-155",
+    "title": "240 sq yd house, DHA Phase 8",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "DHA Phase 8",
+    "size_marla": null,
+    "size_sqft": 2160,
+    "bedrooms": 4,
+    "price_pkr": 58000000,
+    "features": [
+      "near mosque",
+      "servant quarters"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-156",
+    "title": "240 sq yd house for rent, DHA Phase 8",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "DHA Phase 8",
+    "size_marla": null,
+    "size_sqft": 2160,
+    "bedrooms": 4,
+    "price_pkr": 135000,
+    "features": [
+      "car parking for 2",
+      "lawn",
+      "near mosque"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-157",
+    "title": "400 sq yd house for rent, DHA Phase 8",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "DHA Phase 8",
+    "size_marla": null,
+    "size_sqft": 3600,
+    "bedrooms": 5,
+    "price_pkr": 270000,
+    "features": [
+      "double kitchen",
+      "near main road",
+      "solar panels"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-158",
+    "title": "2 bed apartment, DHA Phase 8",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "DHA Phase 8",
+    "size_marla": null,
+    "size_sqft": 1000,
+    "bedrooms": 2,
+    "price_pkr": 13400000,
+    "features": [
+      "gym",
+      "near market"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-159",
+    "title": "4 bed apartment, DHA Phase 8",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "DHA Phase 8",
+    "size_marla": null,
+    "size_sqft": 2600,
+    "bedrooms": 4,
+    "price_pkr": 52200000,
+    "features": [
+      "24/7 security",
+      "lift",
+      "reserved parking"
+    ],
+    "agent_id": "S-03",
+    "status": "sold"
+  },
+  {
+    "id": "P-160",
+    "title": "3 bed apartment for rent, DHA Phase 8",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "DHA Phase 8",
+    "size_marla": null,
+    "size_sqft": 1900,
+    "bedrooms": 3,
+    "price_pkr": 130000,
+    "features": [
+      "near market",
+      "newly renovated",
+      "reserved parking"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-161",
+    "title": "3 bed apartment for rent, DHA Phase 8",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "DHA Phase 8",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 95000,
+    "features": [
+      "gym",
+      "near market"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-162",
+    "title": "200 sq yd plot, DHA Phase 8",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Karachi",
+    "area": "DHA Phase 8",
+    "size_marla": null,
+    "size_sqft": 1800,
+    "bedrooms": null,
+    "price_pkr": 19500000,
+    "features": [
+      "corner plot",
+      "possession available"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-163",
+    "title": "500 sq yd plot, DHA Phase 8",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Karachi",
+    "area": "DHA Phase 8",
+    "size_marla": null,
+    "size_sqft": 4500,
+    "bedrooms": null,
+    "price_pkr": 73700000,
+    "features": [
+      "all dues clear",
+      "utility charges paid"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-164",
+    "title": "800 sq ft shop for rent, DHA Phase 8",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Karachi",
+    "area": "DHA Phase 8",
+    "size_marla": null,
+    "size_sqft": 800,
+    "bedrooms": null,
+    "price_pkr": 265000,
+    "features": [
+      "ground floor",
+      "reserved parking"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-165",
+    "title": "1500 sq ft office for sale, DHA Phase 8",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Karachi",
+    "area": "DHA Phase 8",
+    "size_marla": null,
+    "size_sqft": 1500,
+    "bedrooms": null,
+    "price_pkr": 44500000,
+    "features": [
+      "glass front",
+      "ground floor",
+      "reserved parking"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-166",
+    "title": "300 sq yd house, Clifton Block 2",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Clifton Block 2",
+    "size_marla": null,
+    "size_sqft": 2700,
+    "bedrooms": 5,
+    "price_pkr": 59500000,
+    "features": [
+      "UPS wiring",
+      "boring water",
+      "car parking for 2",
+      "gas connection"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-167",
+    "title": "400 sq yd house, Clifton Block 2",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Clifton Block 2",
+    "size_marla": null,
+    "size_sqft": 3600,
+    "bedrooms": 5,
+    "price_pkr": 102000000,
+    "features": [
+      "UPS wiring",
+      "basement",
+      "car parking for 2",
+      "double kitchen"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-168",
+    "title": "1000 sq yd house, Clifton Block 2",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Clifton Block 2",
+    "size_marla": null,
+    "size_sqft": 9000,
+    "bedrooms": 7,
+    "price_pkr": 246500000,
+    "features": [
+      "UPS wiring",
+      "drawing room",
+      "gas connection",
+      "near park"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-169",
+    "title": "400 sq yd house for rent, Clifton Block 2",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Clifton Block 2",
+    "size_marla": null,
+    "size_sqft": 3600,
+    "bedrooms": 5,
+    "price_pkr": 300000,
+    "features": [
+      "near main road",
+      "near mosque"
+    ],
+    "agent_id": "S-03",
+    "status": "rented"
+  },
+  {
+    "id": "P-170",
+    "title": "240 sq yd house for rent, Clifton Block 2",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Clifton Block 2",
+    "size_marla": null,
+    "size_sqft": 2160,
+    "bedrooms": 4,
+    "price_pkr": 140000,
+    "features": [
+      "car parking for 1",
+      "solar panels"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-171",
+    "title": "3 bed apartment, Clifton Block 2",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Clifton Block 2",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 26800000,
+    "features": [
+      "24/7 security",
+      "lift",
+      "newly renovated"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-172",
+    "title": "2 bed apartment, Clifton Block 2",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Clifton Block 2",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": 2,
+    "price_pkr": 16000000,
+    "features": [
+      "balcony",
+      "gas connection",
+      "reserved parking",
+      "sea view"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-173",
+    "title": "1 bed apartment for rent, Clifton Block 2",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Clifton Block 2",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 45000,
+    "features": [
+      "CCTV",
+      "gym",
+      "reserved parking"
+    ],
+    "agent_id": "S-03",
+    "status": "rented"
+  },
+  {
+    "id": "P-174",
+    "title": "3 bed apartment for rent, Clifton Block 2",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Clifton Block 2",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 95000,
+    "features": [
+      "lift",
+      "reserved parking"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-175",
+    "title": "500 sq yd plot, Clifton Block 2",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Karachi",
+    "area": "Clifton Block 2",
+    "size_marla": null,
+    "size_sqft": 4500,
+    "bedrooms": null,
+    "price_pkr": 66000000,
+    "features": [
+      "park facing",
+      "possession available"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-176",
+    "title": "120 sq yd plot, Clifton Block 2",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Karachi",
+    "area": "Clifton Block 2",
+    "size_marla": null,
+    "size_sqft": 1080,
+    "bedrooms": null,
+    "price_pkr": 11300000,
+    "features": [
+      "all dues clear",
+      "utility charges paid"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-177",
+    "title": "250 sq ft shop for rent, Clifton Block 2",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Karachi",
+    "area": "Clifton Block 2",
+    "size_marla": null,
+    "size_sqft": 250,
+    "bedrooms": null,
+    "price_pkr": 85000,
+    "features": [
+      "main road facing",
+      "standby generator"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-178",
+    "title": "800 sq ft office for sale, Clifton Block 2",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Karachi",
+    "area": "Clifton Block 2",
+    "size_marla": null,
+    "size_sqft": 800,
+    "bedrooms": null,
+    "price_pkr": 22500000,
+    "features": [
+      "lift",
+      "main road facing",
+      "reserved parking"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-179",
+    "title": "300 sq yd house, Gulistan-e-Jauhar",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Gulistan-e-Jauhar",
+    "size_marla": null,
+    "size_sqft": 2700,
+    "bedrooms": 5,
+    "price_pkr": 36500000,
+    "features": [
+      "near main road",
+      "near mosque",
+      "newly renovated",
+      "servant quarters"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-180",
+    "title": "120 sq yd house, Gulistan-e-Jauhar",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Gulistan-e-Jauhar",
+    "size_marla": null,
+    "size_sqft": 1080,
+    "bedrooms": 3,
+    "price_pkr": 11500000,
+    "features": [
+      "double kitchen",
+      "near main road"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-181",
+    "title": "400 sq yd house, Gulistan-e-Jauhar",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Gulistan-e-Jauhar",
+    "size_marla": null,
+    "size_sqft": 3600,
+    "bedrooms": 5,
+    "price_pkr": 50000000,
+    "features": [
+      "near main road",
+      "servant quarters"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-182",
+    "title": "400 sq yd house for rent, Gulistan-e-Jauhar",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Gulistan-e-Jauhar",
+    "size_marla": null,
+    "size_sqft": 3600,
+    "bedrooms": 5,
+    "price_pkr": 135000,
+    "features": [
+      "lawn",
+      "near main road",
+      "servant quarters"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-183",
+    "title": "200 sq yd house for rent, Gulistan-e-Jauhar",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Gulistan-e-Jauhar",
+    "size_marla": null,
+    "size_sqft": 1800,
+    "bedrooms": 4,
+    "price_pkr": 65000,
+    "features": [
+      "double kitchen",
+      "drawing room"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-184",
+    "title": "3 bed apartment, Gulistan-e-Jauhar",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Gulistan-e-Jauhar",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 12700000,
+    "features": [
+      "newly renovated",
+      "park facing"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-185",
+    "title": "3 bed apartment, Gulistan-e-Jauhar",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Gulistan-e-Jauhar",
+    "size_marla": null,
+    "size_sqft": 1900,
+    "bedrooms": 3,
+    "price_pkr": 15100000,
+    "features": [
+      "CCTV",
+      "gas connection",
+      "standby generator"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-186",
+    "title": "3 bed apartment for rent, Gulistan-e-Jauhar",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Gulistan-e-Jauhar",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 45000,
+    "features": [
+      "24/7 security",
+      "gas connection",
+      "reserved parking"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-187",
+    "title": "2 bed apartment for rent, Gulistan-e-Jauhar",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Gulistan-e-Jauhar",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": 2,
+    "price_pkr": 30000,
+    "features": [
+      "newly renovated",
+      "park facing",
+      "sea view"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-188",
+    "title": "500 sq yd plot, Gulistan-e-Jauhar",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Karachi",
+    "area": "Gulistan-e-Jauhar",
+    "size_marla": null,
+    "size_sqft": 4500,
+    "bedrooms": null,
+    "price_pkr": 31400000,
+    "features": [
+      "park facing",
+      "possession available"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-189",
+    "title": "200 sq yd plot, Gulistan-e-Jauhar",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Karachi",
+    "area": "Gulistan-e-Jauhar",
+    "size_marla": null,
+    "size_sqft": 1800,
+    "bedrooms": null,
+    "price_pkr": 12000000,
+    "features": [
+      "all dues clear",
+      "utility charges paid"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-190",
+    "title": "800 sq ft shop for rent, Gulistan-e-Jauhar",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Karachi",
+    "area": "Gulistan-e-Jauhar",
+    "size_marla": null,
+    "size_sqft": 800,
+    "bedrooms": null,
+    "price_pkr": 110000,
+    "features": [
+      "main road facing",
+      "reserved parking"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-191",
+    "title": "1200 sq ft office for sale, Gulistan-e-Jauhar",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Karachi",
+    "area": "Gulistan-e-Jauhar",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": null,
+    "price_pkr": 14500000,
+    "features": [
+      "glass front",
+      "lift",
+      "reserved parking"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-192",
+    "title": "400 sq yd house, North Nazimabad",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "North Nazimabad",
+    "size_marla": null,
+    "size_sqft": 3600,
+    "bedrooms": 5,
+    "price_pkr": 59500000,
+    "features": [
+      "basement",
+      "car parking for 2",
+      "newly renovated"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-193",
+    "title": "500 sq yd house, North Nazimabad",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "North Nazimabad",
+    "size_marla": null,
+    "size_sqft": 4500,
+    "bedrooms": 6,
+    "price_pkr": 71500000,
+    "features": [
+      "car parking for 2",
+      "double kitchen",
+      "near park",
+      "servant quarters"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-194",
+    "title": "1000 sq yd house, North Nazimabad",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "North Nazimabad",
+    "size_marla": null,
+    "size_sqft": 9000,
+    "bedrooms": 7,
+    "price_pkr": 150000000,
+    "features": [
+      "car parking for 1",
+      "drawing room",
+      "near park"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-195",
+    "title": "300 sq yd house for rent, North Nazimabad",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "North Nazimabad",
+    "size_marla": null,
+    "size_sqft": 2700,
+    "bedrooms": 5,
+    "price_pkr": 115000,
+    "features": [
+      "gas connection",
+      "solar panels"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-196",
+    "title": "400 sq yd house for rent, North Nazimabad",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "North Nazimabad",
+    "size_marla": null,
+    "size_sqft": 3600,
+    "bedrooms": 5,
+    "price_pkr": 140000,
+    "features": [
+      "basement",
+      "lawn",
+      "near mosque"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-197",
+    "title": "2 bed apartment, North Nazimabad",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "North Nazimabad",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": 2,
+    "price_pkr": 10100000,
+    "features": [
+      "CCTV",
+      "gym",
+      "near market",
+      "newly renovated"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-198",
+    "title": "1 bed apartment, North Nazimabad",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "North Nazimabad",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 3900000,
+    "features": [
+      "gym",
+      "lift",
+      "reserved parking"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-199",
+    "title": "2 bed apartment for rent, North Nazimabad",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "North Nazimabad",
+    "size_marla": null,
+    "size_sqft": 1000,
+    "bedrooms": 2,
+    "price_pkr": 35000,
+    "features": [
+      "CCTV",
+      "gas connection",
+      "near market"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-200",
+    "title": "3 bed apartment for rent, North Nazimabad",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "North Nazimabad",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 55000,
+    "features": [
+      "balcony",
+      "lift",
+      "park facing"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-201",
+    "title": "240 sq yd plot, North Nazimabad",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Karachi",
+    "area": "North Nazimabad",
+    "size_marla": null,
+    "size_sqft": 2160,
+    "bedrooms": null,
+    "price_pkr": 13300000,
+    "features": [
+      "corner plot",
+      "near main boulevard"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-202",
+    "title": "200 sq yd plot, North Nazimabad",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Karachi",
+    "area": "North Nazimabad",
+    "size_marla": null,
+    "size_sqft": 1800,
+    "bedrooms": null,
+    "price_pkr": 12200000,
+    "features": [
+      "near main boulevard",
+      "utility charges paid"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-203",
+    "title": "250 sq ft shop for rent, North Nazimabad",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Karachi",
+    "area": "North Nazimabad",
+    "size_marla": null,
+    "size_sqft": 250,
+    "bedrooms": null,
+    "price_pkr": 45000,
+    "features": [
+      "24/7 security",
+      "main road facing"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-204",
+    "title": "1500 sq ft office for sale, North Nazimabad",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Karachi",
+    "area": "North Nazimabad",
+    "size_marla": null,
+    "size_sqft": 1500,
+    "bedrooms": null,
+    "price_pkr": 29000000,
+    "features": [
+      "24/7 security",
+      "lift",
+      "main road facing"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-205",
+    "title": "400 sq yd house, PECHS",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "PECHS",
+    "size_marla": null,
+    "size_sqft": 3600,
+    "bedrooms": 5,
+    "price_pkr": 68000000,
+    "features": [
+      "double kitchen",
+      "servant quarters"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-206",
+    "title": "240 sq yd house, PECHS",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "PECHS",
+    "size_marla": null,
+    "size_sqft": 2160,
+    "bedrooms": 4,
+    "price_pkr": 44000000,
+    "features": [
+      "basement",
+      "car parking for 1",
+      "double kitchen",
+      "near mosque"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-207",
+    "title": "300 sq yd house, PECHS",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "PECHS",
+    "size_marla": null,
+    "size_sqft": 2700,
+    "bedrooms": 5,
+    "price_pkr": 43000000,
+    "features": [
+      "lawn",
+      "near main road"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-208",
+    "title": "240 sq yd house for rent, PECHS",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "PECHS",
+    "size_marla": null,
+    "size_sqft": 2160,
+    "bedrooms": 4,
+    "price_pkr": 115000,
+    "features": [
+      "double kitchen",
+      "near park"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-209",
+    "title": "400 sq yd house for rent, PECHS",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "PECHS",
+    "size_marla": null,
+    "size_sqft": 3600,
+    "bedrooms": 5,
+    "price_pkr": 200000,
+    "features": [
+      "basement",
+      "drawing room",
+      "lawn"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-210",
+    "title": "4 bed apartment, PECHS",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "PECHS",
+    "size_marla": null,
+    "size_sqft": 2600,
+    "bedrooms": 4,
+    "price_pkr": 34700000,
+    "features": [
+      "gym",
+      "near market",
+      "newly renovated",
+      "reserved parking"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-211",
+    "title": "3 bed apartment, PECHS",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "PECHS",
+    "size_marla": null,
+    "size_sqft": 1900,
+    "bedrooms": 3,
+    "price_pkr": 29000000,
+    "features": [
+      "CCTV",
+      "balcony",
+      "lift",
+      "near market"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-212",
+    "title": "2 bed apartment for rent, PECHS",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "PECHS",
+    "size_marla": null,
+    "size_sqft": 1000,
+    "bedrooms": 2,
+    "price_pkr": 40000,
+    "features": [
+      "CCTV",
+      "park facing",
+      "reserved parking"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-213",
+    "title": "3 bed apartment for rent, PECHS",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "PECHS",
+    "size_marla": null,
+    "size_sqft": 1900,
+    "bedrooms": 3,
+    "price_pkr": 80000,
+    "features": [
+      "near market",
+      "reserved parking"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-214",
+    "title": "500 sq yd plot, PECHS",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Karachi",
+    "area": "PECHS",
+    "size_marla": null,
+    "size_sqft": 4500,
+    "bedrooms": null,
+    "price_pkr": 51800000,
+    "features": [
+      "park facing",
+      "possession available"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-215",
+    "title": "240 sq yd plot, PECHS",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Karachi",
+    "area": "PECHS",
+    "size_marla": null,
+    "size_sqft": 2160,
+    "bedrooms": null,
+    "price_pkr": 18400000,
+    "features": [
+      "all dues clear",
+      "possession available"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-216",
+    "title": "800 sq ft shop for rent, PECHS",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Karachi",
+    "area": "PECHS",
+    "size_marla": null,
+    "size_sqft": 800,
+    "bedrooms": null,
+    "price_pkr": 160000,
+    "features": [
+      "ground floor",
+      "reserved parking"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-217",
+    "title": "800 sq ft office for sale, PECHS",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Karachi",
+    "area": "PECHS",
+    "size_marla": null,
+    "size_sqft": 800,
+    "bedrooms": null,
+    "price_pkr": 17500000,
+    "features": [
+      "24/7 security",
+      "main road facing",
+      "reserved parking"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-218",
+    "title": "500 sq yd house, Bahadurabad",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Bahadurabad",
+    "size_marla": null,
+    "size_sqft": 4500,
+    "bedrooms": 6,
+    "price_pkr": 73000000,
+    "features": [
+      "gas connection",
+      "lawn"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-219",
+    "title": "1000 sq yd house, Bahadurabad",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Bahadurabad",
+    "size_marla": null,
+    "size_sqft": 9000,
+    "bedrooms": 7,
+    "price_pkr": 165000000,
+    "features": [
+      "boring water",
+      "solar panels"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-220",
+    "title": "240 sq yd house, Bahadurabad",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Bahadurabad",
+    "size_marla": null,
+    "size_sqft": 2160,
+    "bedrooms": 4,
+    "price_pkr": 34500000,
+    "features": [
+      "UPS wiring",
+      "near park",
+      "servant quarters"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-221",
+    "title": "240 sq yd house for rent, Bahadurabad",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Bahadurabad",
+    "size_marla": null,
+    "size_sqft": 2160,
+    "bedrooms": 4,
+    "price_pkr": 100000,
+    "features": [
+      "basement",
+      "corner plot",
+      "lawn"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-222",
+    "title": "120 sq yd house for rent, Bahadurabad",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Bahadurabad",
+    "size_marla": null,
+    "size_sqft": 1080,
+    "bedrooms": 3,
+    "price_pkr": 55000,
+    "features": [
+      "gas connection",
+      "newly renovated",
+      "solar panels"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-223",
+    "title": "1 bed apartment, Bahadurabad",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Bahadurabad",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 5200000,
+    "features": [
+      "near market",
+      "newly renovated",
+      "reserved parking",
+      "standby generator"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-224",
+    "title": "4 bed apartment, Bahadurabad",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Bahadurabad",
+    "size_marla": null,
+    "size_sqft": 2600,
+    "bedrooms": 4,
+    "price_pkr": 34000000,
+    "features": [
+      "gym",
+      "lift",
+      "reserved parking"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-225",
+    "title": "2 bed apartment for rent, Bahadurabad",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Bahadurabad",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": 2,
+    "price_pkr": 55000,
+    "features": [
+      "gym",
+      "lift",
+      "park facing"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-226",
+    "title": "3 bed apartment for rent, Bahadurabad",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Bahadurabad",
+    "size_marla": null,
+    "size_sqft": 1900,
+    "bedrooms": 3,
+    "price_pkr": 80000,
+    "features": [
+      "park facing",
+      "reserved parking",
+      "standby generator"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-227",
+    "title": "500 sq yd plot, Bahadurabad",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Karachi",
+    "area": "Bahadurabad",
+    "size_marla": null,
+    "size_sqft": 4500,
+    "bedrooms": null,
+    "price_pkr": 47400000,
+    "features": [
+      "near main boulevard",
+      "utility charges paid"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-228",
+    "title": "125 sq yd plot, Bahadurabad",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Karachi",
+    "area": "Bahadurabad",
+    "size_marla": null,
+    "size_sqft": 1125,
+    "bedrooms": null,
+    "price_pkr": 8500000,
+    "features": [
+      "all dues clear",
+      "utility charges paid"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-229",
+    "title": "600 sq ft shop for rent, Bahadurabad",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Karachi",
+    "area": "Bahadurabad",
+    "size_marla": null,
+    "size_sqft": 600,
+    "bedrooms": null,
+    "price_pkr": 140000,
+    "features": [
+      "main road facing",
+      "standby generator"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-230",
+    "title": "800 sq ft office for sale, Bahadurabad",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Karachi",
+    "area": "Bahadurabad",
+    "size_marla": null,
+    "size_sqft": 800,
+    "bedrooms": null,
+    "price_pkr": 17500000,
+    "features": [
+      "glass front",
+      "main road facing",
+      "reserved parking"
+    ],
+    "agent_id": "S-03",
+    "status": "available"
+  },
+  {
+    "id": "P-231",
+    "title": "120 sq yd house, Scheme 33",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Scheme 33",
+    "size_marla": null,
+    "size_sqft": 1080,
+    "bedrooms": 3,
+    "price_pkr": 7000000,
+    "features": [
+      "boring water",
+      "near mosque",
+      "near park",
+      "newly renovated"
+    ],
+    "agent_id": "S-04",
+    "status": "sold"
+  },
+  {
+    "id": "P-232",
+    "title": "400 sq yd house, Scheme 33",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Scheme 33",
+    "size_marla": null,
+    "size_sqft": 3600,
+    "bedrooms": 5,
+    "price_pkr": 36000000,
+    "features": [
+      "car parking for 1",
+      "car parking for 2"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-233",
+    "title": "300 sq yd house, Scheme 33",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Scheme 33",
+    "size_marla": null,
+    "size_sqft": 2700,
+    "bedrooms": 5,
+    "price_pkr": 20500000,
+    "features": [
+      "car parking for 2",
+      "drawing room",
+      "near main road"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-234",
+    "title": "400 sq yd house for rent, Scheme 33",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Scheme 33",
+    "size_marla": null,
+    "size_sqft": 3600,
+    "bedrooms": 5,
+    "price_pkr": 100000,
+    "features": [
+      "basement",
+      "drawing room"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-235",
+    "title": "120 sq yd house for rent, Scheme 33",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Karachi",
+    "area": "Scheme 33",
+    "size_marla": null,
+    "size_sqft": 1080,
+    "bedrooms": 3,
+    "price_pkr": 30000,
+    "features": [
+      "basement",
+      "drawing room"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-236",
+    "title": "4 bed apartment, Scheme 33",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Scheme 33",
+    "size_marla": null,
+    "size_sqft": 2600,
+    "bedrooms": 4,
+    "price_pkr": 16800000,
+    "features": [
+      "gas connection",
+      "lift",
+      "park facing",
+      "sea view"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-237",
+    "title": "2 bed apartment, Scheme 33",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Scheme 33",
+    "size_marla": null,
+    "size_sqft": 1000,
+    "bedrooms": 2,
+    "price_pkr": 4300000,
+    "features": [
+      "newly renovated",
+      "standby generator"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-238",
+    "title": "3 bed apartment for rent, Scheme 33",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Scheme 33",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 35000,
+    "features": [
+      "24/7 security",
+      "lift",
+      "sea view"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-239",
+    "title": "3 bed apartment for rent, Scheme 33",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Karachi",
+    "area": "Scheme 33",
+    "size_marla": null,
+    "size_sqft": 1900,
+    "bedrooms": 3,
+    "price_pkr": 45000,
+    "features": [
+      "24/7 security",
+      "gas connection",
+      "gym"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-240",
+    "title": "240 sq yd plot, Scheme 33",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Karachi",
+    "area": "Scheme 33",
+    "size_marla": null,
+    "size_sqft": 2160,
+    "bedrooms": null,
+    "price_pkr": 8300000,
+    "features": [
+      "all dues clear",
+      "corner plot"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-241",
+    "title": "120 sq yd plot, Scheme 33",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Karachi",
+    "area": "Scheme 33",
+    "size_marla": null,
+    "size_sqft": 1080,
+    "bedrooms": null,
+    "price_pkr": 3400000,
+    "features": [
+      "corner plot",
+      "park facing"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-242",
+    "title": "400 sq ft shop for rent, Scheme 33",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Karachi",
+    "area": "Scheme 33",
+    "size_marla": null,
+    "size_sqft": 400,
+    "bedrooms": null,
+    "price_pkr": 40000,
+    "features": [
+      "24/7 security",
+      "main road facing"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-243",
+    "title": "2500 sq ft office for sale, Scheme 33",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Karachi",
+    "area": "Scheme 33",
+    "size_marla": null,
+    "size_sqft": 2500,
+    "bedrooms": null,
+    "price_pkr": 24500000,
+    "features": [
+      "glass front",
+      "ground floor",
+      "main road facing"
+    ],
+    "agent_id": "S-04",
+    "status": "available"
+  },
+  {
+    "id": "P-244",
+    "title": "7 marla house, DHA Phase 5 Lahore",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "DHA Phase 5 Lahore",
+    "size_marla": 7.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 31500000,
+    "features": [
+      "drawing room",
+      "lawn"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-245",
+    "title": "10 marla house, DHA Phase 5 Lahore",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "DHA Phase 5 Lahore",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 59500000,
+    "features": [
+      "boring water",
+      "near park",
+      "newly renovated",
+      "solar panels"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-246",
+    "title": "2 kanal house, DHA Phase 5 Lahore",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "DHA Phase 5 Lahore",
+    "size_marla": 40.0,
+    "size_sqft": null,
+    "bedrooms": 6,
+    "price_pkr": 216500000,
+    "features": [
+      "UPS wiring",
+      "basement",
+      "near park",
+      "newly renovated"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-247",
+    "title": "7 marla house for rent, DHA Phase 5 Lahore",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "DHA Phase 5 Lahore",
+    "size_marla": 7.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 130000,
+    "features": [
+      "car parking for 2",
+      "near main road"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-248",
+    "title": "3 marla house for rent, DHA Phase 5 Lahore",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "DHA Phase 5 Lahore",
+    "size_marla": 3.0,
+    "size_sqft": null,
+    "bedrooms": 2,
+    "price_pkr": 50000,
+    "features": [
+      "near park",
+      "solar panels"
+    ],
+    "agent_id": "S-06",
+    "status": "rented"
+  },
+  {
+    "id": "P-249",
+    "title": "3 bed apartment, DHA Phase 5 Lahore",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "DHA Phase 5 Lahore",
+    "size_marla": null,
+    "size_sqft": 1900,
+    "bedrooms": 3,
+    "price_pkr": 36600000,
+    "features": [
+      "gym",
+      "reserved parking",
+      "standby generator"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-250",
+    "title": "1 bed apartment, DHA Phase 5 Lahore",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "DHA Phase 5 Lahore",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 8600000,
+    "features": [
+      "24/7 security",
+      "gym",
+      "lift",
+      "park facing"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-251",
+    "title": "3 bed apartment for rent, DHA Phase 5 Lahore",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "DHA Phase 5 Lahore",
+    "size_marla": null,
+    "size_sqft": 1900,
+    "bedrooms": 3,
+    "price_pkr": 135000,
+    "features": [
+      "CCTV",
+      "lift"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-252",
+    "title": "3 bed apartment for rent, DHA Phase 5 Lahore",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "DHA Phase 5 Lahore",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 110000,
+    "features": [
+      "near market",
+      "newly renovated",
+      "reserved parking"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-253",
+    "title": "8 marla plot, DHA Phase 5 Lahore",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Lahore",
+    "area": "DHA Phase 5 Lahore",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 16000000,
+    "features": [
+      "near main boulevard",
+      "park facing"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-254",
+    "title": "10 marla plot, DHA Phase 5 Lahore",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Lahore",
+    "area": "DHA Phase 5 Lahore",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 23800000,
+    "features": [
+      "corner plot",
+      "near main boulevard"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-255",
+    "title": "600 sq ft shop for rent, DHA Phase 5 Lahore",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Lahore",
+    "area": "DHA Phase 5 Lahore",
+    "size_marla": null,
+    "size_sqft": 600,
+    "bedrooms": null,
+    "price_pkr": 160000,
+    "features": [
+      "24/7 security",
+      "ground floor"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-256",
+    "title": "1200 sq ft office for sale, DHA Phase 5 Lahore",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Lahore",
+    "area": "DHA Phase 5 Lahore",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": null,
+    "price_pkr": 41500000,
+    "features": [
+      "glass front",
+      "ground floor",
+      "standby generator"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-257",
+    "title": "12 marla house, Gulberg III",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Gulberg III",
+    "size_marla": 12.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 53500000,
+    "features": [
+      "boring water",
+      "drawing room",
+      "gas connection"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-258",
+    "title": "5 marla house, Gulberg III",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Gulberg III",
+    "size_marla": 5.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 23500000,
+    "features": [
+      "car parking for 1",
+      "drawing room",
+      "near main road"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-259",
+    "title": "8 marla house, Gulberg III",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Gulberg III",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 32500000,
+    "features": [
+      "boring water",
+      "car parking for 1",
+      "lawn"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-260",
+    "title": "10 marla house for rent, Gulberg III",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Gulberg III",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 180000,
+    "features": [
+      "drawing room",
+      "near mosque"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-261",
+    "title": "3 marla house for rent, Gulberg III",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Gulberg III",
+    "size_marla": 3.0,
+    "size_sqft": null,
+    "bedrooms": 2,
+    "price_pkr": 60000,
+    "features": [
+      "boring water",
+      "drawing room",
+      "servant quarters"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-262",
+    "title": "2 bed apartment, Gulberg III",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Gulberg III",
+    "size_marla": null,
+    "size_sqft": 1000,
+    "bedrooms": 2,
+    "price_pkr": 15000000,
+    "features": [
+      "gym",
+      "newly renovated"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-263",
+    "title": "3 bed apartment, Gulberg III",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Gulberg III",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 26200000,
+    "features": [
+      "lift",
+      "reserved parking"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-264",
+    "title": "2 bed apartment for rent, Gulberg III",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Gulberg III",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": 2,
+    "price_pkr": 70000,
+    "features": [
+      "lift",
+      "newly renovated",
+      "park facing"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-265",
+    "title": "2 bed apartment for rent, Gulberg III",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Gulberg III",
+    "size_marla": null,
+    "size_sqft": 1000,
+    "bedrooms": 2,
+    "price_pkr": 55000,
+    "features": [
+      "newly renovated",
+      "park facing"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-266",
+    "title": "8 marla plot, Gulberg III",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Lahore",
+    "area": "Gulberg III",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 16200000,
+    "features": [
+      "near main boulevard",
+      "possession available"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-267",
+    "title": "1 kanal plot, Gulberg III",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Lahore",
+    "area": "Gulberg III",
+    "size_marla": 20.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 41400000,
+    "features": [
+      "near main boulevard",
+      "park facing"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-268",
+    "title": "800 sq ft shop for rent, Gulberg III",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Lahore",
+    "area": "Gulberg III",
+    "size_marla": null,
+    "size_sqft": 800,
+    "bedrooms": null,
+    "price_pkr": 230000,
+    "features": [
+      "24/7 security",
+      "reserved parking"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-269",
+    "title": "800 sq ft office for sale, Gulberg III",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Lahore",
+    "area": "Gulberg III",
+    "size_marla": null,
+    "size_sqft": 800,
+    "bedrooms": null,
+    "price_pkr": 24000000,
+    "features": [
+      "glass front",
+      "ground floor",
+      "main road facing"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-270",
+    "title": "10 marla house, Bahria Town Lahore",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Bahria Town Lahore",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 28500000,
+    "features": [
+      "near main road",
+      "solar panels"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-271",
+    "title": "12 marla house, Bahria Town Lahore",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Bahria Town Lahore",
+    "size_marla": 12.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 34000000,
+    "features": [
+      "double kitchen",
+      "near mosque",
+      "near park",
+      "solar panels"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-272",
+    "title": "8 marla house, Bahria Town Lahore",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Bahria Town Lahore",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 21000000,
+    "features": [
+      "UPS wiring",
+      "near park",
+      "servant quarters"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-273",
+    "title": "5 marla house for rent, Bahria Town Lahore",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Bahria Town Lahore",
+    "size_marla": 5.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 40000,
+    "features": [
+      "car parking for 1",
+      "drawing room",
+      "near mosque"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-274",
+    "title": "12 marla house for rent, Bahria Town Lahore",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Bahria Town Lahore",
+    "size_marla": 12.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 100000,
+    "features": [
+      "boring water",
+      "corner plot",
+      "lawn"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-275",
+    "title": "4 bed apartment, Bahria Town Lahore",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Bahria Town Lahore",
+    "size_marla": null,
+    "size_sqft": 2600,
+    "bedrooms": 4,
+    "price_pkr": 28000000,
+    "features": [
+      "gas connection",
+      "gym",
+      "lift",
+      "newly renovated"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-276",
+    "title": "1 bed apartment, Bahria Town Lahore",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Bahria Town Lahore",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 4700000,
+    "features": [
+      "CCTV",
+      "near market"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-277",
+    "title": "3 bed apartment for rent, Bahria Town Lahore",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Bahria Town Lahore",
+    "size_marla": null,
+    "size_sqft": 1900,
+    "bedrooms": 3,
+    "price_pkr": 75000,
+    "features": [
+      "gas connection",
+      "gym",
+      "sea view"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-278",
+    "title": "2 bed apartment for rent, Bahria Town Lahore",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Bahria Town Lahore",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": 2,
+    "price_pkr": 40000,
+    "features": [
+      "gas connection",
+      "newly renovated",
+      "sea view"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-279",
+    "title": "8 marla plot, Bahria Town Lahore",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Lahore",
+    "area": "Bahria Town Lahore",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 9100000,
+    "features": [
+      "park facing",
+      "possession available"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-280",
+    "title": "10 marla plot, Bahria Town Lahore",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Lahore",
+    "area": "Bahria Town Lahore",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 10300000,
+    "features": [
+      "all dues clear",
+      "near main boulevard"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-281",
+    "title": "400 sq ft shop for rent, Bahria Town Lahore",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Lahore",
+    "area": "Bahria Town Lahore",
+    "size_marla": null,
+    "size_sqft": 400,
+    "bedrooms": null,
+    "price_pkr": 60000,
+    "features": [
+      "ground floor",
+      "reserved parking"
+    ],
+    "agent_id": "S-06",
+    "status": "rented"
+  },
+  {
+    "id": "P-282",
+    "title": "800 sq ft office for sale, Bahria Town Lahore",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Lahore",
+    "area": "Bahria Town Lahore",
+    "size_marla": null,
+    "size_sqft": 800,
+    "bedrooms": null,
+    "price_pkr": 14500000,
+    "features": [
+      "ground floor",
+      "main road facing",
+      "standby generator"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-283",
+    "title": "12 marla house, Johar Town",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Johar Town",
+    "size_marla": 12.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 36500000,
+    "features": [
+      "car parking for 2",
+      "near mosque",
+      "newly renovated"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-284",
+    "title": "2 kanal house, Johar Town",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Johar Town",
+    "size_marla": 40.0,
+    "size_sqft": null,
+    "bedrooms": 6,
+    "price_pkr": 111500000,
+    "features": [
+      "basement",
+      "boring water",
+      "corner plot"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-285",
+    "title": "10 marla house, Johar Town",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Johar Town",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 32500000,
+    "features": [
+      "near main road",
+      "servant quarters"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-286",
+    "title": "12 marla house for rent, Johar Town",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Johar Town",
+    "size_marla": 12.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 105000,
+    "features": [
+      "boring water",
+      "gas connection",
+      "near main road"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-287",
+    "title": "3 marla house for rent, Johar Town",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Johar Town",
+    "size_marla": 3.0,
+    "size_sqft": null,
+    "bedrooms": 2,
+    "price_pkr": 35000,
+    "features": [
+      "UPS wiring",
+      "double kitchen"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-288",
+    "title": "1 bed apartment, Johar Town",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Johar Town",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 5200000,
+    "features": [
+      "near market",
+      "park facing",
+      "standby generator"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-289",
+    "title": "4 bed apartment, Johar Town",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Johar Town",
+    "size_marla": null,
+    "size_sqft": 2600,
+    "bedrooms": 4,
+    "price_pkr": 30600000,
+    "features": [
+      "lift",
+      "reserved parking",
+      "sea view",
+      "standby generator"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-290",
+    "title": "1 bed apartment for rent, Johar Town",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Johar Town",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 25000,
+    "features": [
+      "sea view",
+      "standby generator"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-291",
+    "title": "2 bed apartment for rent, Johar Town",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Johar Town",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": 2,
+    "price_pkr": 40000,
+    "features": [
+      "CCTV",
+      "newly renovated"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-292",
+    "title": "10 marla plot, Johar Town",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Lahore",
+    "area": "Johar Town",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 14200000,
+    "features": [
+      "corner plot",
+      "utility charges paid"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-293",
+    "title": "8 marla plot, Johar Town",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Lahore",
+    "area": "Johar Town",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 11000000,
+    "features": [
+      "near main boulevard",
+      "possession available"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-294",
+    "title": "600 sq ft shop for rent, Johar Town",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Lahore",
+    "area": "Johar Town",
+    "size_marla": null,
+    "size_sqft": 600,
+    "bedrooms": null,
+    "price_pkr": 100000,
+    "features": [
+      "24/7 security",
+      "lift"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-295",
+    "title": "1500 sq ft office for sale, Johar Town",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Lahore",
+    "area": "Johar Town",
+    "size_marla": null,
+    "size_sqft": 1500,
+    "bedrooms": null,
+    "price_pkr": 24500000,
+    "features": [
+      "24/7 security",
+      "glass front",
+      "lift"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-296",
+    "title": "1 kanal house, Model Town",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Model Town",
+    "size_marla": 20.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 77000000,
+    "features": [
+      "drawing room",
+      "lawn",
+      "near mosque"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-297",
+    "title": "7 marla house, Model Town",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Model Town",
+    "size_marla": 7.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 24500000,
+    "features": [
+      "gas connection",
+      "near park",
+      "newly renovated",
+      "servant quarters"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-298",
+    "title": "3 marla house, Model Town",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Model Town",
+    "size_marla": 3.0,
+    "size_sqft": null,
+    "bedrooms": 2,
+    "price_pkr": 10000000,
+    "features": [
+      "boring water",
+      "car parking for 2"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-299",
+    "title": "10 marla house for rent, Model Town",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Model Town",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 140000,
+    "features": [
+      "basement",
+      "drawing room",
+      "near main road"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-300",
+    "title": "1 kanal house for rent, Model Town",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Model Town",
+    "size_marla": 20.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 265000,
+    "features": [
+      "lawn",
+      "near mosque",
+      "newly renovated"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-301",
+    "title": "2 bed apartment, Model Town",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Model Town",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": 2,
+    "price_pkr": 15700000,
+    "features": [
+      "CCTV",
+      "gas connection",
+      "newly renovated"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-302",
+    "title": "3 bed apartment, Model Town",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Model Town",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 18800000,
+    "features": [
+      "balcony",
+      "gas connection",
+      "sea view"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-303",
+    "title": "1 bed apartment for rent, Model Town",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Model Town",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 35000,
+    "features": [
+      "lift",
+      "newly renovated"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-304",
+    "title": "2 bed apartment for rent, Model Town",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Model Town",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": 2,
+    "price_pkr": 55000,
+    "features": [
+      "gas connection",
+      "standby generator"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-305",
+    "title": "1 kanal plot, Model Town",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Lahore",
+    "area": "Model Town",
+    "size_marla": 20.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 40500000,
+    "features": [
+      "park facing",
+      "utility charges paid"
+    ],
+    "agent_id": "S-06",
+    "status": "sold"
+  },
+  {
+    "id": "P-306",
+    "title": "8 marla plot, Model Town",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Lahore",
+    "area": "Model Town",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 12700000,
+    "features": [
+      "corner plot",
+      "possession available"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-307",
+    "title": "600 sq ft shop for rent, Model Town",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Lahore",
+    "area": "Model Town",
+    "size_marla": null,
+    "size_sqft": 600,
+    "bedrooms": null,
+    "price_pkr": 170000,
+    "features": [
+      "24/7 security",
+      "lift"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-308",
+    "title": "800 sq ft office for sale, Model Town",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Lahore",
+    "area": "Model Town",
+    "size_marla": null,
+    "size_sqft": 800,
+    "bedrooms": null,
+    "price_pkr": 18500000,
+    "features": [
+      "ground floor",
+      "main road facing",
+      "standby generator"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-309",
+    "title": "5 marla house, Wapda Town",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Wapda Town",
+    "size_marla": 5.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 13000000,
+    "features": [
+      "boring water",
+      "corner plot"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-310",
+    "title": "3 marla house, Wapda Town",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Wapda Town",
+    "size_marla": 3.0,
+    "size_sqft": null,
+    "bedrooms": 2,
+    "price_pkr": 7000000,
+    "features": [
+      "lawn",
+      "near mosque"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-311",
+    "title": "1 kanal house, Wapda Town",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Wapda Town",
+    "size_marla": 20.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 54500000,
+    "features": [
+      "car parking for 2",
+      "lawn",
+      "newly renovated"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-312",
+    "title": "10 marla house for rent, Wapda Town",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Wapda Town",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 75000,
+    "features": [
+      "double kitchen",
+      "drawing room"
+    ],
+    "agent_id": "S-06",
+    "status": "rented"
+  },
+  {
+    "id": "P-313",
+    "title": "12 marla house for rent, Wapda Town",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Wapda Town",
+    "size_marla": 12.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 105000,
+    "features": [
+      "basement",
+      "boring water",
+      "near main road"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-314",
+    "title": "1 bed apartment, Wapda Town",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Wapda Town",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 4600000,
+    "features": [
+      "reserved parking",
+      "sea view"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-315",
+    "title": "2 bed apartment, Wapda Town",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Wapda Town",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": 2,
+    "price_pkr": 10600000,
+    "features": [
+      "gym",
+      "newly renovated",
+      "reserved parking"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-316",
+    "title": "2 bed apartment for rent, Wapda Town",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Wapda Town",
+    "size_marla": null,
+    "size_sqft": 1000,
+    "bedrooms": 2,
+    "price_pkr": 25000,
+    "features": [
+      "24/7 security",
+      "park facing"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-317",
+    "title": "2 bed apartment for rent, Wapda Town",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Wapda Town",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": 2,
+    "price_pkr": 35000,
+    "features": [
+      "gas connection",
+      "lift"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-318",
+    "title": "5 marla plot, Wapda Town",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Lahore",
+    "area": "Wapda Town",
+    "size_marla": 5.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 5800000,
+    "features": [
+      "corner plot",
+      "park facing"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-319",
+    "title": "8 marla plot, Wapda Town",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Lahore",
+    "area": "Wapda Town",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 8300000,
+    "features": [
+      "all dues clear",
+      "possession available"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-320",
+    "title": "250 sq ft shop for rent, Wapda Town",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Lahore",
+    "area": "Wapda Town",
+    "size_marla": null,
+    "size_sqft": 250,
+    "bedrooms": null,
+    "price_pkr": 40000,
+    "features": [
+      "lift",
+      "standby generator"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-321",
+    "title": "1200 sq ft office for sale, Wapda Town",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Lahore",
+    "area": "Wapda Town",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": null,
+    "price_pkr": 16500000,
+    "features": [
+      "ground floor",
+      "lift",
+      "reserved parking"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-322",
+    "title": "1 kanal house, Lake City",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Lake City",
+    "size_marla": 20.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 65500000,
+    "features": [
+      "near main road",
+      "servant quarters"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-323",
+    "title": "7 marla house, Lake City",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Lake City",
+    "size_marla": 7.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 25000000,
+    "features": [
+      "corner plot",
+      "double kitchen",
+      "near main road",
+      "near mosque"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-324",
+    "title": "10 marla house, Lake City",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Lake City",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 35000000,
+    "features": [
+      "UPS wiring",
+      "drawing room",
+      "near main road",
+      "solar panels"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-325",
+    "title": "12 marla house for rent, Lake City",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Lake City",
+    "size_marla": 12.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 145000,
+    "features": [
+      "gas connection",
+      "near mosque"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-326",
+    "title": "8 marla house for rent, Lake City",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Lake City",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 80000,
+    "features": [
+      "corner plot",
+      "lawn"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-327",
+    "title": "4 bed apartment, Lake City",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Lake City",
+    "size_marla": null,
+    "size_sqft": 2600,
+    "bedrooms": 4,
+    "price_pkr": 29900000,
+    "features": [
+      "CCTV",
+      "balcony",
+      "reserved parking"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-328",
+    "title": "3 bed apartment, Lake City",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Lake City",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 19500000,
+    "features": [
+      "balcony",
+      "standby generator"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-329",
+    "title": "1 bed apartment for rent, Lake City",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Lake City",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 30000,
+    "features": [
+      "gas connection",
+      "lift"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-330",
+    "title": "2 bed apartment for rent, Lake City",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Lake City",
+    "size_marla": null,
+    "size_sqft": 1000,
+    "bedrooms": 2,
+    "price_pkr": 45000,
+    "features": [
+      "balcony",
+      "park facing",
+      "standby generator"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-331",
+    "title": "1 kanal plot, Lake City",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Lahore",
+    "area": "Lake City",
+    "size_marla": 20.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 27700000,
+    "features": [
+      "all dues clear",
+      "utility charges paid"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-332",
+    "title": "10 marla plot, Lake City",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Lahore",
+    "area": "Lake City",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 13900000,
+    "features": [
+      "all dues clear",
+      "utility charges paid"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-333",
+    "title": "800 sq ft shop for rent, Lake City",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Lahore",
+    "area": "Lake City",
+    "size_marla": null,
+    "size_sqft": 800,
+    "bedrooms": null,
+    "price_pkr": 170000,
+    "features": [
+      "glass front",
+      "main road facing"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-334",
+    "title": "1500 sq ft office for sale, Lake City",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Lahore",
+    "area": "Lake City",
+    "size_marla": null,
+    "size_sqft": 1500,
+    "bedrooms": null,
+    "price_pkr": 27000000,
+    "features": [
+      "glass front",
+      "lift",
+      "reserved parking"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-335",
+    "title": "1 kanal house, Askari 11",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Askari 11",
+    "size_marla": 20.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 73000000,
+    "features": [
+      "UPS wiring",
+      "boring water"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-336",
+    "title": "10 marla house, Askari 11",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Askari 11",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 28000000,
+    "features": [
+      "basement",
+      "boring water",
+      "car parking for 1",
+      "gas connection"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-337",
+    "title": "3 marla house, Askari 11",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Askari 11",
+    "size_marla": 3.0,
+    "size_sqft": null,
+    "bedrooms": 2,
+    "price_pkr": 7000000,
+    "features": [
+      "car parking for 1",
+      "corner plot",
+      "drawing room",
+      "newly renovated"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-338",
+    "title": "12 marla house for rent, Askari 11",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Askari 11",
+    "size_marla": 12.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 120000,
+    "features": [
+      "near park",
+      "solar panels"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-339",
+    "title": "1 kanal house for rent, Askari 11",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Askari 11",
+    "size_marla": 20.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 230000,
+    "features": [
+      "car parking for 1",
+      "drawing room"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-340",
+    "title": "3 bed apartment, Askari 11",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Askari 11",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 15400000,
+    "features": [
+      "24/7 security",
+      "balcony",
+      "newly renovated",
+      "reserved parking"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-341",
+    "title": "2 bed apartment, Askari 11",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Askari 11",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": 2,
+    "price_pkr": 12100000,
+    "features": [
+      "CCTV",
+      "gym",
+      "sea view"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-342",
+    "title": "1 bed apartment for rent, Askari 11",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Askari 11",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 25000,
+    "features": [
+      "24/7 security",
+      "gym",
+      "newly renovated"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-343",
+    "title": "3 bed apartment for rent, Askari 11",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Askari 11",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 65000,
+    "features": [
+      "24/7 security",
+      "balcony",
+      "gas connection"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-344",
+    "title": "10 marla plot, Askari 11",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Lahore",
+    "area": "Askari 11",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 12000000,
+    "features": [
+      "corner plot",
+      "park facing"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-345",
+    "title": "1 kanal plot, Askari 11",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Lahore",
+    "area": "Askari 11",
+    "size_marla": 20.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 27200000,
+    "features": [
+      "corner plot",
+      "utility charges paid"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-346",
+    "title": "800 sq ft shop for rent, Askari 11",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Lahore",
+    "area": "Askari 11",
+    "size_marla": null,
+    "size_sqft": 800,
+    "bedrooms": null,
+    "price_pkr": 150000,
+    "features": [
+      "main road facing",
+      "standby generator"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-347",
+    "title": "1500 sq ft office for sale, Askari 11",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Lahore",
+    "area": "Askari 11",
+    "size_marla": null,
+    "size_sqft": 1500,
+    "bedrooms": null,
+    "price_pkr": 30500000,
+    "features": [
+      "glass front",
+      "main road facing",
+      "reserved parking"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-348",
+    "title": "2 kanal house, Faisal Town",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Faisal Town",
+    "size_marla": 40.0,
+    "size_sqft": null,
+    "bedrooms": 6,
+    "price_pkr": 132000000,
+    "features": [
+      "UPS wiring",
+      "drawing room",
+      "lawn",
+      "servant quarters"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-349",
+    "title": "7 marla house, Faisal Town",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Faisal Town",
+    "size_marla": 7.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 19500000,
+    "features": [
+      "car parking for 2",
+      "drawing room",
+      "solar panels"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-350",
+    "title": "12 marla house, Faisal Town",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Faisal Town",
+    "size_marla": 12.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 31000000,
+    "features": [
+      "basement",
+      "corner plot",
+      "solar panels"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-351",
+    "title": "1 kanal house for rent, Faisal Town",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Faisal Town",
+    "size_marla": 20.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 175000,
+    "features": [
+      "corner plot",
+      "near mosque",
+      "servant quarters"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-352",
+    "title": "3 marla house for rent, Faisal Town",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Lahore",
+    "area": "Faisal Town",
+    "size_marla": 3.0,
+    "size_sqft": null,
+    "bedrooms": 2,
+    "price_pkr": 30000,
+    "features": [
+      "corner plot",
+      "near main road"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-353",
+    "title": "3 bed apartment, Faisal Town",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Faisal Town",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 13600000,
+    "features": [
+      "gas connection",
+      "newly renovated"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-354",
+    "title": "1 bed apartment, Faisal Town",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Faisal Town",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 4700000,
+    "features": [
+      "CCTV",
+      "gym"
+    ],
+    "agent_id": "S-06",
+    "status": "sold"
+  },
+  {
+    "id": "P-355",
+    "title": "1 bed apartment for rent, Faisal Town",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Faisal Town",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 25000,
+    "features": [
+      "gas connection",
+      "near market"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-356",
+    "title": "3 bed apartment for rent, Faisal Town",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Lahore",
+    "area": "Faisal Town",
+    "size_marla": null,
+    "size_sqft": 1900,
+    "bedrooms": 3,
+    "price_pkr": 60000,
+    "features": [
+      "CCTV",
+      "lift",
+      "newly renovated"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-357",
+    "title": "1 kanal plot, Faisal Town",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Lahore",
+    "area": "Faisal Town",
+    "size_marla": 20.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 22000000,
+    "features": [
+      "all dues clear",
+      "corner plot"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-358",
+    "title": "5 marla plot, Faisal Town",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Lahore",
+    "area": "Faisal Town",
+    "size_marla": 5.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 7000000,
+    "features": [
+      "park facing",
+      "possession available"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-359",
+    "title": "400 sq ft shop for rent, Faisal Town",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Lahore",
+    "area": "Faisal Town",
+    "size_marla": null,
+    "size_sqft": 400,
+    "bedrooms": null,
+    "price_pkr": 55000,
+    "features": [
+      "24/7 security",
+      "lift"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-360",
+    "title": "800 sq ft office for sale, Faisal Town",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Lahore",
+    "area": "Faisal Town",
+    "size_marla": null,
+    "size_sqft": 800,
+    "bedrooms": null,
+    "price_pkr": 15000000,
+    "features": [
+      "glass front",
+      "main road facing",
+      "standby generator"
+    ],
+    "agent_id": "S-06",
+    "status": "available"
+  },
+  {
+    "id": "P-361",
+    "title": "10 marla house, F-7",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "F-7",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 66500000,
+    "features": [
+      "car parking for 2",
+      "solar panels"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-362",
+    "title": "8 marla house, F-7",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "F-7",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 67500000,
+    "features": [
+      "car parking for 2",
+      "near mosque"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-363",
+    "title": "5 marla house, F-7",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "F-7",
+    "size_marla": 5.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 29000000,
+    "features": [
+      "gas connection",
+      "near mosque"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-364",
+    "title": "7 marla house for rent, F-7",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "F-7",
+    "size_marla": 7.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 175000,
+    "features": [
+      "UPS wiring",
+      "boring water"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-365",
+    "title": "3 marla house for rent, F-7",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "F-7",
+    "size_marla": 3.0,
+    "size_sqft": null,
+    "bedrooms": 2,
+    "price_pkr": 90000,
+    "features": [
+      "boring water",
+      "newly renovated"
+    ],
+    "agent_id": "S-07",
+    "status": "rented"
+  },
+  {
+    "id": "P-366",
+    "title": "2 bed apartment, F-7",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "F-7",
+    "size_marla": null,
+    "size_sqft": 1000,
+    "bedrooms": 2,
+    "price_pkr": 20900000,
+    "features": [
+      "CCTV",
+      "park facing",
+      "reserved parking",
+      "standby generator"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-367",
+    "title": "3 bed apartment, F-7",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "F-7",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 45400000,
+    "features": [
+      "CCTV",
+      "newly renovated",
+      "reserved parking"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-368",
+    "title": "2 bed apartment for rent, F-7",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "F-7",
+    "size_marla": null,
+    "size_sqft": 1000,
+    "bedrooms": 2,
+    "price_pkr": 95000,
+    "features": [
+      "24/7 security",
+      "CCTV"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-369",
+    "title": "3 bed apartment for rent, F-7",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "F-7",
+    "size_marla": null,
+    "size_sqft": 1900,
+    "bedrooms": 3,
+    "price_pkr": 165000,
+    "features": [
+      "near market",
+      "park facing"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-370",
+    "title": "1 kanal plot, F-7",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Islamabad",
+    "area": "F-7",
+    "size_marla": 20.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 62200000,
+    "features": [
+      "corner plot",
+      "possession available"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-371",
+    "title": "5 marla plot, F-7",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Islamabad",
+    "area": "F-7",
+    "size_marla": 5.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 18100000,
+    "features": [
+      "all dues clear",
+      "utility charges paid"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-372",
+    "title": "600 sq ft shop for rent, F-7",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Islamabad",
+    "area": "F-7",
+    "size_marla": null,
+    "size_sqft": 600,
+    "bedrooms": null,
+    "price_pkr": 310000,
+    "features": [
+      "glass front",
+      "main road facing"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-373",
+    "title": "1500 sq ft office for sale, F-7",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Islamabad",
+    "area": "F-7",
+    "size_marla": null,
+    "size_sqft": 1500,
+    "bedrooms": null,
+    "price_pkr": 63000000,
+    "features": [
+      "lift",
+      "main road facing",
+      "reserved parking"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-374",
+    "title": "8 marla house, E-11",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "E-11",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 32500000,
+    "features": [
+      "UPS wiring",
+      "corner plot",
+      "newly renovated",
+      "servant quarters"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-375",
+    "title": "1 kanal house, E-11",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "E-11",
+    "size_marla": 20.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 75500000,
+    "features": [
+      "car parking for 1",
+      "corner plot",
+      "gas connection",
+      "near main road"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-376",
+    "title": "7 marla house, E-11",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "E-11",
+    "size_marla": 7.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 31000000,
+    "features": [
+      "corner plot",
+      "lawn",
+      "servant quarters",
+      "solar panels"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-377",
+    "title": "3 marla house for rent, E-11",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "E-11",
+    "size_marla": 3.0,
+    "size_sqft": null,
+    "bedrooms": 2,
+    "price_pkr": 50000,
+    "features": [
+      "double kitchen",
+      "gas connection",
+      "near main road"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-378",
+    "title": "8 marla house for rent, E-11",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "E-11",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 90000,
+    "features": [
+      "car parking for 2",
+      "servant quarters"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-379",
+    "title": "4 bed apartment, E-11",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "E-11",
+    "size_marla": null,
+    "size_sqft": 2600,
+    "bedrooms": 4,
+    "price_pkr": 45200000,
+    "features": [
+      "CCTV",
+      "near market",
+      "reserved parking"
+    ],
+    "agent_id": "S-07",
+    "status": "sold"
+  },
+  {
+    "id": "P-380",
+    "title": "2 bed apartment, E-11",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "E-11",
+    "size_marla": null,
+    "size_sqft": 1000,
+    "bedrooms": 2,
+    "price_pkr": 10900000,
+    "features": [
+      "24/7 security",
+      "gym",
+      "reserved parking"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-381",
+    "title": "1 bed apartment for rent, E-11",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "E-11",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 30000,
+    "features": [
+      "near market",
+      "standby generator"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-382",
+    "title": "2 bed apartment for rent, E-11",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "E-11",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": 2,
+    "price_pkr": 60000,
+    "features": [
+      "balcony",
+      "lift",
+      "standby generator"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-383",
+    "title": "1 kanal plot, E-11",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Islamabad",
+    "area": "E-11",
+    "size_marla": 20.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 30600000,
+    "features": [
+      "corner plot",
+      "possession available"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-384",
+    "title": "10 marla plot, E-11",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Islamabad",
+    "area": "E-11",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 18600000,
+    "features": [
+      "corner plot",
+      "park facing"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-385",
+    "title": "600 sq ft shop for rent, E-11",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Islamabad",
+    "area": "E-11",
+    "size_marla": null,
+    "size_sqft": 600,
+    "bedrooms": null,
+    "price_pkr": 165000,
+    "features": [
+      "glass front",
+      "standby generator"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-386",
+    "title": "2500 sq ft office for sale, E-11",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Islamabad",
+    "area": "E-11",
+    "size_marla": null,
+    "size_sqft": 2500,
+    "bedrooms": null,
+    "price_pkr": 62000000,
+    "features": [
+      "24/7 security",
+      "ground floor",
+      "standby generator"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-387",
+    "title": "3 marla house, Bahria Enclave",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "Bahria Enclave",
+    "size_marla": 3.0,
+    "size_sqft": null,
+    "bedrooms": 2,
+    "price_pkr": 8000000,
+    "features": [
+      "basement",
+      "car parking for 1",
+      "double kitchen",
+      "gas connection"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-388",
+    "title": "12 marla house, Bahria Enclave",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "Bahria Enclave",
+    "size_marla": 12.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 37500000,
+    "features": [
+      "boring water",
+      "car parking for 2",
+      "double kitchen"
+    ],
+    "agent_id": "S-07",
+    "status": "sold"
+  },
+  {
+    "id": "P-389",
+    "title": "10 marla house, Bahria Enclave",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "Bahria Enclave",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 27500000,
+    "features": [
+      "double kitchen",
+      "near main road"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-390",
+    "title": "5 marla house for rent, Bahria Enclave",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "Bahria Enclave",
+    "size_marla": 5.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 45000,
+    "features": [
+      "corner plot",
+      "lawn",
+      "solar panels"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-391",
+    "title": "3 marla house for rent, Bahria Enclave",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "Bahria Enclave",
+    "size_marla": 3.0,
+    "size_sqft": null,
+    "bedrooms": 2,
+    "price_pkr": 30000,
+    "features": [
+      "UPS wiring",
+      "basement",
+      "servant quarters"
+    ],
+    "agent_id": "S-07",
+    "status": "rented"
+  },
+  {
+    "id": "P-392",
+    "title": "2 bed apartment, Bahria Enclave",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "Bahria Enclave",
+    "size_marla": null,
+    "size_sqft": 1000,
+    "bedrooms": 2,
+    "price_pkr": 7500000,
+    "features": [
+      "24/7 security",
+      "CCTV",
+      "lift",
+      "sea view"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-393",
+    "title": "2 bed apartment, Bahria Enclave",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "Bahria Enclave",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": 2,
+    "price_pkr": 11300000,
+    "features": [
+      "CCTV",
+      "park facing"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-394",
+    "title": "1 bed apartment for rent, Bahria Enclave",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "Bahria Enclave",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 25000,
+    "features": [
+      "24/7 security",
+      "CCTV",
+      "gas connection"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-395",
+    "title": "2 bed apartment for rent, Bahria Enclave",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "Bahria Enclave",
+    "size_marla": null,
+    "size_sqft": 1000,
+    "bedrooms": 2,
+    "price_pkr": 35000,
+    "features": [
+      "gym",
+      "lift",
+      "newly renovated"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-396",
+    "title": "5 marla plot, Bahria Enclave",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Islamabad",
+    "area": "Bahria Enclave",
+    "size_marla": 5.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 6100000,
+    "features": [
+      "corner plot",
+      "possession available"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-397",
+    "title": "1 kanal plot, Bahria Enclave",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Islamabad",
+    "area": "Bahria Enclave",
+    "size_marla": 20.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 22100000,
+    "features": [
+      "possession available",
+      "utility charges paid"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-398",
+    "title": "600 sq ft shop for rent, Bahria Enclave",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Islamabad",
+    "area": "Bahria Enclave",
+    "size_marla": null,
+    "size_sqft": 600,
+    "bedrooms": null,
+    "price_pkr": 90000,
+    "features": [
+      "main road facing",
+      "reserved parking"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-399",
+    "title": "800 sq ft office for sale, Bahria Enclave",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Islamabad",
+    "area": "Bahria Enclave",
+    "size_marla": null,
+    "size_sqft": 800,
+    "bedrooms": null,
+    "price_pkr": 13500000,
+    "features": [
+      "24/7 security",
+      "glass front",
+      "main road facing"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-400",
+    "title": "7 marla house, G-13",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "G-13",
+    "size_marla": 7.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 21500000,
+    "features": [
+      "car parking for 1",
+      "near mosque"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-401",
+    "title": "10 marla house, G-13",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "G-13",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 34500000,
+    "features": [
+      "lawn",
+      "near park"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-402",
+    "title": "12 marla house, G-13",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "G-13",
+    "size_marla": 12.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 39000000,
+    "features": [
+      "double kitchen",
+      "drawing room"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-403",
+    "title": "7 marla house for rent, G-13",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "G-13",
+    "size_marla": 7.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 55000,
+    "features": [
+      "gas connection",
+      "servant quarters"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-404",
+    "title": "3 marla house for rent, G-13",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "G-13",
+    "size_marla": 3.0,
+    "size_sqft": null,
+    "bedrooms": 2,
+    "price_pkr": 35000,
+    "features": [
+      "boring water",
+      "double kitchen",
+      "lawn"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-405",
+    "title": "3 bed apartment, G-13",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "G-13",
+    "size_marla": null,
+    "size_sqft": 1900,
+    "bedrooms": 3,
+    "price_pkr": 21000000,
+    "features": [
+      "balcony",
+      "lift"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-406",
+    "title": "3 bed apartment, G-13",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "G-13",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 18400000,
+    "features": [
+      "gas connection",
+      "gym",
+      "sea view"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-407",
+    "title": "2 bed apartment for rent, G-13",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "G-13",
+    "size_marla": null,
+    "size_sqft": 1000,
+    "bedrooms": 2,
+    "price_pkr": 30000,
+    "features": [
+      "balcony",
+      "sea view",
+      "standby generator"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-408",
+    "title": "2 bed apartment for rent, G-13",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "G-13",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": 2,
+    "price_pkr": 40000,
+    "features": [
+      "CCTV",
+      "balcony",
+      "park facing"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-409",
+    "title": "5 marla plot, G-13",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Islamabad",
+    "area": "G-13",
+    "size_marla": 5.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 7200000,
+    "features": [
+      "near main boulevard",
+      "utility charges paid"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-410",
+    "title": "8 marla plot, G-13",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Islamabad",
+    "area": "G-13",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 10500000,
+    "features": [
+      "near main boulevard",
+      "possession available"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-411",
+    "title": "600 sq ft shop for rent, G-13",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Islamabad",
+    "area": "G-13",
+    "size_marla": null,
+    "size_sqft": 600,
+    "bedrooms": null,
+    "price_pkr": 90000,
+    "features": [
+      "lift",
+      "standby generator"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-412",
+    "title": "2500 sq ft office for sale, G-13",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Islamabad",
+    "area": "G-13",
+    "size_marla": null,
+    "size_sqft": 2500,
+    "bedrooms": null,
+    "price_pkr": 37500000,
+    "features": [
+      "main road facing",
+      "reserved parking",
+      "standby generator"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-413",
+    "title": "8 marla house, F-11",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "F-11",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 53500000,
+    "features": [
+      "boring water",
+      "lawn",
+      "near park",
+      "servant quarters"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-414",
+    "title": "5 marla house, F-11",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "F-11",
+    "size_marla": 5.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 23000000,
+    "features": [
+      "UPS wiring",
+      "corner plot",
+      "double kitchen",
+      "newly renovated"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-415",
+    "title": "1 kanal house, F-11",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "F-11",
+    "size_marla": 20.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 125500000,
+    "features": [
+      "boring water",
+      "near main road"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-416",
+    "title": "10 marla house for rent, F-11",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "F-11",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 185000,
+    "features": [
+      "UPS wiring",
+      "corner plot"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-417",
+    "title": "8 marla house for rent, F-11",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "F-11",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 170000,
+    "features": [
+      "near main road",
+      "servant quarters"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-418",
+    "title": "3 bed apartment, F-11",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "F-11",
+    "size_marla": null,
+    "size_sqft": 1900,
+    "bedrooms": 3,
+    "price_pkr": 40200000,
+    "features": [
+      "CCTV",
+      "balcony",
+      "gym"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-419",
+    "title": "3 bed apartment, F-11",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "F-11",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 33100000,
+    "features": [
+      "lift",
+      "near market"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-420",
+    "title": "2 bed apartment for rent, F-11",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "F-11",
+    "size_marla": null,
+    "size_sqft": 1000,
+    "bedrooms": 2,
+    "price_pkr": 65000,
+    "features": [
+      "lift",
+      "newly renovated"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-421",
+    "title": "3 bed apartment for rent, F-11",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "F-11",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 135000,
+    "features": [
+      "24/7 security",
+      "gas connection",
+      "newly renovated"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-422",
+    "title": "1 kanal plot, F-11",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Islamabad",
+    "area": "F-11",
+    "size_marla": 20.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 45400000,
+    "features": [
+      "all dues clear",
+      "possession available"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-423",
+    "title": "5 marla plot, F-11",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Islamabad",
+    "area": "F-11",
+    "size_marla": 5.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 14200000,
+    "features": [
+      "near main boulevard",
+      "possession available"
+    ],
+    "agent_id": "S-07",
+    "status": "sold"
+  },
+  {
+    "id": "P-424",
+    "title": "400 sq ft shop for rent, F-11",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Islamabad",
+    "area": "F-11",
+    "size_marla": null,
+    "size_sqft": 400,
+    "bedrooms": null,
+    "price_pkr": 125000,
+    "features": [
+      "main road facing",
+      "standby generator"
+    ],
+    "agent_id": "S-07",
+    "status": "rented"
+  },
+  {
+    "id": "P-425",
+    "title": "800 sq ft office for sale, F-11",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Islamabad",
+    "area": "F-11",
+    "size_marla": null,
+    "size_sqft": 800,
+    "bedrooms": null,
+    "price_pkr": 30000000,
+    "features": [
+      "24/7 security",
+      "lift",
+      "standby generator"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-426",
+    "title": "10 marla house, G-11",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "G-11",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 34000000,
+    "features": [
+      "double kitchen",
+      "drawing room",
+      "gas connection",
+      "near main road"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-427",
+    "title": "7 marla house, G-11",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "G-11",
+    "size_marla": 7.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 22500000,
+    "features": [
+      "double kitchen",
+      "newly renovated"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-428",
+    "title": "5 marla house, G-11",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "G-11",
+    "size_marla": 5.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 17000000,
+    "features": [
+      "gas connection",
+      "near park",
+      "solar panels"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-429",
+    "title": "8 marla house for rent, G-11",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "G-11",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 80000,
+    "features": [
+      "boring water",
+      "near mosque",
+      "newly renovated"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-430",
+    "title": "10 marla house for rent, G-11",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "G-11",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 115000,
+    "features": [
+      "UPS wiring",
+      "double kitchen",
+      "lawn"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-431",
+    "title": "2 bed apartment, G-11",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "G-11",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": 2,
+    "price_pkr": 13800000,
+    "features": [
+      "near market",
+      "park facing",
+      "reserved parking",
+      "sea view"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-432",
+    "title": "3 bed apartment, G-11",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "G-11",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 22700000,
+    "features": [
+      "gym",
+      "newly renovated"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-433",
+    "title": "2 bed apartment for rent, G-11",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "G-11",
+    "size_marla": null,
+    "size_sqft": 1000,
+    "bedrooms": 2,
+    "price_pkr": 40000,
+    "features": [
+      "CCTV",
+      "sea view"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-434",
+    "title": "3 bed apartment for rent, G-11",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "G-11",
+    "size_marla": null,
+    "size_sqft": 1900,
+    "bedrooms": 3,
+    "price_pkr": 95000,
+    "features": [
+      "park facing",
+      "reserved parking"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-435",
+    "title": "8 marla plot, G-11",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Islamabad",
+    "area": "G-11",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 11400000,
+    "features": [
+      "corner plot",
+      "possession available"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-436",
+    "title": "10 marla plot, G-11",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Islamabad",
+    "area": "G-11",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 15000000,
+    "features": [
+      "near main boulevard",
+      "possession available"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-437",
+    "title": "250 sq ft shop for rent, G-11",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Islamabad",
+    "area": "G-11",
+    "size_marla": null,
+    "size_sqft": 250,
+    "bedrooms": null,
+    "price_pkr": 65000,
+    "features": [
+      "glass front",
+      "ground floor"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-438",
+    "title": "1500 sq ft office for sale, G-11",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Islamabad",
+    "area": "G-11",
+    "size_marla": null,
+    "size_sqft": 1500,
+    "bedrooms": null,
+    "price_pkr": 29500000,
+    "features": [
+      "ground floor",
+      "main road facing",
+      "standby generator"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-439",
+    "title": "12 marla house, DHA Phase 2 Islamabad",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "DHA Phase 2 Islamabad",
+    "size_marla": 12.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 46500000,
+    "features": [
+      "boring water",
+      "drawing room",
+      "solar panels"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-440",
+    "title": "8 marla house, DHA Phase 2 Islamabad",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "DHA Phase 2 Islamabad",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 27500000,
+    "features": [
+      "UPS wiring",
+      "near main road"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-441",
+    "title": "7 marla house, DHA Phase 2 Islamabad",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "DHA Phase 2 Islamabad",
+    "size_marla": 7.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 26000000,
+    "features": [
+      "car parking for 1",
+      "car parking for 2",
+      "near park",
+      "servant quarters"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-442",
+    "title": "8 marla house for rent, DHA Phase 2 Islamabad",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "DHA Phase 2 Islamabad",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 90000,
+    "features": [
+      "UPS wiring",
+      "car parking for 2",
+      "near main road"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-443",
+    "title": "10 marla house for rent, DHA Phase 2 Islamabad",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "DHA Phase 2 Islamabad",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 120000,
+    "features": [
+      "drawing room",
+      "near mosque",
+      "servant quarters"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-444",
+    "title": "1 bed apartment, DHA Phase 2 Islamabad",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "DHA Phase 2 Islamabad",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 6000000,
+    "features": [
+      "CCTV",
+      "gas connection",
+      "gym"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-445",
+    "title": "4 bed apartment, DHA Phase 2 Islamabad",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "DHA Phase 2 Islamabad",
+    "size_marla": null,
+    "size_sqft": 2600,
+    "bedrooms": 4,
+    "price_pkr": 35900000,
+    "features": [
+      "lift",
+      "standby generator"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-446",
+    "title": "2 bed apartment for rent, DHA Phase 2 Islamabad",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "DHA Phase 2 Islamabad",
+    "size_marla": null,
+    "size_sqft": 1000,
+    "bedrooms": 2,
+    "price_pkr": 50000,
+    "features": [
+      "balcony",
+      "lift",
+      "sea view"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-447",
+    "title": "1 bed apartment for rent, DHA Phase 2 Islamabad",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "DHA Phase 2 Islamabad",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 25000,
+    "features": [
+      "gym",
+      "park facing"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-448",
+    "title": "5 marla plot, DHA Phase 2 Islamabad",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Islamabad",
+    "area": "DHA Phase 2 Islamabad",
+    "size_marla": 5.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 7700000,
+    "features": [
+      "all dues clear",
+      "utility charges paid"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-449",
+    "title": "10 marla plot, DHA Phase 2 Islamabad",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Islamabad",
+    "area": "DHA Phase 2 Islamabad",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 18500000,
+    "features": [
+      "possession available",
+      "utility charges paid"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-450",
+    "title": "600 sq ft shop for rent, DHA Phase 2 Islamabad",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Islamabad",
+    "area": "DHA Phase 2 Islamabad",
+    "size_marla": null,
+    "size_sqft": 600,
+    "bedrooms": null,
+    "price_pkr": 145000,
+    "features": [
+      "24/7 security",
+      "reserved parking"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-451",
+    "title": "800 sq ft office for sale, DHA Phase 2 Islamabad",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Islamabad",
+    "area": "DHA Phase 2 Islamabad",
+    "size_marla": null,
+    "size_sqft": 800,
+    "bedrooms": null,
+    "price_pkr": 17000000,
+    "features": [
+      "24/7 security",
+      "reserved parking",
+      "standby generator"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-452",
+    "title": "8 marla house, B-17",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "B-17",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 17500000,
+    "features": [
+      "near main road",
+      "servant quarters"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-453",
+    "title": "10 marla house, B-17",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "B-17",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 23500000,
+    "features": [
+      "basement",
+      "servant quarters"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-454",
+    "title": "12 marla house, B-17",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "B-17",
+    "size_marla": 12.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 26000000,
+    "features": [
+      "UPS wiring",
+      "car parking for 1",
+      "corner plot",
+      "near mosque"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-455",
+    "title": "12 marla house for rent, B-17",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "B-17",
+    "size_marla": 12.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 95000,
+    "features": [
+      "boring water",
+      "servant quarters",
+      "solar panels"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-456",
+    "title": "5 marla house for rent, B-17",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Islamabad",
+    "area": "B-17",
+    "size_marla": 5.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 30000,
+    "features": [
+      "near mosque",
+      "newly renovated",
+      "servant quarters"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-457",
+    "title": "1 bed apartment, B-17",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "B-17",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 3400000,
+    "features": [
+      "balcony",
+      "park facing",
+      "reserved parking"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-458",
+    "title": "3 bed apartment, B-17",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "B-17",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 12600000,
+    "features": [
+      "balcony",
+      "gas connection",
+      "lift",
+      "newly renovated"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-459",
+    "title": "3 bed apartment for rent, B-17",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "B-17",
+    "size_marla": null,
+    "size_sqft": 1900,
+    "bedrooms": 3,
+    "price_pkr": 55000,
+    "features": [
+      "CCTV",
+      "gas connection",
+      "gym"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-460",
+    "title": "1 bed apartment for rent, B-17",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Islamabad",
+    "area": "B-17",
+    "size_marla": null,
+    "size_sqft": 650,
+    "bedrooms": 1,
+    "price_pkr": 20000,
+    "features": [
+      "gas connection",
+      "reserved parking"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-461",
+    "title": "10 marla plot, B-17",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Islamabad",
+    "area": "B-17",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 7700000,
+    "features": [
+      "all dues clear",
+      "near main boulevard"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-462",
+    "title": "8 marla plot, B-17",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Islamabad",
+    "area": "B-17",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 6400000,
+    "features": [
+      "park facing",
+      "utility charges paid"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-463",
+    "title": "400 sq ft shop for rent, B-17",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Islamabad",
+    "area": "B-17",
+    "size_marla": null,
+    "size_sqft": 400,
+    "bedrooms": null,
+    "price_pkr": 45000,
+    "features": [
+      "24/7 security",
+      "reserved parking"
+    ],
+    "agent_id": "S-07",
+    "status": "rented"
+  },
+  {
+    "id": "P-464",
+    "title": "1500 sq ft office for sale, B-17",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Islamabad",
+    "area": "B-17",
+    "size_marla": null,
+    "size_sqft": 1500,
+    "bedrooms": null,
+    "price_pkr": 16500000,
+    "features": [
+      "glass front",
+      "lift",
+      "standby generator"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-465",
+    "title": "5 marla house, Bahria Town Phase 8",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Rawalpindi",
+    "area": "Bahria Town Phase 8",
+    "size_marla": 5.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 12000000,
+    "features": [
+      "corner plot",
+      "gas connection",
+      "newly renovated"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-466",
+    "title": "12 marla house, Bahria Town Phase 8",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Rawalpindi",
+    "area": "Bahria Town Phase 8",
+    "size_marla": 12.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 29500000,
+    "features": [
+      "boring water",
+      "near main road",
+      "newly renovated"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-467",
+    "title": "7 marla house, Bahria Town Phase 8",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Rawalpindi",
+    "area": "Bahria Town Phase 8",
+    "size_marla": 7.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 19500000,
+    "features": [
+      "basement",
+      "car parking for 1",
+      "double kitchen",
+      "near mosque"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-468",
+    "title": "12 marla house for rent, Bahria Town Phase 8",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Rawalpindi",
+    "area": "Bahria Town Phase 8",
+    "size_marla": 12.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 105000,
+    "features": [
+      "gas connection",
+      "lawn",
+      "near park"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-469",
+    "title": "5 marla house for rent, Bahria Town Phase 8",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Rawalpindi",
+    "area": "Bahria Town Phase 8",
+    "size_marla": 5.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 50000,
+    "features": [
+      "car parking for 2",
+      "near park"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-470",
+    "title": "3 bed apartment, Bahria Town Phase 8",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Rawalpindi",
+    "area": "Bahria Town Phase 8",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 15900000,
+    "features": [
+      "24/7 security",
+      "balcony",
+      "standby generator"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-471",
+    "title": "3 bed apartment, Bahria Town Phase 8",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Rawalpindi",
+    "area": "Bahria Town Phase 8",
+    "size_marla": null,
+    "size_sqft": 1900,
+    "bedrooms": 3,
+    "price_pkr": 20300000,
+    "features": [
+      "balcony",
+      "sea view",
+      "standby generator"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-472",
+    "title": "3 bed apartment for rent, Bahria Town Phase 8",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Rawalpindi",
+    "area": "Bahria Town Phase 8",
+    "size_marla": null,
+    "size_sqft": 1600,
+    "bedrooms": 3,
+    "price_pkr": 55000,
+    "features": [
+      "park facing",
+      "reserved parking"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-473",
+    "title": "2 bed apartment for rent, Bahria Town Phase 8",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Rawalpindi",
+    "area": "Bahria Town Phase 8",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": 2,
+    "price_pkr": 40000,
+    "features": [
+      "balcony",
+      "sea view",
+      "standby generator"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-474",
+    "title": "8 marla plot, Bahria Town Phase 8",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Rawalpindi",
+    "area": "Bahria Town Phase 8",
+    "size_marla": 8.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 8500000,
+    "features": [
+      "all dues clear",
+      "park facing"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-475",
+    "title": "5 marla plot, Bahria Town Phase 8",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Rawalpindi",
+    "area": "Bahria Town Phase 8",
+    "size_marla": 5.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 6400000,
+    "features": [
+      "all dues clear",
+      "park facing"
+    ],
+    "agent_id": "S-07",
+    "status": "sold"
+  },
+  {
+    "id": "P-476",
+    "title": "400 sq ft shop for rent, Bahria Town Phase 8",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Rawalpindi",
+    "area": "Bahria Town Phase 8",
+    "size_marla": null,
+    "size_sqft": 400,
+    "bedrooms": null,
+    "price_pkr": 70000,
+    "features": [
+      "glass front",
+      "standby generator"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-477",
+    "title": "2500 sq ft office for sale, Bahria Town Phase 8",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Rawalpindi",
+    "area": "Bahria Town Phase 8",
+    "size_marla": null,
+    "size_sqft": 2500,
+    "bedrooms": null,
+    "price_pkr": 42500000,
+    "features": [
+      "24/7 security",
+      "glass front",
+      "standby generator"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-478",
+    "title": "2 kanal house, Saddar Rawalpindi",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Rawalpindi",
+    "area": "Saddar Rawalpindi",
+    "size_marla": 40.0,
+    "size_sqft": null,
+    "bedrooms": 6,
+    "price_pkr": 117000000,
+    "features": [
+      "boring water",
+      "near mosque",
+      "solar panels"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-479",
+    "title": "10 marla house, Saddar Rawalpindi",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Rawalpindi",
+    "area": "Saddar Rawalpindi",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 30000000,
+    "features": [
+      "boring water",
+      "drawing room",
+      "newly renovated",
+      "servant quarters"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-480",
+    "title": "7 marla house, Saddar Rawalpindi",
+    "listing_type": "sale",
+    "property_type": "house",
+    "city": "Rawalpindi",
+    "area": "Saddar Rawalpindi",
+    "size_marla": 7.0,
+    "size_sqft": null,
+    "bedrooms": 3,
+    "price_pkr": 14500000,
+    "features": [
+      "corner plot",
+      "double kitchen",
+      "drawing room"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-481",
+    "title": "10 marla house for rent, Saddar Rawalpindi",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Rawalpindi",
+    "area": "Saddar Rawalpindi",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": 4,
+    "price_pkr": 75000,
+    "features": [
+      "car parking for 2",
+      "near main road",
+      "near park"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-482",
+    "title": "1 kanal house for rent, Saddar Rawalpindi",
+    "listing_type": "rent",
+    "property_type": "house",
+    "city": "Rawalpindi",
+    "area": "Saddar Rawalpindi",
+    "size_marla": 20.0,
+    "size_sqft": null,
+    "bedrooms": 5,
+    "price_pkr": 175000,
+    "features": [
+      "car parking for 1",
+      "lawn",
+      "near main road"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-483",
+    "title": "2 bed apartment, Saddar Rawalpindi",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Rawalpindi",
+    "area": "Saddar Rawalpindi",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": 2,
+    "price_pkr": 10400000,
+    "features": [
+      "near market",
+      "park facing",
+      "standby generator"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-484",
+    "title": "4 bed apartment, Saddar Rawalpindi",
+    "listing_type": "sale",
+    "property_type": "apartment",
+    "city": "Rawalpindi",
+    "area": "Saddar Rawalpindi",
+    "size_marla": null,
+    "size_sqft": 2600,
+    "bedrooms": 4,
+    "price_pkr": 30500000,
+    "features": [
+      "near market",
+      "sea view"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-485",
+    "title": "2 bed apartment for rent, Saddar Rawalpindi",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Rawalpindi",
+    "area": "Saddar Rawalpindi",
+    "size_marla": null,
+    "size_sqft": 1000,
+    "bedrooms": 2,
+    "price_pkr": 25000,
+    "features": [
+      "park facing",
+      "reserved parking"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-486",
+    "title": "3 bed apartment for rent, Saddar Rawalpindi",
+    "listing_type": "rent",
+    "property_type": "apartment",
+    "city": "Rawalpindi",
+    "area": "Saddar Rawalpindi",
+    "size_marla": null,
+    "size_sqft": 1900,
+    "bedrooms": 3,
+    "price_pkr": 70000,
+    "features": [
+      "gas connection",
+      "park facing"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-487",
+    "title": "10 marla plot, Saddar Rawalpindi",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Rawalpindi",
+    "area": "Saddar Rawalpindi",
+    "size_marla": 10.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 9700000,
+    "features": [
+      "near main boulevard",
+      "utility charges paid"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-488",
+    "title": "1 kanal plot, Saddar Rawalpindi",
+    "listing_type": "sale",
+    "property_type": "plot",
+    "city": "Rawalpindi",
+    "area": "Saddar Rawalpindi",
+    "size_marla": 20.0,
+    "size_sqft": null,
+    "bedrooms": null,
+    "price_pkr": 26400000,
+    "features": [
+      "park facing",
+      "utility charges paid"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-489",
+    "title": "250 sq ft shop for rent, Saddar Rawalpindi",
+    "listing_type": "rent",
+    "property_type": "commercial",
+    "city": "Rawalpindi",
+    "area": "Saddar Rawalpindi",
+    "size_marla": null,
+    "size_sqft": 250,
+    "bedrooms": null,
+    "price_pkr": 35000,
+    "features": [
+      "24/7 security",
+      "standby generator"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  },
+  {
+    "id": "P-490",
+    "title": "1200 sq ft office for sale, Saddar Rawalpindi",
+    "listing_type": "sale",
+    "property_type": "commercial",
+    "city": "Rawalpindi",
+    "area": "Saddar Rawalpindi",
+    "size_marla": null,
+    "size_sqft": 1200,
+    "bedrooms": null,
+    "price_pkr": 21500000,
+    "features": [
+      "glass front",
+      "ground floor",
+      "lift"
+    ],
+    "agent_id": "S-07",
+    "status": "available"
+  }
+]
