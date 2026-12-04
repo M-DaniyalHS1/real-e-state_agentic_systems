@@ -1,4 +1,4 @@
-"""Extra demo listings: about 390 made-up properties, so the chat has real answers.
+"""Extra demo listings: about 400 made-up properties, so the chat has real answers.
 
 What it does: the normal sandbox (app/sandbox/seed.py) has only 25 listings,
 so most customer questions ("120 gaz ka ghar Lahore mein 3 crore tak") found
@@ -6,14 +6,14 @@ nothing and the assistant kept saying "abhi available nahi hai". This file
 adds a much bigger, made-up stock of listings from
 app/sandbox/data/demo_properties.json:
 
-  * 30 areas in Karachi, Lahore, Islamabad and Rawalpindi
+  * 31 areas in Karachi, Lahore, Islamabad and Rawalpindi
     (e.g. DHA Phase 8, PECHS, North Nazimabad, Johar Town, Model Town,
-    G-13, F-11, Bahria Town Phase 8, plus the 15 areas we already had)
+    G-13, F-11, Bahria Town Islamabad, Bahria Town Phase 8, plus the 15 areas we already had)
   * in every area: houses for sale and rent, flats for sale and rent,
     plots, a shop for rent and an office for sale, at believable prices
   * a few are already sold or rented, so "not available" answers still happen
 
-The extra listings have ids P-101 to P-490, so they never clash with the
+The extra listings have ids P-101 to P-503, so they never clash with the
 normal P-001 to P-025. They are kept OUT of the normal seed on purpose: the
 automatic tests count on the 25 normal listings staying exactly as they are.
 
