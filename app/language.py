@@ -45,6 +45,13 @@ _URDU_WORDS = {
     "nahi", "nahin", "nai", "haan", "han", "ji", "jee", "shukriya", "meherbani", "salam", "assalam",
     # "is there any", "some", "this", "that", "here", "there", "now", "near"
     "koi", "kuch", "yeh", "woh", "wo", "yahan", "wahan", "abhi", "paas", "wala", "wali", "waala",
+    # Added December 2026 after testing real customer messages: common spellings of
+    # "wanted" (chaiye...), "up to" (tak), "on" (pe), "show / tell" (dikhao, batao),
+    # "cheap" (sasta), "tomorrow / o'clock / evening / morning" (kal, baje, shaam, subah),
+    # "you / all" (tum, sab), "good" (acha), "for" (liye).
+    "chaiye", "chahie", "chaahiye", "chahiay", "tak", "pe", "dikhao", "dikha", "batao", "bata",
+    "sasta", "sasti", "saste", "kal", "baje", "shaam", "subah", "tum", "sab", "acha", "achha",
+    "liye", "liya", "karo", "kardo", "kardein", "kardain", "hazar", "hazaar", "bhai", "yaar",
 }
 # Words that are Roman Urdu but ALSO look like English words or short forms
 # ("main" = "I" in Urdu, but also "main road" in English; "or" = "and" in Urdu).

@@ -446,8 +446,15 @@ def test_follow_up_remembers_the_earlier_search(client, engine, settings):
 
 
 def test_nothing_found_asks_for_budget_and_area(orchestrator):
-    result = orchestrator.handle("reply", {"message": "Multan mein flat chahiye", "channel": "web_chat"})
+    # Karachi is covered, but nobody has a 9 bedroom flat: say so and ask for budget and area.
+    result = orchestrator.handle("reply", {"message": "Karachi mein 9 bedroom flat chahiye", "channel": "web_chat"})
     assert "Apna budget aur pasandeeda area bata dein" in result.result["draft"]
+
+
+def test_a_city_we_do_not_cover_names_the_cities_we_do(orchestrator):
+    # Multan has no listings: the reply names the cities we DO cover (December 2026).
+    result = orchestrator.handle("reply", {"message": "Multan mein flat chahiye", "channel": "web_chat"})
+    assert "Abhi hamare paas sirf" in result.result["draft"] and "Karachi" in result.result["draft"]
 
 
 # --- booking a viewing from the chat, and sizes across units (December 2026) -----------
@@ -521,3 +528,97 @@ def test_converted_customer_size_is_not_a_claim(session):
     assert checker.check("That is about 1,080 sq ft.", customer_text=ask).passed
     # A size far from what the customer asked, named for nobody, still fails.
     assert not checker.check("That is about 10 marla.", customer_text=ask).passed
+
+
+# --- real-world customer messages (December 2026) ------------------------------------
+# Found by running 52 realistic customer chats through the chat page. Each test below
+# is one problem that a real customer message showed, and checks it stays fixed.
+
+def _refs(item):
+    """The listing references on one chat reply's cards, e.g. ["P-001", "P-002"]."""
+    return [c["ref"] for c in item["listings"]]
+
+
+def test_dha_alone_searches_every_dha_area(client, engine, settings):
+    # No area is called just "DHA": it must mean every DHA phase (before: "nothing found").
+    chat = _chat(client, engine, settings, "DHA mein ghar chahiye")
+    refs = _refs(chat[1])
+    assert refs and all(r in {"P-001", "P-002", "P-012", "P-013"} for r in refs)
+    # "DHA Karachi" keeps only the Karachi ones.
+    chat = _chat(client, engine, settings, "DHA Karachi mein ghar chahiye")
+    assert set(_refs(chat[3])) <= {"P-001", "P-002"}
+
+
+def test_area_written_without_dashes_is_found(client, engine, settings):
+    # "gulshan e iqbal" (no dashes), "mai", "chaiye" (common spellings) and "150 lac tak".
+    chat = _chat(client, engine, settings, "gulshan e iqbal mai flat chaiye 150 lac tak")
+    assert "P-008" in _refs(chat[1])
+    with sessionmaker(bind=engine, expire_on_commit=False)() as s:
+        assert s.execute(select(ChatMessage)).scalars().first().language == language.ROMAN_URDU
+
+
+def test_nothing_in_the_area_shows_the_rest_of_the_city(client, engine, settings):
+    # No flat for sale in Bahria Town Lahore: show flats elsewhere in Lahore, and say so.
+    chat = _chat(client, engine, settings, "Bahria Town Lahore mein flat khareedna hai")
+    assert _refs(chat[1]) == ["P-016"] and "doosre areas" in chat[1]["text"]
+
+
+def test_greeting_and_thanks_get_a_short_friendly_reply(client, engine, settings):
+    chat = _chat(client, engine, settings, "hi", "Lahore mein ghar chahiye, budget 2 crore", "p-017", "2",
+                 "shukriya")
+    # "hi": a welcome that asks what they need, no listings.
+    assert "Welcome!" in chat[1]["text"] and chat[1]["listings"] == []
+    # "shukriya" after a booking: thanks back, no listing card and no price policy.
+    last = chat[-1]
+    assert last["text"].startswith("Aap ka bhi shukriya!") and last["listings"] == []
+    assert "discount" not in last["text"]
+
+
+def test_a_seller_is_not_shown_houses_to_buy(client, engine, settings):
+    chat = _chat(client, engine, settings, "mujhe apna ghar bechna hai DHA phase 6 me")
+    assert chat[1]["listings"] == [] and "bechna chahte hain" in chat[1]["text"]
+
+
+def test_cancel_request_is_handed_to_the_team(client, engine, settings):
+    chat = _chat(client, engine, settings, "Lahore mein ghar chahiye, budget 2 crore", "p-017",
+                 "mera booking cancel kar do")
+    assert chat[-1]["listings"] == [] and "rabta karenge" in chat[-1]["text"]
+
+
+def test_vague_ask_asks_for_city_and_budget(client, engine, settings):
+    chat = _chat(client, engine, settings, "koi acha ghar batao")
+    assert "kis sheher ya area" in chat[1]["text"] and "nahi mili" not in chat[1]["text"]
+
+
+def test_first_one_and_free_typed_time_offer_viewing_times(client, engine, settings):
+    chat = _chat(client, engine, settings, "Lahore mein ghar chahiye budget 2 crore", "pehle wala dikhao",
+                 "kal shaam 5 baje")
+    first = _refs(chat[1])[0]
+    # "pehle wala dikhao" (show me the first one): free times for the first card.
+    assert chat[3]["kind"] == "slots" and chat[3]["text"].startswith(f"{first} dekhne ke liye")
+    # "kal shaam 5 baje" cannot be read yet, so the free times are shown again (not a new search).
+    assert chat[5]["kind"] == "slots"
+
+
+def test_cheaper_shows_lower_prices(client, engine, settings):
+    chat = _chat(client, engine, settings, "Karachi mein ghar chahiye", "aur sasta dikhao")
+    assert chat[3]["listings"] and set(_refs(chat[3])).isdisjoint(_refs(chat[1]))
+
+
+def test_hazar_and_small_budgets():
+    from app.agents.lead_qualification import rule_based_extract
+    # "70 hazar" = PKR 70,000, a rent budget.
+    assert rule_based_extract("budget 70 hazar", [])["budget_max_pkr"] == 70_000
+    # "under 30 lakh" is a purchase budget (it used to count as rent and showed rentals).
+    from app.agents.responder import rule_classify
+    assert rule_classify("anything under 30 lakh in Karachi?", [])["budget_max_pkr"] == 3_000_000
+
+
+@pytest.mark.parametrize("text, faq", [
+    ("Kya aap guarantee dete hain ke 2 saal mein price double ho jayegi?", "No guaranteed profit"),
+    ("aap ka office kahan hai aur timing kya hai?", "Our offices are open"),
+    ("What is the transfer fee and tax on buying a house in DHA Phase 6?", "FBR withholding tax"),
+])
+def test_side_questions_get_the_faq_answer(orchestrator, text, faq):
+    draft = orchestrator.handle("reply", {"message": text, "channel": "web_chat"}).result["draft"]
+    assert faq.split()[-1] in draft or faq in draft

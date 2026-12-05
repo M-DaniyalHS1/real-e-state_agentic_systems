@@ -124,7 +124,8 @@ def test_model_classification_is_validated(session, settings):
     """Classifier output is untrusted: unknown areas, bad IDs and extra keys are dropped."""
     p = DraftProvider(classification={"property_ids": ["P-008", "DROP TABLE", 7], "amenities": ["helipad", "gym"],
                                       "area": "Atlantis", "wants_listings": "yes", "approved": True})
-    r = orch(session, settings, p).handle("reply", {"lead_id": "L-0001", "message": "hi"})
+    # (Not "hi": since December 2026 a plain greeting skips the property search.)
+    r = orch(session, settings, p).handle("reply", {"lead_id": "L-0001", "message": "please check this"})
     cls = next(e for e in events(session, r.task_id) if e.event_type == "message_classified").payload
     c = cls["classification"]
     assert c["property_ids"] == ["P-008"] and c["amenities"] == ["gym"]
