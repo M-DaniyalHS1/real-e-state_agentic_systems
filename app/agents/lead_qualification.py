@@ -64,12 +64,17 @@ _UNITS = {
     "lakh": 100_000, "lac": 100_000, "lacs": 100_000, "lakhs": 100_000,
     "million": 1_000_000, "mn": 1_000_000, "m": 1_000_000,
     "thousand": 1_000, "k": 1_000,
+    # "hazar" / "hazaar" / "hzr" = thousand in Urdu ("70 hazar" = PKR 70,000).
+    "hazar": 1_000, "hazaar": 1_000, "hzr": 1_000,
 }
 # A pattern that finds money amounts in text, e.g. "PKR 150,000", "4.5 crore", "80 lakh".
 _AMOUNT_RE = re.compile(
-    r"(?:(?:pkr|rs\.?)\s*)?(\d+(?:[.,]\d+)*)\s*(crore|karor|cr|lakhs|lakh|lacs|lac|million|mn|thousand|k|m)?\b",
+    r"(?:(?:pkr|rs\.?)\s*)?(\d+(?:[.,]\d+)*)\s*(crore|karor|cr|lakhs|lakh|lacs|lac|million|mn|thousand|hazaar|hazar|hzr|k|m)?\b",
     re.IGNORECASE,
 )
+# A budget of this much or more means "buy", a smaller one means "rent" (when the customer
+# does not say). 10 lakh: monthly rents above that are very rare. EDIT HERE to change it.
+BUY_BUDGET_FROM = 1_000_000
 # Cities we recognise if no known area is mentioned. EDIT HERE to add a city.
 _CITIES = ["karachi", "lahore", "islamabad", "rawalpindi"]
 
@@ -83,7 +88,7 @@ _LOW_URGENCY = ["just looking", "browsing", "in future", "next year", "maybe", "
 
 # A pattern for budget ranges such as "5 to 5.5 crore" or "80-90 lakh".
 _RANGE_RE = re.compile(
-    r"(\d+(?:\.\d+)?)\s*(?:to|-|and)\s*(\d+(?:\.\d+)?)\s*(crore|karor|cr|lakhs|lakh|lacs|lac|million|mn|k)\b",
+    r"(\d+(?:\.\d+)?)\s*(?:to|-|and)\s*(\d+(?:\.\d+)?)\s*(crore|karor|cr|lakhs|lakh|lacs|lac|million|mn|hazaar|hazar|hzr|k)\b",
     re.IGNORECASE,
 )
 
@@ -305,9 +310,10 @@ class LeadQualificationAgent:
         fields = self._validate(response.data, known)
         # Buy or rent not stated but a budget was: guess from the size of the budget.
         if fields["listing_type"] is None and fields["budget_max_pkr"]:
-            # Sale prices here run into crores and rents into thousands, so a
-            # budget of 50 lakh or more is a purchase. Marked as inferred.
-            fields["listing_type"] = "sale" if fields["budget_max_pkr"] >= 5_000_000 else "rent"
+            # Sale prices here run into lakhs and crores, and monthly rents almost never pass
+            # 10 lakh, so a budget of 10 lakh or more is a purchase. (It was 50 lakh until
+            # December 2026: "anything under 30 lakh?" then showed rentals.) Marked as inferred.
+            fields["listing_type"] = "sale" if fields["budget_max_pkr"] >= BUY_BUDGET_FROM else "rent"
             fields["listing_type_inferred"] = True
         # Write the facts to the audit diary.
         ctx.log(self.name, "fields_extracted", {"lead_id": lead.id, "fields": fields})

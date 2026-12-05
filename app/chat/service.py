@@ -154,6 +154,48 @@ def _shown_refs(session: Session, earlier: list[ChatMessage]) -> set[str]:
     return refs
 
 
+# A time typed in words, e.g. "kal shaam 5 baje" (tomorrow 5 in the evening), "Monday 4pm".
+_TIME_WORDS = re.compile(
+    r"\b(?:baje|bajay|bjy|pm|am|kal|parson|aaj|tomorrow|today|shaam|sham|subah|dopahar|raat|evening|morning|"
+    r"afternoon|monday|tuesday|wednesday|thursday|friday|saturday|sunday|peer|mangal|budh|jumeraat|juma|"
+    r"itwaar|weekend|o'?clock)\b|\b\d{1,2}[:.]\d{2}\b", re.IGNORECASE)
+# "The first one", "doosra wala" (the second one), "last wala": a card picked by its place in the list.
+_CARD_ORDER = {0: r"pehl[aie]|pahl[aie]|first|1st", 1: r"doosr[aie]|dusr[aie]|second|2nd",
+               2: r"teesr[aie]|tisr[aie]|third|3rd", -1: r"last|aakhri|akhri"}
+# Words that go with such a pick ("wala" = the one; "dikhao" = show me; "dekhna" = to see).
+_PICK_HINT = re.compile(r"\b(?:wal[aie]|waal[aie]|one|option|property|ghar|dikha\w*|dekh\w*|view\w*|visit\w*)\b",
+                        re.IGNORECASE)
+# "This one" / "is ki" (of this one): the one card just shown.
+_THIS_ONE = re.compile(r"\b(?:is|iss|isi|isko|this|it|ye|yeh)\b", re.IGNORECASE)
+
+
+def _last_cards(session: Session, earlier: list[ChatMessage]) -> list[str]:
+    """The listing references on the most recent reply that showed cards, in the order shown."""
+    for m in reversed(earlier):
+        task = session.get(Task, m.task_id) if m.task_id and m.task_id != NO_TASK else None
+        done = _executed(session, task, "send_reply")
+        refs = [str(c.get("ref")).upper() for c in (done.params.get("listings") or [])] if done else []
+        if refs:
+            return refs
+    return []
+
+
+def _card_picked(text: str, cards: list[str]) -> str | None:
+    """Which shown card the customer means by "pehle wala dikhao" or "is ki viewing", if any."""
+    # Only short messages, and only when cards were shown.
+    if not cards or len(text.split()) > 8:
+        return None
+    # "pehla / doosra / teesra / last" together with "wala", "dikhao", "viewing"...
+    if _PICK_HINT.search(text):
+        for index, words in _CARD_ORDER.items():
+            if re.search(rf"\b(?:{words})\b", text, re.IGNORECASE) and (index < len(cards)):
+                return cards[index]
+    # "is ki viewing" (a viewing of this one) when exactly one card was shown.
+    if len(cards) == 1 and _THIS_ONE.search(text) and _VIEWING_WORDS.search(text):
+        return cards[0]
+    return None
+
+
 def viewing_request(session: Session, msg: ChatMessage) -> dict[str, Any] | None:
     """If the message asks for a viewing, the Appointment agent's job for it; otherwise None.
 
@@ -167,8 +209,15 @@ def viewing_request(session: Session, msg: ChatMessage) -> dict[str, Any] | None
         pid, slots = offer
         if (number := _picked(msg.text, len(slots))) is not None:
             return {"job": "book", "property_id": pid, "start": slots[number - 1]}
+        # A time typed in words instead ("kal shaam 5 baje"): we cannot read free-typed times
+        # yet, so show the free times again and let the customer pick one by its number.
+        if _TIME_WORDS.search(msg.text) and len(msg.text.split()) <= 8 and not _ID.search(msg.text):
+            return {"job": "offer", "property_id": pid}
     # A listing reference with "viewing" words, or a bare reference to a card already shown.
     refs = [r.upper() for r in _ID.findall(msg.text)]
+    # No reference typed: maybe a card picked by its place ("pehle wala dikhao") or "is ki viewing".
+    if not refs and (pid := _card_picked(msg.text, _last_cards(session, earlier))):
+        return {"job": "offer", "property_id": pid}
     if len(set(refs)) != 1:
         return None
     pid = refs[0]

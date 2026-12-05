@@ -43,7 +43,11 @@ a an the and or but if of to in on at for from by with about as is are was were 
 i me my we our you your he she it its they them their this that these those there here what which who whom
 can could would should will shall may might must have has had having am any some please kindly hi hello
 salam assalam alaikum o dear sir madam thanks thank so just also very really much more how when where why
+aap ap ka ki ke ko se hai hain hy aur or kya kia kaise kahan kab mein me mai main ye yeh wo woh koi kuch bhi
+mujhe mera meri hum tum ji jee na nahi
 """.split())
+# (The last two lines, added December 2026, are the same kind of filler words in Roman Urdu:
+# "aap ka office kahan hai" was missing the office-hours answer because of them.)
 
 # Words customers use for the same idea. Each group adds one shared feature.
 # EDIT HERE to teach the search a new synonym: add "word": "g_group".
@@ -69,6 +73,24 @@ _SYNONYMS = {
     "stop": "g_unsub", "unsubscribe": "g_unsub",
     "ai": "g_ai", "bot": "g_ai", "assistant": "g_ai", "human": "g_ai", "person": "g_ai",
     "area": "g_areas", "cover": "g_areas", "city": "g_areas",
+    # Added December 2026 after testing real customer messages (Roman Urdu words too):
+    # office hours ("kab khulta hai", "timing kya hai")... ("office" is left out: it is also a property type)
+    "time": "g_hours", "waqt": "g_hours", "khula": "g_hours", "khulta": "g_hours",  # "time" also catches "timing"
+    # ...loans ("qarza" = loan)...
+    "qarza": "g_loan", "qarz": "g_loan",
+    # ...overseas buyers...
+    "remote": "g_overseas", "remotely": "g_overseas", "nicop": "g_overseas", "bahar": "g_overseas",
+    # ...legal checks ("court case", "NOC", "registry")...
+    "legal": "g_legal", "legally": "g_legal", "noc": "g_legal", "court": "g_legal", "case": "g_legal",
+    "registry": "g_legal", "title": "g_legal", "lawyer": "g_legal", "clear": "g_legal",
+    # ...taxes and transfer fees...
+    "tax": "g_tax", "taxes": "g_tax", "fbr": "g_tax", "stamp": "g_tax", "duty": "g_tax", "filer": "g_tax",
+    # ...guarantees and profit ("price double ho jayegi?")...
+    "guarantee": "g_invest", "profit": "g_invest", "double": "g_invest", "return": "g_invest",
+    "appreciation": "g_invest", "munafa": "g_invest", "rise": "g_invest",
+    # ...and selling your own property ("bechna" = to sell).
+    "sell": "g_sell", "seller": "g_sell", "selling": "g_sell", "bechna": "g_sell", "bechni": "g_sell",
+    "list": "g_sell", "listing": "g_sell",
 }
 
 # A pattern for one word (letters and digits, hyphens allowed, e.g. "gulshan-e-iqbal").
@@ -125,8 +147,9 @@ class LocalHashEmbedder:
     # dim = how many numbers per text (512 by default).
     def __init__(self, dim: int = 512):
         self.dim = dim
-        # The name includes the size, e.g. "local-hash-v1-512".
-        self.name = f"local-hash-v1-{dim}"
+        # The name includes the version and the size, e.g. "local-hash-v2-512". v2 (December 2026)
+        # knows more synonyms; a new name makes every FAQ answer get prepared again.
+        self.name = f"local-hash-v2-{dim}"
 
     # Decide where in the list a word goes, and whether it adds or subtracts.
     def _bucket(self, feature: str) -> tuple[int, float]:

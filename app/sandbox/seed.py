@@ -77,6 +77,13 @@ def seed(session: Session) -> dict[str, int]:
         session.flush()  # staff must exist before properties reference them
         # Remember how many were added.
         counts[name] = len(rows)
+    # FAQ answers edited in knowledge.json since they were loaded (e.g. "Areas we cover",
+    # December 2026): copy the new wording, and mark them to be prepared for search again.
+    faq = {row["id"]: row for row in load("knowledge")}
+    for chunk in session.execute(select(KnowledgeChunk)).scalars():
+        row = faq.get(chunk.id)
+        if row and (chunk.title, chunk.text) != (row["title"], row["text"]):
+            chunk.title, chunk.text, chunk.embedder = row["title"], row["text"], ""
     # Listings seeded before weeks 5-6 have no amenities yet.
     # Make a lookup: property id -> its features list from the file.
     features = {row["id"]: row.get("features") or [] for row in load("properties")}

@@ -69,7 +69,7 @@
     "id": "K-12",
     "kind": "faq",
     "title": "Areas we cover",
-    "text": "We cover DHA Phase 6, Clifton Block 5, Gulshan-e-Iqbal and Bahria Town in Karachi; DHA Phase 5, Gulberg III and Bahria Town in Lahore; and F-7, E-11 and Bahria Enclave in Islamabad."
+    "text": "We have properties in Karachi (DHA Phase 6, DHA Phase 8, Clifton, PECHS, Bahadurabad, Gulshan-e-Iqbal, Gulistan-e-Jauhar, North Nazimabad, Scheme 33 and Bahria Town Karachi), Lahore (DHA Phase 5, Gulberg III, Model Town, Johar Town, Faisal Town, Wapda Town, Askari 11, Lake City and Bahria Town Lahore), Islamabad (F-7, F-11, E-11, G-11, G-13, B-17, DHA Phase 2, Bahria Town and Bahria Enclave) and Rawalpindi (Saddar and Bahria Town Phase 8). We do not cover other cities yet."
   },
   {
     "id": "K-13",
@@ -94,5 +94,29 @@
     "kind": "policy",
     "title": "Complaints",
     "text": "If you are unhappy with our service, ask for the branch manager or write to our office. We reply to complaints within three working days."
+  },
+  {
+    "id": "K-17",
+    "kind": "faq",
+    "title": "Selling or renting out your property",
+    "text": "To sell or rent out your property through us, an agent visits to see it, checks the ownership papers, agrees the asking price with you and then lists it. Our commission is charged only when a deal is signed, as set out in our commission policy."
+  },
+  {
+    "id": "K-18",
+    "kind": "policy",
+    "title": "Taxes and transfer fees",
+    "text": "Government taxes (such as FBR withholding tax and stamp duty) and the society's transfer fee change from time to time and depend on the property and on whether you are a tax filer. Your agent will share the current figures before you commit."
+  },
+  {
+    "id": "K-19",
+    "kind": "policy",
+    "title": "No guaranteed profit",
+    "text": "Property prices can go up or down. We cannot guarantee any profit, rental income or rise in price, and past prices are no promise of future prices."
+  },
+  {
+    "id": "K-20",
+    "kind": "faq",
+    "title": "Legal checks before you buy",
+    "text": "Before transfer we check the title documents, the society NOC, any outstanding dues and whether the property has any known court case. We share the papers with you, and you are welcome to have your own lawyer check them too."
   }
 ]
